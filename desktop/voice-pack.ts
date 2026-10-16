@@ -33,7 +33,17 @@ export type VoiceLines = Record<string, VoiceLinesEntry>;
 /** 播放进程可挂 killedByUs 标记（被新播放主动掐断 → exit 不记异常日志） */
 type VoiceChild = ChildProcess & { killedByUs?: boolean };
 
-const VOICE_DIR = process.env.MIANSHI_TEST_VOICE_DIR || path.join(import.meta.dirname, "..", "assets", "voice");
+// 语音包目录解析优先级：
+//   1) MIANSHI_ASSETS_DIR（打包模式由主进程指向 <resources>/assets——见 desktop/main.ts）
+//   2) MIANSHI_TEST_VOICE_DIR（测试注入）
+//   3) 源码树相对路径 <repo>/assets/voice
+// 背景：打包后本文件位于 app.asar 内，`import.meta.dirname/../assets/voice` 会指向 asar 里
+// 不存在的路径 → loadLines() 静默 catch 成 {} → 所有场景都匹配不到语音，且**不报任何错**。
+const VOICE_DIR =
+  process.env.MIANSHI_TEST_VOICE_DIR
+  || (process.env.MIANSHI_ASSETS_DIR
+    ? path.join(process.env.MIANSHI_ASSETS_DIR, "voice")
+    : path.join(import.meta.dirname, "..", "assets", "voice"));
 const _TMP_DIR = path.join(os.tmpdir(), "mashiro-tts");
 
 let linesCache: VoiceLines | null = null;

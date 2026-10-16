@@ -384,8 +384,19 @@ export async function rerankParagraphs(query: unknown, candidates: Array<{ id: s
   }
 }
 
-/** 混合检索 + 精排（任务 2：RRF 粗排 top10 → 交叉编码器精排 top5）——知识库 Tab 检索入口 */
+/**
+ * 混合检索 + 精排（任务 2：RRF 粗排 top10 → 交叉编码器精排 top5）——知识库 Tab 检索入口
+ * 降级开关（效果验证评测结论：rerank hit@5 -1.4pp/MRR -8.6%，无增益）：
+ *   MIANSHI_RERANK !== "on" → 直接返回 RRF 粗排结果（不加载 ~300MB reranker，省首次精排延迟）
+ *   需要交叉编码器的场景（如后续评测显示 rerank 有价值）再置 MIANSHI_RERANK=on
+ */
+const RERANK_DEFAULT_OFF = process.env.MIANSHI_RERANK !== "on";
 export async function searchParagraphsReranked(query: unknown, topK = 5): Promise<ParagraphHit[]> {
+  if (RERANK_DEFAULT_OFF) {
+    // 降级：RRF 粗排（评测数据支持）——保持响应结构稳定（rerankScore 字段始终存在，降级为 0）
+    const rough = await searchParagraphs(query, topK);
+    return rough.map((h) => ({ ...h, rerankScore: 0 }));
+  }
   const rough = await searchParagraphs(query, 10); // 粗排 top10（RRF + followup 加权）
   if (!rough.length) return [];
   const reranked = await rerankParagraphs(query, rough.map((h) => ({ id: h.id, content: h.content })), topK);

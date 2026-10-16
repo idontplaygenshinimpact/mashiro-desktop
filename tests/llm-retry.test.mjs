@@ -39,6 +39,43 @@ test("llmChat：空 content 响应自动重试成功", async () => {
   assert.ok(calls >= 2, `应至少请求 2 次（空响应后重试），实际 ${calls} 次`);
 });
 
+test("推理模型预算下限：首次请求就给足 max_tokens（回归：96 太小 → 每次空响应）", async () => {
+  // 回归背景（2026-10-17 官方 API 实测）：推理模型（deepseek-flash 等）的推理开销是百级 token，
+  // 旧下限 96 会被 reasoning 全部吃光 → finish_reason="length" + content=""，每次调用都空响应，
+  // 靠"翻倍重试"要 96→192→384→768 共 4 次，而 MAX_RETRIES=3 只给 3 次 → 耗尽后 failover，
+  // 用户侧表现为"对话流式传输中断，请重试。"。这里锁住"首次请求就足够大"。
+  const seen = [];
+  mock.method(globalThis, "fetch", async (_url, opts) => {
+    seen.push(JSON.parse(String(opts.body)).max_tokens);
+    return { status: 200, ok: true, json: async () => ({ choices: [{ message: { content: "回答" } }] }) };
+  });
+  // 刻意传一个很小的 maxTokens（模拟 role 低档），下限必须把它抬起来
+  await llmChat([{ role: "user", content: "hi" }], { maxTokens: 10 });
+  assert.equal(seen.length, 1, "一次成功，不应重试");
+  assert.ok(
+    seen[0] >= 1024,
+    `首次请求的 max_tokens 应 >= 1024（越过推理开销），实得 ${seen[0]}——` +
+      `推理模型会因预算不足返回空 content，导致对话恒失败`,
+  );
+});
+
+test("空响应升预算：小预算直接跳到下限（不靠 2 倍慢慢爬）", async () => {
+  const seen = [];
+  let calls = 0;
+  mock.method(globalThis, "fetch", async (_url, opts) => {
+    seen.push(JSON.parse(String(opts.body)).max_tokens);
+    calls++;
+    if (calls === 1) return { status: 200, ok: true, json: async () => ({ choices: [{ message: { content: "" } }] }) };
+    return { status: 200, ok: true, json: async () => ({ choices: [{ message: { content: "回答" } }] }) };
+  });
+  await llmChat([{ role: "user", content: "hi" }], { maxTokens: 100 });
+  assert.equal(seen.length, 2, "第一次空响应 → 第二次成功");
+  assert.ok(
+    seen[1] >= 1024,
+    `重试预算应一步跳到下限（>=1024）而非只翻一倍到 ${seen[0] * 2}，实得 ${seen[1]}`,
+  );
+});
+
 test("llmChat：tool_calls 响应 content 为空不算故障（工具调用场景）", async () => {
   let calls = 0;
   mock.method(globalThis, "fetch", async (_url, _opts) => {

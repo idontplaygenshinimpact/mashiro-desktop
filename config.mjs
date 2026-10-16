@@ -57,7 +57,7 @@ function resolveOfficialApiKey() {
 // 多 Provider 路由（对标 Claude Code/OpenClaw 多模型支持）
 // 优先级：环境变量 MIANSHI_PROVIDERS（JSON 数组 [{name,baseUrl,apiKey,model},...]）> 默认双端点（主 + 官方 failover）
 // 示例：
-//   MIANSHI_PROVIDERS=[{"name":"deepseek","baseUrl":"https://api.deepseek.com/v1","apiKey":"sk-xxx","model":"deepseek-chat"},{"name":"local","baseUrl":"http://127.0.0.1:11434/v1","apiKey":"ollama","model":"qwen2.5"}]
+//   MIANSHI_PROVIDERS=[{"name":"deepseek","baseUrl":"https://api.deepseek.com/v1","apiKey":"sk-xxx","model":"deepseek-flash"},{"name":"local","baseUrl":"http://127.0.0.1:11434/v1","apiKey":"ollama","model":"qwen2.5"}]
 function resolveProviders() {
   const env = process.env.MIANSHI_PROVIDERS;
   if (env && env.trim()) {
@@ -85,7 +85,7 @@ function resolveProviders() {
       name: "fallback",
       baseUrl: process.env.DEEPSEEK_FALLBACK_BASE_URL || "https://api.deepseek.com/v1",
       apiKey: resolveOfficialApiKey(),
-      model: process.env.MIANSHI_OFFICIAL_MODEL || "deepseek-chat",
+      model: process.env.MIANSHI_OFFICIAL_MODEL || "deepseek-flash",
     },
   ];
 }
@@ -101,9 +101,10 @@ export const config = {
   providers: resolveProviders(),
   // 判断/过滤用 flash（便宜快），完整讲解用 flash 亦可，质量不够可切 pro
   model: process.env.MIANSHI_MODEL || "deepseek-v4-flash",
-  // 官方 API 端点专用模型：实测 deepseek-v4-flash 直连官方 API 稳定空响应(HTTP200+空content)，
-  // deepseek-chat 稳定且被映射到 v4-flash 后端（模型列表没有但兼容旧客户端，调用通）
-  officialModel: process.env.MIANSHI_OFFICIAL_MODEL || "deepseek-chat",
+  // 官方 API 端点专用模型：官方文档（2026-10）推荐名 = deepseek-flash（DeepSeek-V4.1-Flash）；
+  // 旧名 deepseek-v4-flash / deepseek-chat 或已下线（v4-flash 由 V4.1-Flash 代答、chat 已不在模型列表）
+  // 历史：deepseek-v4-flash 直连官方曾稳定空响应(HTTP200+空content) → 现官方已修，用推荐名即可
+  officialModel: process.env.MIANSHI_OFFICIAL_MODEL || "deepseek-flash",
   linksFile: path.join(import.meta.dirname, "links.txt"),
   // 产出目录（测试可用 MIANSHI_OUTPUT_DIR 指向临时目录，避免污染真实产出）
   outputDir: process.env.MIANSHI_OUTPUT_DIR || path.join(import.meta.dirname, "output"),

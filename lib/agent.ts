@@ -583,7 +583,21 @@ export async function chatWithAgent(
       try {
         const finalRes = await callLLM(messages, (delta) => emit("delta", { delta }));
         reply = finalRes.choices?.[0]?.message?.content || "";
-      } catch { reply = "对话流式传输中断，请重试。"; }
+      } catch (e2) {
+        // 错误透传（修复：此前一律"请重试"——401/410 是配置问题，重试永远无效且用户不知道原因）
+        const m = String(e2 instanceof Error ? e2.message : e2);
+        if (/401|invalid|Authentication/i.test(m)) {
+          reply = "⚠️ LLM 认证失败（401）：API Key 与端点不匹配——请在「设置中心 → AI 模型」核对 Key/地址，或清空设置让 .env 配置接管。";
+        } else if (/410|retired/i.test(m)) {
+          reply = "⚠️ 模型已退役（410）：请在「设置中心 → AI 模型」更新模型名（官方推荐 deepseek-flash）。";
+        } else if (/402|insufficient|余额/i.test(m)) {
+          reply = "⚠️ 账户余额不足（402）：请充值或更换端点配置。";
+        } else if (/429|5\d\d/.test(m)) {
+          reply = "⏱️ LLM 服务暂时不可用（上游限流/故障），请稍后重试。";
+        } else {
+          reply = "对话流式传输中断，请重试。";
+        }
+      }
       break;
     }
     const msg = res.choices?.[0]?.message;

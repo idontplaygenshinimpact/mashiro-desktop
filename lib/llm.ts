@@ -156,9 +156,19 @@ async function llmFetch(messages: LLMMessage[], opts: LLMChatOpts = {}, stream =
     }
     return { choices: [{ message: { role: "assistant", content: mockText } }], usage: { prompt_tokens: 1, completion_tokens: 1 } };
   }
-  // 推理模型（deepseek-v4-flash 带 reasoning）每次调用有固定推理开销（~30-50 token），
-  // max_tokens 太小会连推理都不够 → content 被截断为空。下限抬到 96 保证 content 有输出。
-  const MIN_OUTPUT_TOKENS = 96;
+  // 推理模型（如官方 deepseek-flash / deepseek-v4.x-flash 系列）每次调用有**固定的推理开销**，
+  // max_tokens 太小会连推理都不够 → finish_reason="length" 且 content 为空串。
+  //
+  // 2026-10-17 实测修正（官方 API，同一 prompt "用一句话说明什么是闭包"）：
+  //   deepseek-flash  max_tokens=64  → content.len=0，reasoning_tokens=64   ← 全被推理吃光
+  //   deepseek-flash  max_tokens=96/192/384 → 仍为空（reasoning_tokens 分别 96/192/384）
+  //   deepseek-flash  max_tokens=800/2000/4000 → 3/3 都有内容，reasoning_tokens 仅 ~130
+  //   deepseek-chat   max_tokens=96  → 1 次即出内容（reasoning_tokens=0，非推理模型）
+  // 旧值 96 的注释断言"固定开销 ~30-50 token"与实测不符（实际 ~130 甚至随题目波动到数百），
+  // 于是推理模型在默认参数下**每次都空响应**，靠下面的"翻倍重试"要 96→192→384→768 共 4 次才够，
+  // 而 MAX_RETRIES=3 只给 3 次 → 耗尽后 failover 到别的端点 → 用户看到"对话流式传输中断"。
+  // 抬到 1024：一次性越过推理开销，且只抬**下限**——ROLE_TIER 与调用方显式传参若更大则照旧生效。
+  const MIN_OUTPUT_TOKENS = 1024;
   // 编排能力缺口工单 T3：模型路由——按 role 分档（小任务便宜档 vs 大任务完整档）
   // 档位只影响默认参数（maxTokens/temperature 收紧），显式传参优先；端点尝试顺序不变（与 failover 兼容）
   const ROLE_TIER: Record<string, { maxTokens: number; temperature: number }> = {
@@ -186,19 +196,25 @@ async function llmFetch(messages: LLMMessage[], opts: LLMChatOpts = {}, stream =
   const settingsBaseUrl = getSettingsBaseUrl();
   const settingsModel = getSettingsModel();
   const endpoints: Array<{ url: string; key: string; model: string; name: string }> = [];
-  if (settingsBaseUrl) {
-    // 设置中心显式指定了服务地址（如中转站/本地 ollama）：单端点、key/model 也可配。
-    // 不再 fallback——地址是用户指定的，fallback 到别的服务 key 大概率不匹配且浪费超时
-    endpoints.push({ url: settingsBaseUrl, key: settingsKey || config.apiKey, model: settingsModel || config.model, name: "custom" });
-  } else if (config.providers?.length) {
-    endpoints.push(...config.providers.map((p: { baseUrl: string; apiKey: string; model: string; name: string }) => ({ url: p.baseUrl, key: settingsKey || p.apiKey, model: p.model, name: p.name })));
+  // 端点构建改为"叠加 + 去重"（修复：settings 存在时 providers 被跳过 → 只有单端点 →
+  // 401/410 等端点级失败无备用可切 → 对话报"流式传输中断"却无从自动尝试）。
+  // 每个端点用自己的 key（providers 用 p.apiKey，不被设置中心的 key 污染——
+  // 此前 settingsKey="ollama" 会覆盖 providers 的有效 key，导致全部端点失败）。
+  const addEp = (ep: { url: string; key: string; model: string; name: string }) => {
+    if (!ep.url || !/^https?:\/\//i.test(ep.url)) return;
+    if (endpoints.some((e) => e.url === ep.url)) return; // 同地址去重（保留首个=优先级最高者）
+    endpoints.push(ep);
+  };
+  // 1) 设置中心显式配置（优先尝试）
+  if (settingsBaseUrl) addEp({ url: settingsBaseUrl, key: settingsKey || config.apiKey, model: settingsModel || config.model, name: "custom" });
+  // 2) .env providers（设置中心失败后自动继续尝试）
+  for (const p of (config.providers || []) as Array<{ baseUrl: string; apiKey: string; model: string; name: string }>) {
+    addEp({ url: p.baseUrl, key: p.apiKey, model: p.model, name: p.name });
   }
-  // 兜底：config.providers 缺失时退化为旧双端点逻辑（防旧版 config 缓存）
-  if (!endpoints.length) {
-    endpoints.push({ url: config.baseUrl, key: settingsKey || config.apiKey, model: config.model, name: "main" });
-    if (config.fallbackBaseUrl && (settingsKey || config.fallbackApiKey)) {
-      endpoints.push({ url: config.fallbackBaseUrl, key: settingsKey || config.fallbackApiKey, model: config.officialModel || config.model, name: "fallback" });
-    }
+  // 3) 兜底：主端点 + 备用端点（config 来源：.env / 环境变量 / opencode auth.json）
+  addEp({ url: config.baseUrl, key: config.apiKey, model: config.model, name: "main" });
+  if (config.fallbackBaseUrl && config.fallbackApiKey) {
+    addEp({ url: config.fallbackBaseUrl, key: config.fallbackApiKey, model: config.officialModel || config.model, name: "fallback" });
   }
 
   let lastErr: unknown;
@@ -353,10 +369,15 @@ async function llmFetch(messages: LLMMessage[], opts: LLMChatOpts = {}, stream =
           break;
         }
         if (retryable && attempt < MAX_RETRIES) {
-          // 推理模型预算不足导致的空响应：自动加 max_tokens 预算再试（比盲目 failover 有效）
+          // 推理模型预算不足导致的空响应：自动加 max_tokens 预算再试（比盲目 failover 有效）。
+          // 2026-10-17 实测：推理开销约在百级 token，小预算按 2 倍爬（如 128→256→512）追不上，
+          // 会把 MAX_RETRIES 用尽 → 于是小预算直接跳到 MIN_OUTPUT_TOKENS；预算已足够大时
+          // 只用 2 倍，避免一次空响应就把完整档（4000）顶到 8192 白烧钱。
           if (err.message === "LLM empty response" && (body.max_tokens as number) < 4096) {
-            body.max_tokens = Math.min((body.max_tokens as number) * 2, 8192);
-            console.log(`[llm] 空响应，max_tokens 翻倍至 ${body.max_tokens} 重试（推理模型预算不足？）`);
+            const cur = body.max_tokens as number;
+            const target = cur < MIN_OUTPUT_TOKENS ? Math.max(MIN_OUTPUT_TOKENS, cur * 2) : cur * 2;
+            body.max_tokens = Math.min(target, 8192);
+            console.log(`[llm] 空响应，max_tokens ${cur} → ${body.max_tokens} 重试（推理模型预算不足？）`);
           }
           // 退避：1s/2s/3s
           await new Promise((r) => setTimeout(r, attempt * 1000));

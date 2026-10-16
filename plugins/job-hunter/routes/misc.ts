@@ -64,9 +64,13 @@ export function registerMiscRoutes(router: Router): void {
         const writes = [];
         if (has("apiKey")) {
           const key = String(input.apiKey || "").trim();
-          if (key && !/^(sk-|deepseek-|gsk_|AIza)/.test(key)) {
+          // 校验放宽（修复：此前 (sk-|deepseek-|gsk_|AIza) 前缀白名单会拒绝合法 key——
+          // 本地 Ollama/自建中转站 key 格式各异，保存被 400 拒绝且用户不易察觉 →
+          // 数据库里一直是旧 key → 对话 LLM 401"流式传输中断"）。
+          // 现在只拒绝真实错误（含空白字符）；前缀不常见仅提示，不阻塞保存。
+          if (key && /\s/.test(key)) {
             res.writeHead(400, { "Content-Type": "application/json" });
-            res.end(JSON.stringify({ ok: false, error: "API Key 格式异常（应以 sk- 等开头）" }));
+            res.end(JSON.stringify({ ok: false, error: "API Key 不能含空格/换行——请检查是否复制多了字符" }));
             return;
           }
           if (key) {
@@ -74,7 +78,8 @@ export function registerMiscRoutes(router: Router): void {
           } else {
             db.prepare("DELETE FROM settings WHERE key='llm_api_key'").run();
           }
-          writes.push(key ? "API Key" : "清除 API Key");
+          const unusual = key && !/^(sk-|deepseek-|gsk_|AIza)/.test(key) ? "（格式不常见，通常以 sk- 开头——如调用失败请检查端点与 key 是否匹配）" : "";
+          writes.push(key ? `API Key${unusual}` : "清除 API Key");
         }
         if (has("baseUrl")) {
           const base = String(input.baseUrl || "").trim().replace(/\/+$/, "");

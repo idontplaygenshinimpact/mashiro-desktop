@@ -30,7 +30,13 @@ export interface PlayOpts {
   loop?: boolean;
 }
 
-export const MUSIC_DIR: string = process.env.MIANSHI_TEST_MUSIC_DIR || path.join(import.meta.dirname, "..", "assets", "music");
+// 音乐目录解析：测试注入 > MIANSHI_ASSETS_DIR（打包模式 <resources>/assets）> 源码树
+// （打包后本文件在 app.asar 内，相对向上找 assets/music 会指向 asar 里不存在的路径）
+export const MUSIC_DIR: string =
+  process.env.MIANSHI_TEST_MUSIC_DIR
+  || (process.env.MIANSHI_ASSETS_DIR
+    ? path.join(process.env.MIANSHI_ASSETS_DIR, "music")
+    : path.join(import.meta.dirname, "..", "assets", "music"));
 const CONFIG_FILE = path.join(MUSIC_DIR, "music.json");
 const AUDIO_EXT = [".mp3", ".wav", ".m4a", ".flac", ".ogg", ".aac"];
 

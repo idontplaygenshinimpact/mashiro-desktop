@@ -64,6 +64,14 @@ if (app.isPackaged) {
   process.env.MIANSHI_OUTPUT_DIR ||= path.join(userData, "output");
   process.env.MIANSHI_PLUGINS_DIR ||= path.join(process.resourcesPath, "app.asar.unpacked", "plugins");
   process.env.MIANSHI_MCP_CONFIG ||= path.join(userData, "mcp-servers.json");
+  // 静态资源（语音包/图标）：打包后 app.asar 只含 desktop/lib/... ，assets/ 在 asar 之外，
+  // 而 desktop/voice-pack.ts 与 lib/music.ts 是相对**源码树**向上找 assets/ 的
+  // → 打包版会找不到（loadLines() 静默 catch 成 {}，语音包整块失效且不报错）。
+  // 故在此显式指向 extraResources 落点；widget 子进程继承本 env。
+  process.env.MIANSHI_ASSETS_DIR ||= path.join(process.resourcesPath, "assets");
+  // 本地 ASR 模型（sherpa-onnx，~230MB）：默认**不随包分发**（体积），需 scripts/download-paraformer.mjs 下载。
+  // 这里指向 resources/models，用户把模型放进去即可用；缺失时 lib/speech.ts 会给下载指引。
+  process.env.MIANSHI_MODELS_DIR ||= path.join(process.resourcesPath, "models");
   console.log(`[kanban] 打包模式：数据=${process.env.MIANSHI_DATA_DIR}`);
 }
 
@@ -416,17 +424,8 @@ safeHandle("mascot:menu", async () => {
 
 // ---------- IPC ----------
 // 架构 P1-4：渲染层 API 基址单一来源——widget 端口回退（EADDRINUSE → +1/+2）后同步实际端口。
-// 主进程读 widget-port.json（widget 启动后写入）；缺失/损坏回退 WIDGET_URL（config.widgetPort）
-safeHandle("widget:api-base", () => {
-  try {
-    const portFile = path.join(ROOT, "data", "widget-port.json");
-    if (existsSync(portFile)) {
-      const j = JSON.parse(readFileSync(portFile, "utf8"));
-      if (j && Number.isInteger(j.port) && j.port > 0) return { base: `http://127.0.0.1:${j.port}` };
-    }
-  } catch { /* 端口文件缺失/损坏回退默认 */ }
-  return { base: WIDGET_URL };
-});
+// 与主进程 widgetFetch 共用 resolveWidgetBase()（同一权威端口，避免两条链路指向不同端口）
+safeHandle("widget:api-base", () => ({ base: resolveWidgetBase() }));
 safeHandle("widget:data", async () => {
   try {
     const res = await widgetFetch(`${WIDGET_URL}/api/widget-data`);
@@ -1501,13 +1500,40 @@ function registerWidgetAuth() {
   });
 }
 
-// 主进程 fetch widget 的统一包装：自动附 Bearer token。
-// 关键：IPC handler（getData/studyPlan/reviewDue/chat 等）在主进程用 fetch 调 widget，
-// 主进程 fetch 不经过 webRequest 注入 → 必须显式带 header，否则全部 401
+// 主进程 fetch widget 的统一包装：自动附 Bearer token，并统一按**权威端口**取址。
+//
+// 2026-10-17 修复（跨层矛盾）：`WIDGET_URL` 是 lib/widget-auth.ts 里按 config 单点端口(8899)
+// 算出的**常量**，而 widget 实际监听端口在 EADDRINUSE 时会 +1/+2，并把真实端口写进
+// widget-port.json；渲染层（IPC widget:api-base）读该文件，主进程却一直用常量 →
+// **同一个应用里两条链路指向不同端口**。叠加 tests 曾经用随机端口覆盖真实
+// data/widget-port.json，面板就被指到死端口（这正是"测试污染生产数据"能造成实际伤害的路径）。
+// 现在 widgetFetch 把目标 origin 重写到权威端口，13 处调用点无需改动即一致。
+function resolveWidgetBase(): string {
+  try {
+    // 与 widget:api-base / 打包模式同一落点（main.ts 顶部已设 MIANSHI_DATA_DIR）
+    const portFile = path.join(process.env.MIANSHI_DATA_DIR || path.join(ROOT, "data"), "widget-port.json");
+    if (existsSync(portFile)) {
+      const j = JSON.parse(readFileSync(portFile, "utf8")) as { port?: unknown };
+      if (j && Number.isInteger(j.port) && (j.port as number) > 0) {
+        return `http://127.0.0.1:${j.port as number}`;
+      }
+    }
+  } catch { /* 端口文件缺失/损坏 → 回退 config 端口 */ }
+  return WIDGET_URL;
+}
+
 function widgetFetch(url: string, opts: RequestInit = {}): Promise<Response> {
+  // 把指向默认端口的 URL 重写到权威端口（保留 path/query）
+  let target = url;
+  try {
+    const base = resolveWidgetBase();
+    if (base !== WIDGET_URL && url.startsWith(WIDGET_URL)) {
+      target = base + url.slice(WIDGET_URL.length);
+    }
+  } catch { /* 解析失败按原 URL 走 */ }
   // widgetFetchFactory 的 opts 形参是 { headers?: Record<string,string> } & Record<string, unknown>
   // （比 RequestInit 宽松，方法/body 等字段按 unknown 透传）→ 传参处做一次显式断言，运行期取值与原来完全一致
-  return widgetFetchFactory(widgetToken, fetch)(url, opts as { headers?: Record<string, string> } & Record<string, unknown>);
+  return widgetFetchFactory(widgetToken, fetch)(target, opts as { headers?: Record<string, string> } & Record<string, unknown>);
 }
 
 // ---------- 事件驱动表达轮询（companion-poller 接线，B6 选 b） ----------

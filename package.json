@@ -86,6 +86,36 @@
     "asarUnpack": [
       "plugins/**"
     ],
+    "extraResources": [
+      {
+        "from": "assets/voice",
+        "to": "assets/voice"
+      },
+      {
+        "from": "assets/voice-nanami",
+        "to": "assets/voice-nanami"
+      },
+      {
+        "from": "assets/mashiro-icon.ico",
+        "to": "assets/mashiro-icon.ico"
+      },
+      {
+        "from": "assets/mashiro-icon.png",
+        "to": "assets/mashiro-icon.png"
+      },
+      {
+        "from": "assets/mashiro-face-close.png",
+        "to": "assets/mashiro-face-close.png"
+      },
+      {
+        "from": "assets/mashiro-face-mid.png",
+        "to": "assets/mashiro-face-mid.png"
+      },
+      {
+        "from": "assets/mashiro-cutout.png",
+        "to": "assets/mashiro-cutout.png"
+      }
+    ],
     "directories": {
       "output": "release"
     },

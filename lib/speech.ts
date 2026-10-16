@@ -11,7 +11,10 @@ import { existsSync } from "node:fs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const ENGINE = (process.env.SPEECH_ENGINE || "sherpa").toLowerCase();
-const MODEL_DIR = path.join(ROOT, "models", "sherpa-onnx-paraformer-zh");
+// ASR 模型目录：MIANSHI_MODELS_DIR（打包模式由主进程指向 <resources>/models）> 源码树 <repo>/models。
+// 打包后本文件在 app.asar 内，相对向上找 models/ 会指向 asar 里不存在的路径。
+const MODELS_ROOT = process.env.MIANSHI_MODELS_DIR || path.join(ROOT, "models");
+const MODEL_DIR = path.join(MODELS_ROOT, "sherpa-onnx-paraformer-zh");
 const MODEL_ONNX = path.join(MODEL_DIR, "model.int8.onnx");
 const MODEL_TOKENS = path.join(MODEL_DIR, "tokens.txt");
 const MODEL_MISSING_HINT = "scripts/download-paraformer.mjs"; // 错误信息标记，上层据此给用户提示
