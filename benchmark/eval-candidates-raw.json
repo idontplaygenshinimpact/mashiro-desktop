@@ -1,0 +1,860 @@
+{
+ "total": 190,
+ "bySource": {
+  "weak_point": 31,
+  "plan_item": 30,
+  "doc_title": 40,
+  "followup": 89
+ },
+ "candidates": [
+  {
+   "query": "事件循环-微任务/宏任务顺序",
+   "source": "weak_point"
+  },
+  {
+   "query": "JS作用域与变量提升",
+   "source": "weak_point"
+  },
+  {
+   "query": "浏览器从输入URL到页面展示的过程",
+   "source": "weak_point"
+  },
+  {
+   "query": "HTTP强缓存与协商缓存",
+   "source": "weak_point"
+  },
+  {
+   "query": "CSS元素垂直居中",
+   "source": "weak_point"
+  },
+  {
+   "query": "React Hooks 原理",
+   "source": "weak_point"
+  },
+  {
+   "query": "回表查询",
+   "source": "weak_point"
+  },
+  {
+   "query": "拼接字典序最小字符串",
+   "source": "weak_point"
+  },
+  {
+   "query": "数组去重与排序",
+   "source": "weak_point"
+  },
+  {
+   "query": "http状态码",
+   "source": "weak_point"
+  },
+  {
+   "query": "32位int四则运算器",
+   "source": "weak_point"
+  },
+  {
+   "query": "二进制求积",
+   "source": "weak_point"
+  },
+  {
+   "query": "堆排序",
+   "source": "weak_point"
+  },
+  {
+   "query": "大顶堆构建方法",
+   "source": "weak_point"
+  },
+  {
+   "query": "唯一索引搜索执行速度",
+   "source": "weak_point"
+  },
+  {
+   "query": "分布式系统数据一致性问题",
+   "source": "weak_point"
+  },
+  {
+   "query": "文件系统",
+   "source": "weak_point"
+  },
+  {
+   "query": "避免死锁方法",
+   "source": "weak_point"
+  },
+  {
+   "query": "https原理",
+   "source": "weak_point"
+  },
+  {
+   "query": "常见网络攻击与防范",
+   "source": "weak_point"
+  },
+  {
+   "query": "手写防抖 debounce",
+   "source": "weak_point"
+  },
+  {
+   "query": "手写 Promise.all",
+   "source": "weak_point"
+  },
+  {
+   "query": "异步状态机与并发提交控制",
+   "source": "weak_point"
+  },
+  {
+   "query": "无重复字符的最长子串",
+   "source": "weak_point"
+  },
+  {
+   "query": "比较版本号",
+   "source": "weak_point"
+  },
+  {
+   "query": "合并有序数组",
+   "source": "weak_point"
+  },
+  {
+   "query": "Prompt Engineering",
+   "source": "weak_point"
+  },
+  {
+   "query": "AI 评审结果到编辑器 decoration 的映射与采纳写",
+   "source": "weak_point"
+  },
+  {
+   "query": "CodeMirror decoration/AI评审数据流",
+   "source": "weak_point"
+  },
+  {
+   "query": "docx解析/mammoth、分页截断处理",
+   "source": "weak_point"
+  },
+  {
+   "query": "zod 容错与 AI 返回 JSON 解析",
+   "source": "weak_point"
+  },
+  {
+   "query": "1-n数组中未出现数",
+   "source": "plan_item"
+  },
+  {
+   "query": "32位int四则运算器",
+   "source": "plan_item"
+  },
+  {
+   "query": "AI Agent Agent 架构设计（规划/工具/记忆）",
+   "source": "plan_item"
+  },
+  {
+   "query": "AI Agent Function Calling / To",
+   "source": "plan_item"
+  },
+  {
+   "query": "AI Agent LLM 微调与量化部署",
+   "source": "plan_item"
+  },
+  {
+   "query": "AI Agent LangChain / LangGraph",
+   "source": "plan_item"
+  },
+  {
+   "query": "AI Agent Multi-Agent",
+   "source": "plan_item"
+  },
+  {
+   "query": "AI Agent RAG 检索增强生成",
+   "source": "plan_item"
+  },
+  {
+   "query": "AI 评审结果到编辑器 decoration 的映射与采纳写",
+   "source": "plan_item"
+  },
+  {
+   "query": "Agent Memory类型（对话记忆管理）",
+   "source": "plan_item"
+  },
+  {
+   "query": "Agent 前端应用三层架构",
+   "source": "plan_item"
+  },
+  {
+   "query": "Agent 基本架构组成",
+   "source": "plan_item"
+  },
+  {
+   "query": "Agent 对话状态管理",
+   "source": "plan_item"
+  },
+  {
+   "query": "Agent 工具调用错误处理与重试策略",
+   "source": "plan_item"
+  },
+  {
+   "query": "Agent 架构设计（规划/工具调用/记忆机制）",
+   "source": "plan_item"
+  },
+  {
+   "query": "Agent 流式事件协议设计",
+   "source": "plan_item"
+  },
+  {
+   "query": "Agent 解析器与推理器模块拆分",
+   "source": "plan_item"
+  },
+  {
+   "query": "Agent 输出可靠性验证",
+   "source": "plan_item"
+  },
+  {
+   "query": "Agent 长期记忆实现",
+   "source": "plan_item"
+  },
+  {
+   "query": "Agent产物可信度闭环（约束/校验/回归）",
+   "source": "plan_item"
+  },
+  {
+   "query": "Agent前端三层架构（UI-会话-运行时）",
+   "source": "plan_item"
+  },
+  {
+   "query": "BM25 关键词检索与向量检索混合",
+   "source": "plan_item"
+  },
+  {
+   "query": "BST 平均查找长度 ASL",
+   "source": "plan_item"
+  },
+  {
+   "query": "B树B+树二叉树区别",
+   "source": "plan_item"
+  },
+  {
+   "query": "CSS 盒模型与怪异盒模型切换",
+   "source": "plan_item"
+  },
+  {
+   "query": "CSS元素垂直居中",
+   "source": "plan_item"
+  },
+  {
+   "query": "CodeMirror decoration/AI评审数据流",
+   "source": "plan_item"
+  },
+  {
+   "query": "Embedding 模型选型（BGE 系列）与 Rerank 成对出现",
+   "source": "plan_item"
+  },
+  {
+   "query": "Function Calling / Tool Binding",
+   "source": "plan_item"
+  },
+  {
+   "query": "HTTP 304 与缓存条件请求",
+   "source": "plan_item"
+  },
+  {
+   "query": "1-n数组中未出现数",
+   "source": "doc_title"
+  },
+  {
+   "query": "32位int四则运算器",
+   "source": "doc_title"
+  },
+  {
+   "query": "Agent 工具调用错误处理与重试策略",
+   "source": "doc_title"
+  },
+  {
+   "query": "Agent 架构设计（规划工具调用记忆机制）",
+   "source": "doc_title"
+  },
+  {
+   "query": "Agent 解析器与推理器模块拆分",
+   "source": "doc_title"
+  },
+  {
+   "query": "Agent前端三层架构（UI-会话-运行时）",
+   "source": "doc_title"
+  },
+  {
+   "query": "AI Agent Agent 架构设计（规划工具记忆）",
+   "source": "doc_title"
+  },
+  {
+   "query": "AI Agent Function Calling  To",
+   "source": "doc_title"
+  },
+  {
+   "query": "AI Agent LangChain  LangGraph",
+   "source": "doc_title"
+  },
+  {
+   "query": "AI Agent LLM 微调与量化部署",
+   "source": "doc_title"
+  },
+  {
+   "query": "AI Agent Multi-Agent",
+   "source": "doc_title"
+  },
+  {
+   "query": "AI Agent RAG 检索增强生成",
+   "source": "doc_title"
+  },
+  {
+   "query": "B树B+树二叉树区别",
+   "source": "doc_title"
+  },
+  {
+   "query": "CSS元素垂直居中",
+   "source": "doc_title"
+  },
+  {
+   "query": "Function Calling  Tool Binding",
+   "source": "doc_title"
+  },
+  {
+   "query": "HTTP1.1、HTTP2、HTTP3 核心差异",
+   "source": "doc_title"
+  },
+  {
+   "query": "https原理",
+   "source": "doc_title"
+  },
+  {
+   "query": "HTTP强缓存与协商缓存",
+   "source": "doc_title"
+  },
+  {
+   "query": "http状态码",
+   "source": "doc_title"
+  },
+  {
+   "query": "JS作用域与变量提升",
+   "source": "doc_title"
+  },
+  {
+   "query": "js数组方法",
+   "source": "doc_title"
+  },
+  {
+   "query": "k个一组反转链表",
+   "source": "doc_title"
+  },
+  {
+   "query": "LangChain 和 LangGraph 的区别和应用",
+   "source": "doc_title"
+  },
+  {
+   "query": "LangChain 框架",
+   "source": "doc_title"
+  },
+  {
+   "query": "LangGraph 框架",
+   "source": "doc_title"
+  },
+  {
+   "query": "LCP 指标与性能优化",
+   "source": "doc_title"
+  },
+  {
+   "query": "LCR 140. 训练计划 II",
+   "source": "doc_title"
+  },
+  {
+   "query": "LLM 基础与 Transformer 原理",
+   "source": "doc_title"
+  },
+  {
+   "query": "MCPSkillToolRAG架构理解",
+   "source": "doc_title"
+  },
+  {
+   "query": "Multi-Agent 协作",
+   "source": "doc_title"
+  },
+  {
+   "query": "MySQL底层原理",
+   "source": "doc_title"
+  },
+  {
+   "query": "next.js常见八股",
+   "source": "doc_title"
+  },
+  {
+   "query": "NSP 与 MLM 的区别",
+   "source": "doc_title"
+  },
+  {
+   "query": "Prompt Engineering",
+   "source": "doc_title"
+  },
+  {
+   "query": "Prompt Engineering（提示词工程）",
+   "source": "doc_title"
+  },
+  {
+   "query": "Prompt Tuning 常见问题",
+   "source": "doc_title"
+  },
+  {
+   "query": "RAG 分块策略与效果评估",
+   "source": "doc_title"
+  },
+  {
+   "query": "RAG 工作流程与前端流式渲染",
+   "source": "doc_title"
+  },
+  {
+   "query": "RAG 检索增强生成",
+   "source": "doc_title"
+  },
+  {
+   "query": "RAG 混合检索（向量+BM25）",
+   "source": "doc_title"
+  },
+  {
+   "query": "详解rag这个只有查的不是通用知识才有用吧，而且现在不是更倾向于grep吗",
+   "source": "followup",
+   "doc": "MCPSkillToolRAG架构理解"
+  },
+  {
+   "query": "rag检索和直接使用网络检索有什么区别",
+   "source": "followup",
+   "doc": "MCPSkillToolRAG架构理解"
+  },
+  {
+   "query": "时效性：模型训练数据有截止日期。问“2026 年世界杯冠军是谁”，纯靠模型记忆会胡说，RAG 能实时检索最新结果 那你这",
+   "source": "followup",
+   "doc": "MCPSkillToolRAG架构理解"
+  },
+  {
+   "query": "RAG 的“实时”不还得维护吗？",
+   "source": "followup",
+   "doc": "MCPSkillToolRAG架构理解"
+  },
+  {
+   "query": "现代生产级 RAG 系统（如 LlamaIndex、LangChain 的默认配置）几乎都采用“稀疏检索（BM25/gr",
+   "source": "followup",
+   "doc": "MCPSkillToolRAG架构理解"
+  },
+  {
+   "query": "双路召回可能返回大量重复文档（两路都命中了 doc1）。去重必须在 RRF 之前做，否则同一文档的 RRF 分数会被重复",
+   "source": "followup",
+   "doc": "MCPSkillToolRAG架构理解"
+  },
+  {
+   "query": "陷阱四：查询本身的“类型感知” 不是所有查询都适合双路召回。代码查询（含 ID、函数名）BM25 权重应该更高；**自然",
+   "source": "followup",
+   "doc": "MCPSkillToolRAG架构理解"
+  },
+  {
+   "query": "3. 为什么每次渲染拿到的 state 是独立的？—— 闭包快照  每次渲染时，useState 返回的 state 是",
+   "source": "followup",
+   "doc": "React Hooks 原理"
+  },
+  {
+   "query": "什么是冒泡来着",
+   "source": "followup",
+   "doc": "React 合成事件机制"
+  },
+  {
+   "query": "不是要阻止事件冒泡吗",
+   "source": "followup",
+   "doc": "React 合成事件机制"
+  },
+  {
+   "query": "为什么要阻止冒泡呢",
+   "source": "followup",
+   "doc": "React 合成事件机制"
+  },
+  {
+   "query": "副作用函数",
+   "source": "followup",
+   "doc": "Vue 双向绑定原理"
+  },
+  {
+   "query": "weakmap",
+   "source": "followup",
+   "doc": "Vue 双向绑定原理"
+  },
+  {
+   "query": "发布订阅模式",
+   "source": "followup",
+   "doc": "Vue 双向绑定原理"
+  },
+  {
+   "query": "依赖收集的时机 副作用函数执行时，会访问响应式数据，触发 Proxy 的 get 拦截器，此时 activeEffect",
+   "source": "followup",
+   "doc": "Vue 双向绑定原理"
+  },
+  {
+   "query": "activeEffect",
+   "source": "followup",
+   "doc": "Vue 双向绑定原理"
+  },
+  {
+   "query": "activeEffect",
+   "source": "followup",
+   "doc": "Vue 双向绑定原理"
+  },
+  {
+   "query": "proxy是什么，干嘛的",
+   "source": "followup",
+   "doc": "Vue3 ref 与 reactive 区别"
+  },
+  {
+   "query": "Proxy 是 ES6 提供的“代理器” 是什么，一个对象还是一个函数",
+   "source": "followup",
+   "doc": "Vue3 ref 与 reactive 区别"
+  },
+  {
+   "query": "为什么结构丢失响应性",
+   "source": "followup",
+   "doc": "Vue3 ref 与 reactive 区别"
+  },
+  {
+   "query": "Infinity是什么",
+   "source": "followup",
+   "doc": "买卖股票的最佳时机"
+  },
+  {
+   "query": "二分查找开闭区间如何判断",
+   "source": "followup",
+   "doc": "二分查找"
+  },
+  {
+   "query": "function inorderTraversal(root) {   const res = [], stack = ",
+   "source": "followup",
+   "doc": "二叉树的中序遍历"
+  },
+  {
+   "query": "这个显式栈岂不是找完所有左子树还要再往上找，挺神奇，返回右子树不会重复再找一遍",
+   "source": "followup",
+   "doc": "二叉树的中序遍历"
+  },
+  {
+   "query": "这个为什么是自底向上，不是从根节点开始吗",
+   "source": "followup",
+   "doc": "二叉树的最近公共祖先"
+  },
+  {
+   "query": "有没有速度更快的做法呢",
+   "source": "followup",
+   "doc": "二叉树的最近公共祖先"
+  },
+  {
+   "query": "不够详细，没用说明比如rag是什么时候加入的，bm25这种稀疏检索呢，agent架构迭代",
+   "source": "followup",
+   "doc": "从gpt3.5开始结合技术点梳理llm与agent演进过程"
+  },
+  {
+   "query": "function dfs() {     if (path.length === nums.length) { res.",
+   "source": "followup",
+   "doc": "全排列"
+  },
+  {
+   "query": "为什么需要BEG，余弦计算的是什么",
+   "source": "followup",
+   "doc": "出一个RAG的学习清单"
+  },
+  {
+   "query": "不是，说的是RAG用的那种模型，专门的模型",
+   "source": "followup",
+   "doc": "出一个RAG的学习清单"
+  },
+  {
+   "query": "这个判定和括号匹配有什么联系？",
+   "source": "followup",
+   "doc": "前缀 mex 序列判定（单调不减 + a_i ≤ i）"
+  },
+  {
+   "query": "我遇到一个问时间复杂度是on+d,问空间复杂度的",
+   "source": "followup",
+   "doc": "基数排序"
+  },
+  {
+   "query": "在哪又重新处理成字符串了",
+   "source": "followup",
+   "doc": "字符串相加"
+  },
+  {
+   "query": "const a = i >= 0 ? num1[i] - '0' : 0;  // 字符转数字     const b ",
+   "source": "followup",
+   "doc": "字符串相加"
+  },
+  {
+   "query": "NaN 是什么",
+   "source": "followup",
+   "doc": "字符串相加"
+  },
+  {
+   "query": "这个NaN是js独有的吗",
+   "source": "followup",
+   "doc": "字符串相加"
+  },
+  {
+   "query": "js能否实现",
+   "source": "followup",
+   "doc": "实现 useState hook"
+  },
+  {
+   "query": "来个js版本，ts写类型太麻烦了",
+   "source": "followup",
+   "doc": "实现 useState hook"
+  },
+  {
+   "query": "// 模块级存储：状态数组 + 游标 let stateArray: any[] = []; let cursor = ",
+   "source": "followup",
+   "doc": "实现 useState hook"
+  },
+  {
+   "query": "4. 与 useReducer 的关系 useState 是 useReducer 的语法糖：  useState(in",
+   "source": "followup",
+   "doc": "实现 useState hook"
+  },
+  {
+   "query": "我有几个问题，首先就是模块级作用域是否为全局作用域，还是相比于函数级作用域更大的，其次就是react为什么要用hook维",
+   "source": "followup",
+   "doc": "实现 useState hook"
+  },
+  {
+   "query": "useState 管理的是“当前页面会话”的临时状态——用户输入了什么、AI 返回了什么、按钮是否已点击。这些数据不需要",
+   "source": "followup",
+   "doc": "实现 useState hook"
+  },
+  {
+   "query": "等等，这里还有一个问题，不是state更新触发渲染吗",
+   "source": "followup",
+   "doc": "实现 useState hook"
+  },
+  {
+   "query": "那为什么不都用store去存呢，还能存在浏览器里",
+   "source": "followup",
+   "doc": "实现 useState hook"
+  },
+  {
+   "query": "store用于管理复杂状态，和状态机的关系呢",
+   "source": "followup",
+   "doc": "实现 useState hook"
+  },
+  {
+   "query": "这里有一个浏览器层面的问题，上边提到setState触发渲染，react我记得也有类似虚拟dom的机制，这里如果是函数组",
+   "source": "followup",
+   "doc": "实现 useState hook"
+  },
+  {
+   "query": "在 React 里，“渲染（Render）”指的是执行你的函数组件代码，它发生在 JavaScript 层 render",
+   "source": "followup",
+   "doc": "实现 useState hook"
+  },
+  {
+   "query": "// 模块级存储：状态数组 + 游标 let stateArray: any[] = []; let cursor = ",
+   "source": "followup",
+   "doc": "实现 useState hook"
+  },
+  {
+   "query": "// 模块级存储：状态数组 + 游标 let stateArray: any[] = []; let cursor = ",
+   "source": "followup",
+   "doc": "实现 useState hook"
+  },
+  {
+   "query": "((prev: T) => T) 这个函数为什么返回的是t而不是prev",
+   "source": "followup",
+   "doc": "实现 useState hook"
+  },
+  {
+   "query": "我突然想到一个额外的问题，以你说的输入框举例，既然state的保存输入内容，那对于输入的字符串是怎么存的呢，是每点击一次",
+   "source": "followup",
+   "doc": "实现 useState hook"
+  },
+  {
+   "query": "既然每次都覆盖我看也没必要用一个模块级的数组阿，直接赋值不就好了",
+   "source": "followup",
+   "doc": "实现 useState hook"
+  },
+  {
+   "query": "红绿灯有没有简单实现",
+   "source": "followup",
+   "doc": "实现红绿灯控制效果（异步时序）"
+  },
+  {
+   "query": "const wait = (ms) => new Promise(resolve => setTimeout(resol",
+   "source": "followup",
+   "doc": "实现红绿灯控制效果（异步时序）"
+  },
+  {
+   "query": "AbortController 是什么",
+   "source": "followup",
+   "doc": "异步请求的超时、重试与退避"
+  },
+  {
+   "query": "fetch是什么",
+   "source": "followup",
+   "doc": "异步请求的超时、重试与退避"
+  },
+  {
+   "query": "详细讲讲promise，我只知道这是个处理异步的对象",
+   "source": "followup",
+   "doc": "异步请求的超时、重试与退避"
+  },
+  {
+   "query": "async 函数的上下文 怎么理解，还有就是promise.then怎么就解决回调地狱的问题了呢，回调地狱不是因为异步任",
+   "source": "followup",
+   "doc": "异步请求的超时、重试与退避"
+  },
+  {
+   "query": "// n个数a[i]，k次操作。 // k次操作，给 区间[i,i+m-1]加1，问如何操作，让a[i]最小值最大 //",
+   "source": "followup",
+   "doc": "最大化最小值"
+  },
+  {
+   "query": "什么是差分数组",
+   "source": "followup",
+   "doc": "最大化最小值"
+  },
+  {
+   "query": "前缀和又是什么",
+   "source": "followup",
+   "doc": "最大化最小值"
+  },
+  {
+   "query": "const dp = Array.from({ length: m + 1 }, () => new Array(n +",
+   "source": "followup",
+   "doc": "最长公共子序列"
+  },
+  {
+   "query": "这行代码创建了一个 二维数组（表格），用于存储所有子问题的解：  • { length: m + 1 } 是一个类数组对",
+   "source": "followup",
+   "doc": "最长公共子序列"
+  },
+  {
+   "query": "为什么dp数组长和高都要+1呢",
+   "source": "followup",
+   "doc": "最长公共子序列"
+  },
+  {
+   "query": "• { length: m + 1 } 是一个类数组对象，表示要生成 m + 1 个元素（行）。 • Array.fro",
+   "source": "followup",
+   "doc": "最长公共子序列"
+  },
+  {
+   "query": "function lengthOfLIS(nums) {   const tails = [];   for (cons",
+   "source": "followup",
+   "doc": "最长递增子序列"
+  },
+  {
+   "query": "我发现这个二分返回的最长子序列跟实际上的不是一个，不会出现问题吗",
+   "source": "followup",
+   "doc": "最长递增子序列"
+  },
+  {
+   "query": "如果是最长连续递增子序列是不是就滑窗做了",
+   "source": "followup",
+   "doc": "最长递增子序列"
+  },
+  {
+   "query": "function lengthOfLIS(nums) {   if (nums.length === 0) return",
+   "source": "followup",
+   "doc": "最长递增子序列"
+  },
+  {
+   "query": "if (left === tails.length) tails.push(num);     else tails[l",
+   "source": "followup",
+   "doc": "最长递增子序列"
+  },
+  {
+   "query": "const map: Record<string, string> = { ')': '(', ']': '[', '}",
+   "source": "followup",
+   "doc": "有效的括号"
+  },
+  {
+   "query": "如果要用js呢",
+   "source": "followup",
+   "doc": "有效的括号"
+  },
+  {
+   "query": "if (ch in map) {       if (stack.pop() !== map[ch]) return f",
+   "source": "followup",
+   "doc": "有效的括号"
+  },
+  {
+   "query": "如果是直接算呢",
+   "source": "followup",
+   "doc": "树的叶子节点数计算（度数统计）"
+  },
+  {
+   "query": "const clone = Array.isArray(src) ? [] : {};   cache.set(src,",
+   "source": "followup",
+   "doc": "深拷贝与浅拷贝"
+  },
+  {
+   "query": "let prev2 = 1; // dp[1]：到第 1 阶的方法数   let prev1 = 2; // dp[2]",
+   "source": "followup",
+   "doc": "爬楼梯"
+  },
+  {
+   "query": "如果没想到滚动数组的优化，动归怎么做呢",
+   "source": "followup",
+   "doc": "爬楼梯"
+  },
+  {
+   "query": "关键机制：摊还 O(1) 时间复杂度  每个元素最多经历两次\"压入 + 弹出\"（一次进 inStack，一次从 inSt",
+   "source": "followup",
+   "doc": "用栈实现队列"
+  },
+  {
+   "query": "class MyQueue {   private inStack: number[] = [];   // 输入栈：只",
+   "source": "followup",
+   "doc": "用栈实现队列"
+  },
+  {
+   "query": "触发条件：仅当 outStack 为空时执行倒置。这是摊还 O(1) 的关键，也是与暴力解的本质区别。 这是为什么",
+   "source": "followup",
+   "doc": "用栈实现队列"
+  },
+  {
+   "query": "1. this 绑定机制的本质差异  普通函数在调用时，引擎会创建一个新的函数执行上下文，并在其中绑定 this 值。这",
+   "source": "followup",
+   "doc": "箭头函数与普通函数区别"
+  },
+  {
+   "query": "this arguments rest参数是什么，为什么有",
+   "source": "followup",
+   "doc": "箭头函数与普通函数区别"
+  },
+  {
+   "query": "因为 JavaScript 函数没有内置的\"参数数组\"概念。在 ES6 之前，如果你想处理不定数量的参数，只能靠 arg",
+   "source": "followup",
+   "doc": "箭头函数与普通函数区别"
+  },
+  {
+   "query": "类数组对象写起来是什么样，为什么能用i遍历",
+   "source": "followup",
+   "doc": "箭头函数与普通函数区别"
+  },
+  {
+   "query": "剩余参数 是什么未声明的形参吗",
+   "source": "followup",
+   "doc": "箭头函数与普通函数区别"
+  },
+  {
+   "query": "if (top <= bottom) { // 防止只剩一行时重复 举例说明",
+   "source": "followup",
+   "doc": "螺旋矩阵"
+  },
+  {
+   "query": "感觉这个快慢指针fast判断.next为null就行了",
+   "source": "followup",
+   "doc": "重排链表"
+  },
+  {
+   "query": "感觉这个快慢指针fast判断.next为null就行了",
+   "source": "followup",
+   "doc": "重排链表"
+  },
+  {
+   "query": "感觉这个快慢指针fast判断.next为null就行了",
+   "source": "followup",
+   "doc": "重排链表"
+  }
+ ]
+}
