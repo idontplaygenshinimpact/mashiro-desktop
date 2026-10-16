@@ -344,6 +344,95 @@
             ]
           }
         ]
+      },
+      {
+        "id": "handwrite",
+        "title": "手写题 / 编码实现",
+        "difficulty": 2,
+        "points": [
+          {
+            "id": "hw-debounce-throttle",
+            "title": "防抖与节流",
+            "difficulty": 2,
+            "kws": [
+              "防抖",
+              "节流",
+              "debounce",
+              "throttle",
+              "防抖节流"
+            ]
+          },
+          {
+            "id": "hw-call-bind",
+            "title": "手写 call/apply/bind",
+            "difficulty": 2,
+            "kws": [
+              "call",
+              "apply",
+              "bind",
+              "手写 call"
+            ]
+          },
+          {
+            "id": "hw-promise",
+            "title": "手写 Promise 与并发控制",
+            "difficulty": 3,
+            "kws": [
+              "手写 promise",
+              "promise.all",
+              "promise.race",
+              "promise.retry",
+              "并发控制",
+              "失败重试"
+            ]
+          },
+          {
+            "id": "hw-deep-clone",
+            "title": "深拷贝",
+            "difficulty": 2,
+            "kws": [
+              "深拷贝",
+              "deepclone",
+              "浅拷贝"
+            ]
+          },
+          {
+            "id": "hw-compose",
+            "title": "compose/pipe 与柯里化",
+            "difficulty": 2,
+            "kws": [
+              "compose",
+              "pipe",
+              "柯里化",
+              "curry",
+              "记忆化",
+              "memoize"
+            ]
+          },
+          {
+            "id": "hw-lru",
+            "title": "LRU 缓存",
+            "difficulty": 3,
+            "kws": [
+              "lru",
+              "lru cache",
+              "缓存淘汰"
+            ]
+          },
+          {
+            "id": "hw-array-utils",
+            "title": "数组与对象工具（去重/扁平/树）",
+            "difficulty": 2,
+            "kws": [
+              "数组去重",
+              "去重",
+              "扁平化",
+              "数组转树",
+              "树转数组",
+              "大数相加"
+            ]
+          }
+        ]
       }
     ],
     "backend": [
