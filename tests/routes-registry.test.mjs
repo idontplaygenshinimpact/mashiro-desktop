@@ -88,6 +88,14 @@ test("全部域路由注册齐全（原版 55 条内联路径一个不少；业�
     "/api/scheduled-jobs/toggle",
     "/api/scheduled-jobs/run",
     "/api/interview/history/delete", // 面试历史删除终态（闭环清查第五批③）
+    // 目标岗位就绪度闭环（2026-10-17）：评审指出本列表是硬编码，
+    // 新路由若不登记则"漏注册也测不出来"（router.size() >= 100 永远是绿的）→ 必须显式列出。
+    "/api/readiness/roles", // 目标岗位列表/新增（GET+POST）
+    "/api/readiness/roles/delete", // 归档目标岗位（软删）
+    "/api/readiness/extract", // JD → 考点抽取（唯一 LLM 依赖点，失败降级 degraded:true）
+    "/api/readiness/gaps", // 缺口比对结果（读物化缓存表）
+    "/api/readiness/today", // 每日行动清单（本迭代核心交付物）
+    "/api/readiness/readiness", // 就绪度分数 + parts + coverage
   ];
   const missingNew = NEW_PATHS.filter((p) => !router.resolve(p, "GET") && !router.resolve(p, "POST"));
   assert.deepEqual(missingNew, [], `新增路由缺失：\n${missingNew.join("\n")}`);

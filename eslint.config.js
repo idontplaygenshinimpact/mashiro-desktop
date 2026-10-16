@@ -40,6 +40,7 @@ const panelGlobals = {
   loadMascotModels: "readonly",
   loadPlatforms: "readonly",
   loadProfileStatus: "readonly",
+  loadReadiness: "readonly", // 就绪度面板（panel-readiness.js 定义，panel-core.js 切「就绪度」Tab 时调用）
   loadReview: "readonly",
   loadRss: "readonly",
   loadSchedule: "readonly",

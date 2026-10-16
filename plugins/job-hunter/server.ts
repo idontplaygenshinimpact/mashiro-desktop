@@ -17,6 +17,7 @@ import { registerOjRoutes } from "./routes/oj.mjs";
 import { registerFocusRoutes } from "./routes/focus.mjs";
 import { registerMailRoutes } from "./routes/mail.mjs";
 import { registerRssRoutes } from "./routes/rss.mjs";
+import { registerReadinessRoutes } from "./routes/readiness.mjs";
 import type { Router } from "#lib/routes/router.mjs";
 
 /** 插件元信息（manifest 同源：id/name/version） */
@@ -59,5 +60,7 @@ export function register(api: PluginApi): { ok: boolean } {
   registerFocusRoutes(router);
   registerMailRoutes(router);
   registerRssRoutes(router);
+  // 目标岗位就绪度闭环（2026-10-17：目标岗位 → 考点缺口 → 今日行动 + 就绪度）
+  registerReadinessRoutes(router);
   return { ok: true };
 }

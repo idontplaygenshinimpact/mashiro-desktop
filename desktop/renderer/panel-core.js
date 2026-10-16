@@ -45,6 +45,10 @@ function switchTab(name) {
   if (name === "review") loadReview();
   if (name === "kb") { loadKbStats(); loadDocs(); loadDocsProject(); }
   if (name === "dashboard") loadDashboard();
+  // 就绪度（目标岗位 → 考点缺口 → 今日行动）：切换时拉一次。
+  // typeof 守卫：panel-readiness.js 若加载失败（或旧版本 html 未引脚本），这里不能抛错拖垮整个 switchTab
+  // （其它面板的加载也会一并失败——历史上"新增 Tab 漏登记"就是这类静默失效）。
+  if (name === "readiness" && typeof loadReadiness === "function") loadReadiness();
   if (name === "jobs") { loadSchedule(); startJobsSchedTimer(); }
   else stopJobsSchedTimer();
   // 专项练习（2026-09-16 从「校招」Tab 独立）：题库列表与牛客 TOP101 都按 Tab 门控加载
@@ -63,7 +67,7 @@ document.querySelectorAll(".tab").forEach((btn) => {
 });
 
 // ---------- 渲染层同窗切换（方案 D：互斥容器，不叠加；挂载/卸载对称防事件泄漏） ----------
-const rendererState = { interview: "native", review: "native", study: "native", chat: "native", crawl: "native", jobs: "native", practice: "native", dashboard: "native", kb: "native" };
+const rendererState = { interview: "native", review: "native", study: "native", chat: "native", crawl: "native", jobs: "native", practice: "native", readiness: "native", dashboard: "native", kb: "native" };
 // 挂载引用按 Tab 分槽（前端三态并行展示工单任务 2）：多 Tab 各自挂框架版时互不覆盖——
 // 单一引用会让"先挂 interview 再挂 dashboard"丢掉前者的 root（切回原生只卸载最后一个 → 泄漏）
 const reactRoots = new Map(); // tab → React root
@@ -208,7 +212,7 @@ function restoreRendererPrefs() {
 // 漏登记一个 Tab 就等于"那一列三态切换失效"。2026-09-16 真浏览器渲染检查实测踩到：
 // 新增「专项练习」时漏了这里，切换条点了没反应，而 jsdom 测试全绿（它们直接挂组件、不走 switchRenderer）。
 // 护栏：tests/panel-renderer-switch.test.mjs 断言"FRAMEWORK_TABS ⊆ TAB_LABELS 且每个 Tab 有 section"。
-const TAB_LABELS = { interview: "面试", review: "复习", study: "清单", chat: "对话", crawl: "爬取", jobs: "校招", practice: "专项练习", dashboard: "驾驶舱", kb: "知识库" };
+const TAB_LABELS = { interview: "面试", review: "复习", study: "清单", chat: "对话", crawl: "爬取", jobs: "校招", practice: "专项练习", readiness: "就绪度", dashboard: "驾驶舱", kb: "知识库" };
 const RENDERER_MODES = [["native", "🎨 原生"], ["react", "⚛️ React 版"], ["vue", "🟢 Vue 版"]];
 function initRendererSwitches() {
   for (const [tab, label] of Object.entries(TAB_LABELS)) {

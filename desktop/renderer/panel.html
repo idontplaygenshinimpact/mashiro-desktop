@@ -66,6 +66,7 @@
     <button class="tab" data-tab="crawl">🔍 爬取</button>
     <button class="tab" data-tab="jobs">🏢 校招</button>
     <button class="tab" data-tab="practice">✍️ 专项练习</button>
+    <button class="tab" data-tab="readiness">🎯 就绪度</button>
     <button class="tab" data-tab="dashboard">📊 驾驶舱</button>
     <button class="tab" data-tab="kb">🧠 知识库</button>
   </nav>
@@ -602,6 +603,13 @@
       <div id="challenge-list" class="jobs-list"></div>
     </section>
 
+    <!-- ========== 就绪度 Tab（目标岗位 → 考点缺口 → 今日行动 + 就绪度进度条） ==========
+         容器留空：内部 DOM 由 panel-readiness.js 自建（self-contained，零接线可用）。
+         注意：本 section 与 data-tab 按钮、panel-core 的 TAB_LABELS/rendererState 三者必须同步，
+         否则 switchRenderer 会因找不到 #readiness-native 而**静默 return**（2026-09-16 踩过的真实事故）；
+         护栏 tests/panel-tab-registration.test.mjs 会盯住这条。 -->
+    <section id="tab-readiness" class="tab-panel"></section>
+
     <!-- ========== 求职驾驶舱 Tab（本周总览 + 7 天活动 + 累计进度 + 周报建议） ========== -->
     <section id="tab-dashboard" class="tab-panel">
       <div class="jobs-setup">
@@ -962,6 +970,7 @@
   <script src="panel-study.js"></script>
   <script src="panel-chat.js"></script>
   <script src="panel-jobs.js"></script>
+  <script src="panel-readiness.js"></script>
   <script src="vad.js"></script>
   <script src="panel-rest.js"></script>
   <!-- 同窗内嵌（方案 D）：React/Vue bundle 参数化入口——有 #root/#app 挂独立窗口，panel-core 调 __mount* 挂同窗容器 -->

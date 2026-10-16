@@ -413,6 +413,46 @@ const MIGRATIONS: Migration[] = [
       db.exec("CREATE INDEX IF NOT EXISTS idx_review_cards_challenge ON review_cards(challenge_id)");
     },
   },
+  {
+    version: 8,
+    name: "目标岗位就绪度闭环：target_roles（目标岗位）+ readiness_gaps（考点缺口台账）",
+    // 为什么加（2026-10-17 真实数据暴露的产品病根）：
+    //   岗位库 361 条全部 status='new'、收藏 0、投递 0、jd_text 全空 → 产品不知道"要投什么"；
+    //   学习清单 219 条无优先级、复习卡 223 张仅 47 张被复习过 → 因为缺"目标"这个锚，
+    //   清单与复习卡无法排序，只能无限堆积；模拟面试 10 场均分 15–35 且报告自评"不建议投递"，
+    //   但诊断结论没有接到任何行动上。
+    //   本迁移落"目标岗位 → 考点 → 缺口"的载体，让产品能回答：该投哪几个、还差什么、今天做什么。
+    // 只新增表与索引（不改既有表结构、不迁移既有数据）→ 对存量 361 岗位/219 清单/223 卡片零影响。
+    up() {
+      db.exec(`
+CREATE TABLE IF NOT EXISTS target_roles (
+  id TEXT PRIMARY KEY,
+  company TEXT DEFAULT '',
+  title TEXT DEFAULT '',
+  jd_text TEXT DEFAULT '',
+  source_job_id TEXT DEFAULT '',
+  required_points TEXT DEFAULT '[]',
+  status TEXT DEFAULT 'active',
+  created_at INTEGER,
+  updated_at INTEGER
+);
+CREATE INDEX IF NOT EXISTS idx_target_roles_status ON target_roles(status);
+CREATE TABLE IF NOT EXISTS readiness_gaps (
+  id TEXT PRIMARY KEY,
+  role_id TEXT NOT NULL,
+  point TEXT NOT NULL,
+  source TEXT DEFAULT 'jd',
+  need INTEGER DEFAULT 0,
+  state TEXT DEFAULT 'unknown',
+  evidence TEXT DEFAULT '',
+  priority REAL DEFAULT 0,
+  updated_at INTEGER,
+  UNIQUE(role_id, point)
+);
+CREATE INDEX IF NOT EXISTS idx_readiness_gaps_role ON readiness_gaps(role_id, state);
+`);
+    },
+  },
 ];
 
 /** 当前 schema 版本（PRAGMA user_version） */

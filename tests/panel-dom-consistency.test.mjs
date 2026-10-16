@@ -44,8 +44,10 @@ test("面试/邮箱关键元素存在（iv-answer-area 曾是 class 被当 id �
   }
 });
 
-test("panel-*.js 文件集完整（6 个模块按序加载——含 panel-state.js 状态收敛工单）", () => {
-  assert.deepEqual(jsFiles.sort(), ["panel-chat.js", "panel-core.js", "panel-jobs.js", "panel-rest.js", "panel-state.js", "panel-study.js"]);
+test("panel-*.js 文件集完整（7 个模块按序加载——含 panel-state.js 状态收敛工单、panel-readiness.js 就绪度域）", () => {
+  // 2026-10-17 新增 panel-readiness.js（目标岗位就绪度闭环）→ 本表随之更新。
+  // 本断言是精确列表（不是"包含"），新增/删除面板模块必须同步这里，正是它的价值所在。
+  assert.deepEqual(jsFiles.sort(), ["panel-chat.js", "panel-core.js", "panel-jobs.js", "panel-readiness.js", "panel-rest.js", "panel-state.js", "panel-study.js"]);
 });
 
 // 闭环清查：重复 id 会让 getElementById 静默返回第一个元素（曾把「继续上一场」按钮写成与简历框同 id
