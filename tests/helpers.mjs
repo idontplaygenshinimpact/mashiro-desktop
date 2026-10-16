@@ -10,9 +10,20 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 
 // ---------- 临时 DB（隔离真实 mianshi.db） ----------
-export function setupTempDb(label) {
+/** setupTempDb 选项 */
+// isolateDataDir=true 时**同时**把 MIANSHI_DATA_DIR 指向临时目录，隔离那些落到 data/ 的
+// 运行时产物（nowcoder-cookie.json / widget-port.json / mascot-model.json / dreams/ 等）。
+//
+// 为什么做成 opt-in 而不是默认开启（2026-10-17 实测教训）：几乎每个测试文件都调 setupTempDb，
+// 一旦默认设了 MIANSHI_DATA_DIR，就会改变 lib/** 里那些**模块级** `const DATA_DIR =
+// process.env.MIANSHI_DATA_DIR || ...` 的解析结果——而 tests/tool-result-roundtrip.test.mjs
+// 这类测试是"自己设 MIANSHI_DATA_DIR 再动态 import"的语义，setupTempDb 先设值会让它
+// finally 里 delete 掉 helper 的值、连带其它用例读到不一致目录（实测导致 1 条新失败）。
+// 需要隔离的测试显式传 true，其余测试行为与改动前逐字一致。
+export function setupTempDb(label, { isolateDataDir = false } = {}) {
   const dir = mkdtempSync(path.join(tmpdir(), `mianshi-${label}-`));
   process.env.MIANSHI_DB_PATH = path.join(dir, "test.db");
+  if (isolateDataDir) process.env.MIANSHI_DATA_DIR = dir;
   // 测试环境标记：addPlanItems 的 fire-and-forget 自动补卡默认关闭
   // （防异步补卡消费 mock LLM 队列/污染后续测试断言——测试间干扰）
   process.env.MIANSHI_TEST = "1";

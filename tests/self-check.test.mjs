@@ -6,7 +6,9 @@ import { mkdtempSync, rmSync, writeFileSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-const dbDir = setupTempDb("self-check");
+// isolateDataDir：错误日志检查读 <MIANSHI_DATA_DIR>/widget-error.log——
+// 不隔离的话这条测试要么读真实 data/（不确定），要么根本写不进去。
+const dbDir = setupTempDb("self-check", { isolateDataDir: true });
 const sc = await import("../lib/self-check.mjs");
 const { db } = await import("../lib/db.mjs");
 
@@ -101,6 +103,41 @@ test("全绿时 ok=true、无 issues", () => {
   assert.equal(r.ok, true);
   assert.equal(r.issues.length, 0);
   assert.ok(Array.isArray(r.checks) && r.checks.length > 5, "检查项齐全");
+});
+
+test("错误日志活跃：真实 [ISO] 格式的新错误被发现（回归：曾因格式不匹配恒为 0 → 假绿）", () => {
+  // 回归背景（2026-10-17 实测）：write 端 widget.mjs:111 写的是 `[ISO] msg`（方括号开头），
+  // 而读端曾用 /^\d{4}-.../ 锚在**行首**比较 → 永不匹配；再加上只取最后 20 行，
+  // 真实环境里 239 条错误也一直报"最近 24h 无新增错误"。这条测试锁住该行为。
+  const errLog = path.join(process.env.MIANSHI_DATA_DIR, "widget-error.log");
+  const nowIso = new Date().toISOString().replace(/\.\d{3}Z$/, "");
+  const oldTs = new Date(Date.now() - 72 * 3600 * 1000).toISOString().replace(/\.\d{3}Z$/, "");
+  writeFileSync(errLog, [
+    // 首行放 Node 警告噪音（真实日志里混有 119 行这类无时间戳的行）
+    "(node:16596) ExperimentalWarning: SQLite is an experimental feature and might change at any time",
+    `[${oldTs}] old error outside 24h window`,
+    `[${nowIso}] dreaming: LLM 400: {"type":"error"}`,
+    `[${nowIso}] another fresh error`,
+  ].join("\n") + "\n", "utf8");
+
+  const r = sc.runSelfCheck({ outputDir: outDir });
+  const issue = r.issues.find((i) => i.name === "错误日志活跃");
+  assert.ok(issue, "24h 内的新错误必须被发现（修复前恒不报）");
+  assert.ok(issue.detail.includes("2 条"), `应精确计到 2 条（24h 外那条不算），实得：${issue.detail}`);
+  // 展示的"最近"必须取带时间戳的真实错误行，不能把 Node 警告当错误展示
+  assert.ok(!issue.detail.includes("ExperimentalWarning"), "不把 Node 警告当错误展示");
+
+  // 全部错误都在 24h 外 → 不报（避免"只要文件被改过就报"的假阳性）
+  writeFileSync(errLog, `[${oldTs}] only old error\n`, "utf8");
+  const r2 = sc.runSelfCheck({ outputDir: outDir });
+  assert.ok(!r2.issues.some((i) => i.name === "错误日志活跃"), "24h 外不报");
+
+  // 只有噪音行、没有真实错误行 → 不报，且不崩（原实现取空数组末项会 TypeError）
+  writeFileSync(errLog, "(node:1) ExperimentalWarning: x\n(node:2) another warning\n", "utf8");
+  const r3 = sc.runSelfCheck({ outputDir: outDir });
+  assert.ok(!r3.issues.some((i) => i.name === "错误日志活跃"), "纯噪音不报");
+  assert.ok(r3.checks.some((c) => c.name === "错误日志"), "检查项仍在（未走 catch 兜底）");
+  rmSync(errLog, { force: true });
 });
 
 test("报告持久化：saveSelfCheck/getLastSelfCheck 往返", () => {

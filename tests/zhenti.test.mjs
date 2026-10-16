@@ -3,7 +3,9 @@ import { test, beforeEach, after } from "node:test";
 import assert from "node:assert/strict";
 import { setupTempDb, cleanupTempDb, clearAllTables, mockFetchPage, setMockPages } from "./helpers.mjs";
 
-const dbDir = setupTempDb("zhenti");
+// isolateDataDir：saveNowcoderCookie 写的是 <MIANSHI_DATA_DIR>/nowcoder-cookie.json，
+// 不隔离就会把**真实** data/nowcoder-cookie.json 改写成测试占位值（实测污染过）。
+const dbDir = setupTempDb("zhenti", { isolateDataDir: true });
 mockFetchPage();
 const zhenti = await import("../lib/zhenti.mjs");
 

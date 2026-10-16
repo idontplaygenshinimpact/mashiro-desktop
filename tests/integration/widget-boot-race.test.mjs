@@ -32,6 +32,8 @@ test("启动期请求不踩 TDZ：狂打 /api/patrol-config 不崩，且门闸�
       ...process.env,
       MIANSHI_PORT: String(PORT),
       MIANSHI_DB_PATH: dbPath,
+      // 隔离 data/ 落点（widget-port.json 等），防覆盖真实 data/ 目录
+      MIANSHI_DATA_DIR: dir,
       MIANSHI_TOKEN: TOKEN,
       MIANSHI_DISABLE_PATROL: "1",     // 关巡检定时器，但 patrol 实例照建（TDZ 仍可触发）
       MIANSHI_DISABLE_BACKGROUND: "1", // 不再起 RAG/搜集等后台任务，缩短启动窗口

@@ -46,6 +46,9 @@ before(async () => {
       ...process.env,
       MIANSHI_PORT: String(PORT),
       MIANSHI_DB_PATH: path.join(dbDir, "test.db"),
+      // 隔离 data/ 落点：widget 启动会写 widget-port.json，不隔离就会覆盖**真实**
+      // data/widget-port.json（desktop/main.ts 盲信该文件 → 桌宠连到不存在的端口）
+      MIANSHI_DATA_DIR: dbDir,
       MIANSHI_OUTPUT_DIR: path.join(dbDir, "output"), // M8：产出/存档全临时（不写真实 output 目录）
       MIANSHI_DISABLE_PATROL: "1",
       MIANSHI_DISABLE_BACKGROUND: "1", // 关闭 RAG 构建/每日搜集等后台任务（防测试触发真实网络/模型下载）

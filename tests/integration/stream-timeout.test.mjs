@@ -38,6 +38,8 @@ before(async () => {
       ...process.env,
       MIANSHI_PORT: String(PORT),
       MIANSHI_DB_PATH: path.join(dbDir, "test.db"),
+      // 隔离 data/ 落点（widget-port.json 等），防覆盖真实 data/ 目录
+      MIANSHI_DATA_DIR: dbDir,
       MIANSHI_OUTPUT_DIR: path.join(dbDir, "output"),
       MIANSHI_DISABLE_PATROL: "1",
       MIANSHI_DISABLE_BACKGROUND: "1",

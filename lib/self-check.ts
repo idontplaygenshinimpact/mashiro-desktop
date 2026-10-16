@@ -52,7 +52,11 @@ const DEFAULT_CLEAN_SQL = (table: string, limit: number): string =>
   `DELETE FROM [${table}] WHERE id <= (SELECT MAX(id) FROM [${table}]) - ${limit}`;
 
 const ROOT = path.join(import.meta.dirname, "..");
-const DATA_DIR = path.join(ROOT, "data");
+// 数据目录：与 lib/backup.ts、lib/db.ts、lib/zhenti.ts 等 8 个模块保持同一口径
+// （2026-10-17 修复：此前这里是**唯一**硬编码 <repo>/data、不认 MIANSHI_DATA_DIR 的写法，
+//  导致测试/打包版下自检去读**真实仓库**的 data/——测试里改 MIANSHI_DATA_DIR 也治不好它，
+//  且 widget-error.log 与 mianshi.db 会来自两个不同的数据目录）
+const DATA_DIR = process.env.MIANSHI_DATA_DIR || path.join(ROOT, "data");
 const OUTPUT_DIR = process.env.MIANSHI_OUTPUT_DIR || path.join(ROOT, "output");
 
 /** 跑一次完整自检：自动清理超限表 + 逐项检查 */
@@ -146,14 +150,25 @@ export function runSelfCheck({ now = Date.now(), outputDir = OUTPUT_DIR }: { now
     if (existsSync(logFile)) {
       const stat = statSync(logFile);
       if (now - stat.mtimeMs < 24 * 3600 * 1000) {
-        const tail = readFileSync(logFile, "utf8").split("\n").filter(Boolean);
-        const recent = tail.filter((l) => /^\d{4}-\d{2}-\d{2}T/.test(l)).slice(-20);
-        const in24h = recent.filter((l) => {
-          const m = l.match(/^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})/);
-          return m && now - new Date(m[1]).getTime() < 24 * 3600 * 1000;
-        }).length;
+        const lines = readFileSync(logFile, "utf8").split("\n").filter(Boolean);
+        // 2026-10-17 修复：此前用 /^\d{4}-.../ 锚在行首，且只看最后 20 行——
+        // widget.mjs 写的是 **[ISO] msg**（方括号开头），且日志里混有 Node 的
+        // "(node:123) ExperimentalWarning: ..." 噪音行 → 该检查**恒为 0**，
+        // 于是 239 条真实错误也永远报"最近 24h 无新增错误"（假绿）。
+        // 现改为：全量扫描 + 认 [ISO] 时间戳 + 按 UTC 解析（写端用 toISOString）。
+        const TS_RE = /\[(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})/;
+        const ERROR_WINDOW_MS = 24 * 3600 * 1000;
+        const in24h = lines.reduce((n, line) => {
+          const m = line.match(TS_RE);
+          if (!m) return n; // 无时间戳的噪音行（Node 警告等）跳过
+          const t = new Date(`${m[1]}+00:00`).getTime(); // 写端为 UTC（toISOString），必须显式按 UTC 解析
+          return Number.isFinite(t) && now - t < ERROR_WINDOW_MS ? n + 1 : n;
+        }, 0);
         if (in24h > 0) {
-          warn("错误日志活跃", `widget-error.log 最近 24h 新增 ${in24h} 条错误（最近：${recent[recent.length - 1].slice(0, 100)}）`);
+          // 取样时同样只认带时间戳的真实错误行，避免把 Node 警告当"最近错误"展示
+          const real = lines.filter((l) => TS_RE.test(l));
+          const last = real.length ? real[real.length - 1] : "";
+          warn("错误日志活跃", `widget-error.log 最近 24h 新增 ${in24h} 条错误（最近：${last.slice(0, 100)}）`);
         } else {
           okc("错误日志", "最近 24h 无新增错误");
         }

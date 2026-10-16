@@ -41,6 +41,9 @@ before(async () => {
       ...process.env,
       MIANSHI_PORT: String(PORT),
       MIANSHI_DB_PATH: path.join(dbDir, "test.db"),
+      // 隔离 data/ 落点：widget 启动会写 widget-port.json（真实端口 8899），
+      // 不隔离就会把**真实** data/widget-port.json 覆盖成测试的随机端口
+      MIANSHI_DATA_DIR: dbDir,
       MIANSHI_DISABLE_PATROL: "1",
       MIANSHI_DISABLE_BACKGROUND: "1",
       MIANSHI_TOKEN: TOKEN,
@@ -237,14 +240,27 @@ test("POST /api/challenges/mark-done + mark-wrong 闭环回流", async () => {
 });
 
 test("POST /api/self-check 立即自检 + GET 报告", async () => {
-  // 造一个"刚刚备份"（数据备份健康检查需要——无备份时自检 ok=false 属预期风险提示）
+  // 造一个"刚刚备份"（数据备份健康检查需要——无备份时该项会报 warn 属预期风险提示）
   const bkDir = path.join(path.dirname(process.env.MIANSHI_DB_PATH), "backups", "2026-08-22T00-00-00_manual");
   mkdirSync(bkDir, { recursive: true });
   writeFileSync(path.join(bkDir, "manifest.json"), JSON.stringify({ createdAt: Date.now(), reason: "manual", files: ["mianshi.db"] }, null, 2), "utf8");
   const r = await json(await post("/api/self-check", {}));
   assert.equal(r.status, 200);
-  assert.equal(r.j.ok, true);
-  assert.ok(Array.isArray(r.j.checks), "检查项数组");
+  // 契约（misc.ts:351-357）：POST 返回 `{ ...runSelfCheck() }` —— 顶层 ok 是**自检结论**
+  // （"检查全绿"语义，面板据此渲染），不是"接口调用成功"。
+  // 2026-10-17 修正：原断言 `assert.equal(r.j.ok, true)` 写错了对象——它把"自检结论"
+  // 当成了"接口成功"。此前之所以长期侥幸通过，是因为 lib/self-check.ts 硬编码读**真实**
+  // <repo>/data，而真实环境的"数据备份"检查恰好是 ok；该模块改为认 MIANSHI_DATA_DIR 后
+  //       环境不再泄漏，这条错误断言才暴露出来（它断言的是宿主机健康，而不是接口行为）。
+  assert.equal(typeof r.j.ok, "boolean", "顶层 ok 为布尔（自检结论）");
+  assert.ok(Array.isArray(r.j.checks) && r.j.checks.length > 5, "检查项数组齐全");
+  assert.ok(Array.isArray(r.j.issues), "issues 数组存在");
+  // 本条测试真正要保证的两件事：
+  //   1) 备份健康检查识别到了我们造的备份（证明检查项确实跑了、且读的是同一个数据目录）
+  //   2) 报告已持久化、GET 能读回
+  const backupCheck = r.j.checks.find((c) => c.name === "数据备份");
+  assert.ok(backupCheck, "含『数据备份』检查项");
+  assert.equal(backupCheck.status, "ok", `造了刚刚的备份 → 备份健康应 ok，实得 ${backupCheck.status}：${backupCheck.detail}`);
   const g = await json(await api("/api/self-check"));
   assert.ok(g.j.report, "报告已持久化");
 });
