@@ -6,6 +6,7 @@
 //     否则返回需确认提示（MCP 客户端会展示给用户，由其决定是否配合重试）
 //   - 审计：每次敏感工具读取（含放行与拒绝）写 trace_tools（脱敏：只记参数键名）
 // 纯函数设计：不 import mcp-server（避免循环依赖），可独立单测。
+import { z } from "zod";
 import { traceTool } from "./trace.mjs";
 
 /** 敏感数据工具集（可读个人隐私/本地源码——外部 agent 无感读取需门控） */
@@ -65,11 +66,22 @@ export function recordMcpRead(name: string, args: unknown = {}, ok = true): void
   } catch { /* 审计失败不影响读取 */ }
 }
 
-/** MCP 工具 schema 里给敏感工具注入的可选 confirm 参数（server.tool 声明用） */
-export const SENSITIVE_CONFIRM_FIELD: Record<string, { type: string; enum: string[]; description: string }> = {
-  confirm: {
-    type: "string",
-    enum: ["yes"],
-    description: "确认为本人读取敏感数据——传 'yes' 才放行（门控开启时必需）",
-  },
+/**
+ * MCP 工具 schema 里给敏感工具注入的可选 confirm 参数（server.tool 声明用）。
+ *
+ * 必须是 **Zod raw shape**，不能是裸 JSON Schema 对象：
+ * 此前这里是 `{ confirm: { type: "string", enum: ["yes"], description } }`，被
+ * mcp-server.mjs 的 `{ ...SENSITIVE_CONFIRM_FIELD }` 展开后传给 server.tool()，
+ * 而 @modelcontextprotocol/sdk 只接受 Zod schema 或 ToolAnnotations，于是**抛异常**：
+ *   Error: Tool get_personal_profile expected a Zod schema or ToolAnnotations,
+ *          but received an unrecognized object
+ * 该异常发生在 stdio connect() 之前 → 进程 exit 1 → MCP 服务**根本起不来**，
+ * 13 个工具一个都调不到（且桌宠自身 data/mcp-servers.json 的自环也一起失效）。
+ *
+ * 为什么测试没拦住：tsc 查不出（三处调用点被 JSDoc 的 any 类型断言抹平），
+ * 单元测试只测 checkMcpReadGate（纯函数、不看 schema），没有「服务能启动」的护栏。
+ * 现已补 tests/mcp-server-start.test.mjs。
+ */
+export const SENSITIVE_CONFIRM_FIELD = {
+  confirm: z.enum(["yes"]).optional().describe("确认为本人读取敏感数据——传 'yes' 才放行（门控开启时必需）"),
 };
