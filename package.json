@@ -33,6 +33,7 @@
     "run": "node run.mjs",
     "run:card-sync": "node bin/card-sync-server.mjs",
     "backup:card-sync": "node bin/card-sync-backup.mjs",
+    "verify:card-sync-e2e": "node --import ./tests/protocol-guard.mjs --experimental-strip-types scripts/verify-card-sync-e2e.mjs",
     "smoke": "node scripts/smoke-test.mjs",
     "e2e": "node scripts/electron-e2e.mjs",
     "test": "node --import ./tests/protocol-guard.mjs --experimental-strip-types --experimental-test-module-mocks --test \"tests/*.test.mjs\" && node --import ./tests/protocol-guard.mjs --experimental-strip-types --test \"tests/integration/*.test.mjs\"",

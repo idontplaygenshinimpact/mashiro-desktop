@@ -31,11 +31,24 @@ const webAssets = new Map([
   ["/app.js", { file: "app.js", type: "text/javascript" }],
   ["/sw.js", { file: "sw.js", type: "text/javascript" }],
 ]);
+const syncMethods = new Map([
+  ["/api/sync/cards", ["GET", "POST"]],
+  ["/api/sync/reviews", ["POST"]],
+]);
+const corsHeaders = ["authorization", "content-type"];
 
 /** 独立复习 API，部署时在私有 HTTPS 入口后运行。 */
-export function createCardSyncServer(store: CardSyncStore, token: string) {
+export function createCardSyncServer(store: CardSyncStore, token: string, extraOrigin?: string) {
   if (token.length < 32) throw new Error("请设置至少 32 字符的联机复习凭据");
   const expected = digest("Bearer " + token);
+  const allowedOrigins = new Set(["capacitor://localhost", "http://localhost", "https://localhost"]);
+  if (extraOrigin) {
+    const url = new URL(extraOrigin);
+    if (url.protocol !== "https:" || url.username || url.password || url.pathname !== "/" || url.search || url.hash) {
+      throw new Error("MIANSHI_CARD_SYNC_ORIGIN 必须是单个 HTTPS 源");
+    }
+    allowedOrigins.add(url.origin);
+  }
   return createServer(async (req, res) => {
     const reply = (status: number, body: object) => {
       if (res.destroyed || res.writableEnded) return;
@@ -45,6 +58,28 @@ export function createCardSyncServer(store: CardSyncStore, token: string) {
 
     try {
       const url = new URL(req.url || "/", "http://localhost");
+      const methods = syncMethods.get(url.pathname);
+      if (methods) {
+        const origin = req.headers.origin;
+        const allowed = origin && allowedOrigins.has(origin);
+        res.setHeader("Vary", "Origin");
+        if (allowed) res.setHeader("Access-Control-Allow-Origin", origin);
+
+        if (req.method === "OPTIONS") {
+          res.setHeader("Vary", "Origin, Access-Control-Request-Method, Access-Control-Request-Headers");
+          const method = req.headers["access-control-request-method"] || "";
+          const headers = (req.headers["access-control-request-headers"] || "")
+            .toLowerCase().split(",").map((header) => header.trim()).filter(Boolean);
+          if (!allowed || !methods.includes(method) || headers.some((header) => !corsHeaders.includes(header))) {
+            return reply(403, { ok: false, error: "CORS_PREFLIGHT_DENIED" });
+          }
+          res.writeHead(204, {
+            "Access-Control-Allow-Methods": methods.join(", "),
+            "Access-Control-Allow-Headers": corsHeaders.join(", "),
+          });
+          return res.end();
+        }
+      }
       const asset = req.method === "GET" ? webAssets.get(url.pathname) : undefined;
       if (asset) {
         const content = await readFile(path.join(import.meta.dirname, "..", "mobile", "www", asset.file));

@@ -40,6 +40,7 @@ cd android
 - `<debug-overrides>` 只在 `android:debuggable=true` 的 debug APK 生效；release 构建不信任此 CA
 - 已移除 `capacitor.config.json` 里无效的 `CapacitorHttp.enabled` 残留（插件未安装，配置误导；请求实际走 WebView fetch，因此网络安全配置生效）
 - 证书 SAN 绑定局域网 IP（本机实测 `192.168.45.103`），换网络后需重新生成证书并 `npm run android:sync`
+- Android WebView 默认从 `https://localhost` 发起跨域请求。同步接口对该源、`capacitor://localhost` 和 `http://localhost` 允许预检，实际拉卡和评分照常校验 Bearer 凭据。若另有跨域 HTTPS 前端，用 `MIANSHI_CARD_SYNC_ORIGIN` 指定其完整源，包含非默认端口时也须填写。由同步服务直接提供的同源网页可以直接访问 API。
 
 **验证 CA 与服务端证书同源**：
 ```bash
@@ -80,10 +81,5 @@ APK SHA-256：________（上面命令的真实输出）
 
 浏览器预验覆盖同步语义；真机特有的"强制停止 / 飞行模式 / 安装 APK"必须在有 SDK 的机器补做。
 
-## 四、设备信息模板（真机交付时填写）
-
-```
-设备型号：________  系统版本：Android ____  APK SHA256：________
-构建命令：cd mobile && npm ci && npm run android:sync && cd android && ./gradlew assembleDebug
-复现时间：________  服务地址：https://________（凭据脱敏）
-```
+跨域预检（真机 WebView 从 `capacitor://localhost` 拉 HTTPS 服务时浏览器自动发出的 `OPTIONS`）已固化在
+`tests/card-sync.test.mjs`，白名单来源 204、陌生来源 403、无凭据业务请求 401。这条路径同源 Chromium 覆盖不到。

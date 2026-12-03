@@ -6,6 +6,66 @@ import { chromium } from "playwright-core";
 import { CardSyncStore } from "../lib/card-sync.ts";
 import { createCardSyncServer } from "../lib/card-sync-server.ts";
 
+test("浏览器从 Android WebView 的源跨域拉卡与评分", { timeout: 15000 }, async (t) => {
+  if (!existsSync(chromium.executablePath())) return t.skip("没有安装 Playwright Chromium");
+  const browser = await chromium.launch();
+  const store = new CardSyncStore(":memory:");
+  const token = "test-fixture-secret-for-browser-cors-only";
+  const server = createCardSyncServer(store, token);
+  const preflights = [];
+  server.on("request", (request) => {
+    if (request.method === "OPTIONS") {
+      preflights.push([request.headers["access-control-request-method"], request.headers.authorization]);
+    }
+  });
+  t.after(async () => {
+    await browser.close();
+    await new Promise((resolve) => server.close(resolve));
+    store.close();
+  });
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  const base = "http://127.0.0.1:" + server.address().port;
+  store.publish({
+    id: "lru", question: "LRU 如何淘汰旧键？", answer: "移除链表尾节点。", sourceId: "practice:lru",
+  });
+
+  const context = await browser.newContext();
+  // Playwright 提供的页面没有真实远端地址，需要先允许访问本机测试服务。
+  await context.grantPermissions(["local-network-access"], { origin: "https://localhost" });
+  const page = await context.newPage();
+  page.on("console", (entry) => {
+    if (entry.type() === "error") t.diagnostic(entry.text());
+  });
+  await page.route("https://localhost/", (route) => route.fulfill({ contentType: "text/html", body: "<html></html>" }));
+  await page.goto("https://localhost/");
+  // 关闭 Playwright 拦截，确保 OPTIONS 由 Chromium 直接发给同步服务。
+  await page.unroute("https://localhost/");
+  const result = await page.evaluate(async ({ base, token }) => {
+    const appOrigin = location.origin;
+    const cards = await fetch(base + "/api/sync/cards?after=0", {
+      headers: { Authorization: "Bearer " + token },
+    });
+    const { cards: [card] } = await cards.json();
+    const response = await fetch(base + "/api/sync/reviews", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        operationId: "cross-origin-review", cardId: card.id, baseVersion: card.version, rating: 2, occurredAt: Date.now(),
+      }),
+    });
+    return { appOrigin, pullStatus: cards.status, reviewStatus: response.status, reviewed: (await response.json()).card };
+  }, { base, token });
+
+  assert.equal(result.appOrigin, "https://localhost");
+  assert.equal(result.pullStatus, 200);
+  assert.equal(result.reviewStatus, 200);
+  assert.equal(result.reviewed.id, "lru");
+  assert.equal(result.reviewed.lastRating, 2);
+  assert.equal(result.reviewed.version, 2);
+  assert.deepEqual(preflights, [["GET", undefined], ["POST", undefined]]);
+});
+
 test("手机复习页断网重开后补传评分，桌面读回结果并处理旧版本冲突", { timeout: 45000 }, async (t) => {
   if (!existsSync(chromium.executablePath())) return t.skip("没有安装 Playwright Chromium");
   const browser = await chromium.launch();

@@ -19,7 +19,7 @@ if (!["0.0.0.0", "127.0.0.1", "::"].includes(host)) throw new Error("MIANSHI_CAR
 
 mkdirSync(path.dirname(filename), { recursive: true });
 const store = new CardSyncStore(filename);
-const handler = createCardSyncServer(store, token);
+const handler = createCardSyncServer(store, token, process.env.MIANSHI_CARD_SYNC_ORIGIN);
 // createCardSyncServer 返回 http.Server；复用它的 request 监听器挂到 https.Server（业务逻辑零改动）
 const requestListener = handler.listeners("request")[0];
 const server = cert && key

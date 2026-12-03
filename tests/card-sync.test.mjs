@@ -11,6 +11,59 @@ import { createCardSyncServer } from "../lib/card-sync-server.ts";
 
 const run = promisify(execFile);
 
+test("联机同步只允许白名单来源预检，业务请求仍需凭据", async (t) => {
+  const store = new CardSyncStore(":memory:");
+  const token = "test-fixture-secret-for-cors-integration";
+  const lan = "https://192.168.0.25:8911";
+  const server = createCardSyncServer(store, token, lan);
+  t.after(async () => {
+    await new Promise((resolve) => server.close(resolve));
+    store.close();
+  });
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  const base = "http://127.0.0.1:" + server.address().port;
+
+  function preflight(route, origin, method, requestedHeaders = "Authorization,Content-Type") {
+    return fetch(base + "/api/sync/" + route, {
+      method: "OPTIONS",
+      headers: {
+        Origin: origin,
+        "Access-Control-Request-Method": method,
+        "Access-Control-Request-Headers": requestedHeaders,
+      },
+    });
+  }
+
+  for (const origin of ["capacitor://localhost", "http://localhost", "https://localhost", lan]) {
+    const pull = await preflight("cards?after=0", origin, "GET", "authorization");
+    assert.equal(pull.status, 204);
+    assert.equal(pull.headers.get("access-control-allow-origin"), origin);
+    assert.match(pull.headers.get("vary"), /Access-Control-Request-Headers/);
+
+    const review = await preflight("reviews", origin, "POST");
+    assert.equal(review.status, 204);
+    assert.equal(review.headers.get("access-control-allow-origin"), origin);
+    assert.equal(review.headers.get("access-control-allow-methods"), "POST");
+    assert.equal(review.headers.get("access-control-allow-headers"), "authorization, content-type");
+  }
+
+  const foreign = await preflight("cards", "https://localhost.example.com", "GET");
+  assert.equal(foreign.status, 403);
+  assert.equal(foreign.headers.get("access-control-allow-origin"), null);
+  assert.equal((await preflight("reviews", "https://localhost", "DELETE")).status, 403);
+  assert.equal((await preflight("reviews", "https://localhost", "POST", "authorization, x-unlisted")).status, 403);
+
+  const unauthorized = await fetch(base + "/api/sync/cards", { headers: { Origin: "https://localhost" } });
+  assert.equal(unauthorized.status, 401);
+  assert.equal(unauthorized.headers.get("access-control-allow-origin"), "https://localhost");
+  assert.equal(unauthorized.headers.get("vary"), "Origin");
+  const foreignPull = await fetch(base + "/api/sync/cards", {
+    headers: { Origin: "https://localhost.example.com", Authorization: "Bearer " + token },
+  });
+  assert.equal(foreignPull.headers.get("access-control-allow-origin"), null);
+});
+
 test("两端共用卡片：增量读取、重复评分、并发版本冲突和服务重启恢复", async (t) => {
   const dir = await mkdtemp(path.join(tmpdir(), "mashiro-card-sync-"));
   const filename = path.join(dir, "deck.db");
