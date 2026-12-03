@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 调试 APK 信任本地自签 CA（M4 HTTPS 局域网方案）
+     只在 android:debuggable=true 的构建中生效（debug-overrides）；release 不信任此 CA。
+     CA 文件：res/raw/mashiro_ca_der.der（DER 格式，由 bin/card-sync-cert.mjs 生成并同步）。
+     真机首次联机：手机无需手动安装 CA——APK 自带信任锚点。 -->
+<network-security-config>
+    <debug-overrides>
+        <trust-anchors>
+            <!-- 保留系统 CA（访问其他 HTTPS 站点仍正常） -->
+            <certificates src="system" />
+            <!-- 追加测试 CA：仅 debug 构建生效 -->
+            <certificates src="@raw/mashiro_ca_der" />
+        </trust-anchors>
+    </debug-overrides>
+</network-security-config>

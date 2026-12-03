@@ -47,6 +47,8 @@ export interface RetestQuestion {
   point: string;
   title: string;
   note: string;          // "看对应笔记"的笔记 id
+  /** 人工撰写的参考答案：能对照判断"我答对了什么"，不是题目复述（M3a 样卡要求） */
+  referenceAnswer: string;
   variants: Array<{
     question: string;    // 换问法（第 N 轮用 variants[N % len]）
     keyPoints: string[]; // 人工评分要点（命中判定用）
@@ -57,6 +59,7 @@ export interface RetestQuestion {
 export const RETEST_QUESTIONS: RetestQuestion[] = [
   {
     id: "q_promise_all", point: "异步状态机与并发提交控制", title: "Promise.all 的失败语义", note: "study_notes/Promise并发控制.md",
+    referenceAnswer: "【参考答案】Promise.all 采用 fail-fast：任何一个 Promise reject，返回的聚合 Promise 立即 reject，错误原因是第一个 reject 的值。注意：这只是「聚合结果提前结束」，不会取消其他已启动的 Promise——它们仍在后台执行，只是结果不再被 all 收集。若要等全部结束再判断，用 Promise.allSettled：它永远 fulfilled，返回每项 {status:'fulfilled'|'rejected', value|reason} 的数组，可逐项收集成功与失败。要真正取消未完成的请求，必须显式用 AbortController：把 signal 传给每个 fetch，失败时调用 controller.abort()，且被取消的请求内部要检查 signal.aborted 才能真正停止。答对标准：① 说清 fail-fast ② 明确其余任务不取消 ③ 给出 allSettled ④ 给出 AbortController 取消链路。",
     variants: [
       { question: "Promise.all 中某个 Promise 提前 reject，其余已启动的任务会怎样？如何做到全部失败仍继续？", keyPoints: ["提前 reject", "其余任务继续执行", "Promise.allSettled", "不会自动取消"] },
       { question: "三个请求并发，一个先失败，剩下两个会停吗？如果要取消，怎么做？", keyPoints: ["不会停", "各自 Promise 独立", "AbortController", "需显式传 signal"] },
@@ -64,6 +67,7 @@ export const RETEST_QUESTIONS: RetestQuestion[] = [
   },
   {
     id: "q_eventloop", point: "事件循环-微任务/宏任务顺序", title: "微任务与宏任务的执行顺序", note: "study_notes/事件循环.md",
+    referenceAnswer: "【参考答案】一次事件循环 tick：① 执行同步代码（调用栈清空）→ ② 清空全部微任务队列（Promise.then/catch/finally、queueMicrotask、MutationObserver）→ ③ 取一个宏任务执行（setTimeout/setInterval、I/O、UI 事件）→ 回到②。关键：微任务优先于下一个宏任务；微任务里再产生的微任务会在同一轮被清空。所以主线程 queueMicrotask 先于 setTimeout(fn) 执行；而 setTimeout(fn) 内部再 queueMicrotask，会在该宏任务结束后、下一轮宏任务前执行。答对标准：同步先、微任务全清、每轮一个宏任务、嵌套微任务的时机。",
     variants: [
       { question: "描述一次事件循环 tick 中同步代码、微任务、宏任务的执行顺序。", keyPoints: ["同步栈先清空", "微任务队列全部清空", "每轮只取一个宏任务", "微任务优先于下一个宏任务"] },
       { question: "setTimeout(fn) 里再 queueMicrotask，和直接在主线程 queueMicrotask，谁先执行？为什么？", keyPoints: ["主线程微任务先", "宏任务内的微任务在本轮宏任务后", "每轮清空微任务"] },
@@ -71,6 +75,7 @@ export const RETEST_QUESTIONS: RetestQuestion[] = [
   },
   {
     id: "q_scope", point: "JS作用域与变量提升", title: "var/let 提升与暂时性死区", note: "study_notes/作用域与提升.md",
+    referenceAnswer: "【参考答案】var 声明提升到函数/全局作用域顶部并初始化为 undefined，声明前访问得到 undefined；let/const 也会提升但不初始化，从作用域开始到声明语句之间是暂时性死区（TDZ），访问会抛 ReferenceError。let/const 是块级作用域，var 是函数作用域。经典例子：for(let i=0;i<3;i++) setTimeout(()=>console.log(i)) 输出 0,1,2——let 每轮迭代创建新绑定；换成 var 输出 3,3,3——三个回调共享同一个函数作用域变量，循环结束后 i=3。答对标准：提升差异、TDZ 报错、块级作用域、循环绑定。",
     variants: [
       { question: "var 与 let 在提升行为上的区别？什么是暂时性死区（TDZ）？", keyPoints: ["var 声明提升到函数顶并初始化 undefined", "let/const 提升但不初始化", "TDZ 是声明前访问报错区间", "块级作用域"] },
       { question: "for (let i=0;i<3;i++) setTimeout(()=>console.log(i)) 输出什么？换成 var 呢？", keyPoints: ["let 输出 0,1,2", "var 输出 3,3,3", "let 每次迭代新建绑定", "var 函数作用域共享"] },
@@ -78,6 +83,7 @@ export const RETEST_QUESTIONS: RetestQuestion[] = [
   },
   {
     id: "q_http_cache", point: "HTTP强缓存与协商缓存", title: "强缓存与协商缓存", note: "study_notes/HTTP缓存.md",
+    referenceAnswer: "【参考答案】强缓存由 Cache-Control（max-age/no-cache/no-store）和 Expires 控制，命中时浏览器不发请求，直接从本地读，Network 显示 200 from disk/memory cache。协商缓存由 ETag/If-None-Match 与 Last-Modified/If-Modified-Since 控制，浏览器带条件头发请求，服务端判断未变更返回 304 空响应体，用本地副本。资源改了却拿到旧缓存的常见原因：文件名没变且 max-age 未过期——解决方案是给静态资源加内容 hash 指纹（app.[hash].js）配 long max-age，HTML 用 no-cache；或用版本查询参数、后台强制刷新（Ctrl+F5 带 Cache-Control: no-cache）。答对标准：两组响应头、200 vs 304、hash 指纹方案。",
     variants: [
       { question: "强缓存和协商缓存分别由哪些响应头控制？命中后状态码与网络请求有何不同？", keyPoints: ["Cache-Control max-age / Expires", "ETag/If-None-Match、Last-Modified/If-Modified-Since", "强缓存 200 from cache", "协商缓存 304"] },
       { question: "资源改了但用户还是拿到旧缓存，可能是什么原因？怎么解决？", keyPoints: ["max-age 未过期", "文件名 hash / 指纹", "Cache-Control no-cache", "强制刷新或版本参数"] },
@@ -85,6 +91,7 @@ export const RETEST_QUESTIONS: RetestQuestion[] = [
   },
   {
     id: "q_url_to_page", point: "浏览器从输入URL到页面展示的过程", title: "从输入 URL 到页面渲染", note: "study_notes/浏览器渲染.md",
+    referenceAnswer: "【参考答案】关键阶段：① DNS 解析（递归/迭代查根→顶级→权威，本地 hosts/缓存优先）→ ② TCP 三次握手（HTTPS 还有 TLS 握手：证书校验、密钥交换）→ ③ 发送 HTTP 请求，服务端返回响应 → ④ 解析 HTML 构建 DOM 树，解析 CSS 构建 CSSOM，合成渲染树 → ⑤ 布局（Layout，算位置尺寸）→ 绘制（Paint）→ 合成（Composite）上屏。补充：HTML 解析与资源下载是并行的（预加载扫描器提前发现 link/script）；同步 script 会阻塞 HTML 解析（因为可能改 DOM），defer 在解析完成后按顺序执行，async 下载完立即执行不保证顺序。答对标准：DNS/TCP/TLS/HTTP、DOM+CSSOM、布局绘制合成、script 对解析的阻塞与 defer/async 区别。",
     variants: [
       { question: "从在地址栏输入 URL 到页面显示，中间经历哪些关键阶段？", keyPoints: ["DNS 解析", "TCP/TLS 握手", "HTTP 请求响应", "解析 HTML/CSS 构建 DOM/CSSOM", "布局绘制合成"] },
       { question: "为什么常说「先解析 DOM 再加载资源」不准确？script 标签会怎样影响解析？", keyPoints: ["HTML 解析与资源下载并行", "预加载扫描器", "同步 script 阻塞解析", "defer/async 区别"] },

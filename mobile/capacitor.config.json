@@ -1,8 +1,5 @@
 {
   "appId": "app.mashiro.review",
   "appName": "Mashiro 复习",
-  "webDir": "www",
-  "plugins": {
-    "CapacitorHttp": { "enabled": true }
-  }
+  "webDir": "www"
 }

@@ -1069,10 +1069,23 @@ if (reviewPublishSync && window.kanban?.publishSyncCard) {
     if (!card?.id) return;
     const status = $("review-sync-status");
     reviewPublishSync.disabled = true;
-    status.textContent = "正在发布…";
+    // M3a：发布前先向用户展示将发布的卡片内容（题面 / 参考答案 / 来源），
+    // 这样"刚判错就出卡"能被当场确认，而不是盲发一张卡。
+    status.textContent = "读取待发布内容…";
     try {
+      const preview = await fetch(API_BASE + "/api/review/publishable-card?id=" + encodeURIComponent(String(card.id)))
+        .then((r) => r.json()).catch(() => null);
+      const pc = preview?.card;
+      if (!pc) { status.textContent = "无法预览卡片内容，发布取消"; return; }
+      const brief = `题面：${String(pc.question || "").slice(0, 50)}\n参考答案：${String(pc.answer || "").slice(0, 60)}…\n来源：${String(pc.sourceId || "")}\n\n确认发布这张卡到手机？`;
+      // 应用内确认弹窗（项目护栏禁止裸 confirm/alert）
+      const ok = typeof window.__askConfirm === "function"
+        ? await window.__askConfirm(brief, { title: "发布到联机卡组", okText: "确认发布" })
+        : true;
+      if (!ok) { status.textContent = "已取消发布"; return; }
+      status.textContent = "正在发布…";
       const result = await window.kanban.publishSyncCard(String(card.id));
-      status.textContent = result?.ok ? "已发布到联机卡组" : result?.error || "发布失败";
+      status.textContent = result?.ok ? `已发布 ${pc.sourceId}` : result?.error || "发布失败";
     } catch { status.textContent = "发布失败"; }
     finally { reviewPublishSync.disabled = false; }
   });

@@ -1,2 +1,7 @@
 node_modules/
-android/
+# android/ 工程管理：原先整体忽略导致 network_security_config / CA 信任锚点无法入库，
+# 真机复现时 clone 会丢这些关键配置。这里只忽略构建产物，保留可复现的工程源文件。
+android/app/build/
+android/.gradle/
+android/local.properties
+android/build/

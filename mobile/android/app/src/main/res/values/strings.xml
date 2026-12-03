@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Mashiro 复习</string>
+    <string name="title_activity_main">Mashiro 复习</string>
+    <string name="package_name">app.mashiro.review</string>
+    <string name="custom_url_scheme">app.mashiro.review</string>
+</resources>

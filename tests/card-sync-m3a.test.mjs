@@ -19,9 +19,10 @@ function seedChallenge() {
   db.prepare("DELETE FROM challenges WHERE id=?").run("ch_m3a_1");
   db.prepare(`INSERT INTO challenges (id,title,category,difficulty,frequency,time_limit,description,skeleton,test_code,source,done,wrong_count,created_at,mode)
               VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
-    .run("ch_m3a_1", "手写防抖 debounce", "手写题", 3, 5, 30000,
-      "实现 debounce(fn, delay)，支持 immediate 参数；说明与 throttle 的区别及典型使用场景。",
-      "function debounce(fn, delay, immediate) {}", "// tests", "牛客 TOP101", 0, 0, Date.now(), "core");
+    // 用户指定的演示题：Promise.all 失败语义——复测题库里配了真人撰写的参考答案
+    .run("ch_m3a_1", "Promise.all 失败语义", "手写题", 3, 5, 30000,
+      "Promise.all 中某个 Promise 提前 reject，其余任务会怎样？如何全部收集结果？",
+      "function explainPromiseAll() {}", "// tests", "牛客 TOP101", 0, 0, Date.now(), "core");
 }
 
 test("M3a-1：判错自动建卡带 challengeId，发布时答案不再为空且来源可反查", () => {
@@ -38,9 +39,14 @@ test("M3a-1：判错自动建卡带 challengeId，发布时答案不再为空且
   // 发布形态：走 getPublishableCard（桌面发布 IPC 的同一入口）
   const published = review.getPublishableCard(card.id);
   assert.ok(published, "应能生成可发布卡");
-  assert.ok(published.question.includes("手写防抖"), "题面含考点");
-  assert.ok(published.answer.length > 20, "发布时答案必须补全（不能把空答案推给手机）");
-  assert.ok(published.answer.includes("原题"), "答案应标注来自原题 description");
+  assert.ok(published.question.includes("Promise.all"), "题面含考点");
+  assert.ok(published.answer.length > 100, "发布时答案必须是能对照判断的参考答案（不是一句题干）");
+  // 关键：用户要求"能帮助用户判断自己答对了什么"——必须是人工要点，不是原题描述复述
+  assert.ok(published.answer.includes("【参考答案】"), "应带人工参考答案标记");
+  assert.ok(published.answer.includes("allSettled"), "参考答案含关键考点 allSettled");
+  assert.ok(published.answer.includes("AbortController"), "参考答案含取消链路 AbortController");
+  assert.ok(published.answer.includes("答对标准"), "参考答案带可对照的判分要点");
+  assert.ok(!published.answer.startsWith("【原题描述"), "不能把原题描述当答案（用户明确否决）");
   assert.ok(published.sourceId.startsWith("practice:ch_m3a_1"), "来源必须带原题 id，可反查");
   assert.ok(published.sourceId.includes("牛客"), "来源带上原题站点信息");
   assert.ok(published.id === card.id, "卡片 ID 稳定（重复发布不新建）");
@@ -91,4 +97,15 @@ test("M3a-3：无讲解存档且无原题描述时，如实标注待补（不编
   const p = review.getPublishableCard("rc_empty");
   assert.ok(p);
   assert.ok(p.answer.includes("待补参考答案"), "缺答案时必须如实标注，不能编造");
+});
+
+test("M3a-4：5 道样题的人工参考答案都带可对照的判分要点（不是题干复述）", async () => {
+  const { RETEST_QUESTIONS } = await import("../lib/retest.mjs");
+  assert.equal(RETEST_QUESTIONS.length, 5);
+  for (const q of RETEST_QUESTIONS) {
+    assert.ok(q.referenceAnswer?.startsWith("【参考答案】"), `${q.id} 应有人工参考答案标记`);
+    assert.ok(q.referenceAnswer.includes("答对标准"), `${q.id} 应带可对照的判分要点`);
+    assert.ok(q.referenceAnswer.length > 120, `${q.id} 答案应足够展开（不是一句题干）`);
+    assert.ok(!q.referenceAnswer.startsWith("【原题描述"), `${q.id} 不得用原题描述冒充答案`);
+  }
 });

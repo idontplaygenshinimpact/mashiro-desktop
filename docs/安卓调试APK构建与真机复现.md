@@ -4,12 +4,13 @@
 
 | 依赖 | 要求 | 本机实测 | 结论 |
 |---|---|---|---|
-| JDK | 21（Gradle 8.14 / AGP 支持） | `java version "1.8.0_151"` | ❌ 不满足 |
-| Android SDK | Platform 36 + Build Tools | `ANDROID_HOME` / `ANDROID_SDK_ROOT` 均未设置，常见路径不存在 | ❌ 缺失 |
+| JDK | 21（Gradle 8.14 / AGP 支持） | 默认 `java 1.8.0_151`；全盘扫描找到 `C:\Program Files\Java\jdk-17`（17.0.12 LTS） | ❌ 最高 17，不满足 21 |
+| Android SDK | Platform 36 + Build Tools | `ANDROID_HOME` / `ANDROID_SDK_ROOT` 均未设置；全盘扫描无 Android Studio / SDK | ❌ 缺失 |
 | adb | 真机调试 | 未安装 | ❌ 缺失 |
 | Gradle | 8.14.3（wrapper 自动下载） | 无缓存，需联网首次拉取 | ⚠️ 依赖网络 |
+| 真机 | 物理 Android 设备 + USB 调试 | 无设备接入 | ❌ 缺失 |
 
-**因此本机无法产出可安装 APK**。不伪造构建结果——下面是具备环境的机器上的完整复现步骤，以及本机已验证的浏览器预验替代。
+**因此本机无法产出可安装 APK，也无法做真机记录**。不伪造 APK SHA-256 / 设备型号 / 系统版本——这些字段只能来自真实构建和真机，编造会让"能被追问"当场穿帮。下面是具备环境的机器上的完整复现步骤，以及本机已验证的浏览器预验替代。
 
 ## 一、构建步骤（在有 Android Studio 的机器执行）
 
@@ -28,15 +29,51 @@ cd android
 
 安装：`adb install -r app-debug.apk`（真机需开启 USB 调试）
 
-## 二、真机复现步骤（按验收清单）
+## 二、APK 内 HTTPS 信任配置（已落地，无需手机装 CA）
 
-1. **联机拉卡**：打开 App → 连接学习服务 → 填 HTTPS 地址和凭据 → 同步 → 确认看到桌面发布的样卡（题面 / 参考答案 / 来源）。
+自签 CA 的问题：Android 应用默认只信任系统 CA，用户安装的 CA 在 Android 7+ 对普通 App 不生效。
+调试 APK 已通过 Android 网络安全配置显式信任测试 CA：
+
+- `mobile/android/app/src/main/res/xml/network_security_config.xml`：`<debug-overrides>` 里追加 `<certificates src="@raw/mashiro_ca_der" />`
+- `mobile/android/app/src/main/AndroidManifest.xml`：`<application android:networkSecurityConfig="@xml/network_security_config" ...>`
+- `mobile/android/app/src/main/res/raw/mashiro_ca_der.der`：DER 格式 CA（由 `node bin/card-sync-cert.mjs <dir> <IP>` 自动生成并同步）
+- `<debug-overrides>` 只在 `android:debuggable=true` 的 debug APK 生效；release 构建不信任此 CA
+- 已移除 `capacitor.config.json` 里无效的 `CapacitorHttp.enabled` 残留（插件未安装，配置误导；请求实际走 WebView fetch，因此网络安全配置生效）
+- 证书 SAN 绑定局域网 IP（本机实测 `192.168.45.103`），换网络后需重新生成证书并 `npm run android:sync`
+
+**验证 CA 与服务端证书同源**：
+```bash
+openssl x509 -inform DER -in mobile/android/app/src/main/res/raw/mashiro_ca_der.der -noout -fingerprint -sha256
+# 输出应与 data/card-sync-cert/ca.crt 的 sha256 指纹一致（本机实测 06:96:01:94:...:9C:31）
+```
+
+## 三、真机复现步骤（按验收清单）
+
+1. **联机拉卡**：打开 App → 连接学习服务 → 填 HTTPS 地址（`https://<局域网IP>:8911`）和凭据 → 同步 → 确认看到桌面发布的样卡（题面 / 参考答案 / 来源）。APK 已内置 CA 信任，无需在手机系统安装证书。
 2. **飞行模式**：开飞行 → 翻卡 → 评分（如"模糊"）→ 确认卡片显示"待同步"，状态栏提示离线模式与本地卡数。
 3. **强制停止后重开**：系统设置 → 强制停止 App → 重新打开 → 确认同一张卡仍在、待同步评分仍在、凭据无需重输（已改 localStorage 持久化）。
 4. **恢复联网补传**：关飞行 → 自动同步 → 确认待同步条数归零、下次复习时间更新。
 5. **桌面核对**：桌面联机视图拉同一张卡 → 评分与下次到期时间与手机一致。
 
-## 三、浏览器预验（本机已验证，替代真机）
+## 四、真机交付字段（构建后填写，禁止预填假值）
+
+```bash
+# APK SHA-256（唯一能证明 APK 身份的字段，必须从真实产物算）
+sha256sum mobile/android/app/build/outputs/apk/debug/app-debug.apk
+# 或 PowerShell: Get-FileHash <apk> -Algorithm SHA256
+```
+
+```
+设备型号：________（例：Pixel 7，从 设置→关于手机 读取）
+系统版本：Android ____（API 级别 ____）
+APK SHA-256：________（上面命令的真实输出）
+构建时间：________  构建机器 JDK 版本：____  SDK Platform：____
+服务地址：https://<局域网IP>:8911（凭据脱敏，不要写进文档）
+样卡 ID：________（Electron 发布的同一张卡，跨端对照用）
+评分与下次到期时间：手机端 ____ / 桌面端 ____（必须一致）
+```
+
+## 五、浏览器预验（本机已验证，替代真机）
 
 - `tests/card-sync-client.test.mjs`：两个独立 Chromium 会话验证离线评分、刷新后补传、冲突提示、读回一致 —— **已通过**。
 - `tests/card-sync-m3a.test.mjs`：判错 → 出卡 → 发布 → 重复发布幂等 —— **已通过**。

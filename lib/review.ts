@@ -275,7 +275,30 @@ export const review = {
     let answer = String(row.answer ?? "").trim();
     let sourceId = challengeId ? "practice:" + challengeId : "review:" + id;
 
-    // 有原题 id → 用原题信息补全（题面优先用卡的 question——它带追问提示，更适合独立回忆）
+    // ① 人工参考答案优先：复测题库的 5 道样题带真人撰写的 referenceAnswer——
+    //    它能让用户判断"我答对了什么"，而原题 description 只是题干复述（M3a 验收明确要求）。
+    try {
+      const key = retest.cleanPoint(row.topic);
+      // 匹配策略：卡的 topic 常带"手写题·"/"笔试题·"前缀，且措辞与题库标题不同
+      //（"手写题·Promise.all 失败语义" vs "Promise.all 的失败语义"）——
+      // 用 ASCII 技术词（Promise.all / HTTP / URL 等 ≥4 字符）做交集，避免中文措辞差异导致匹配不上。
+      const asciiTokens = (s: string) => new Set((String(s).match(/[A-Za-z][A-Za-z0-9._-]{3,}/g) || []).map((t) => t.toLowerCase()));
+      const tokens = asciiTokens(String(row.topic));
+      const q = retest.RETEST_QUESTIONS.find((x) => {
+        const xc = retest.cleanPoint(x.point) || "";
+        const xTitle = retest.cleanPoint(x.title) || "";
+        if (xc === key || x.id === row.topic || xTitle === key) return true;
+        if (key && key.length >= 2 && (xc.includes(key) || xTitle.includes(key))) return true;
+        if (xc.length >= 2 && key && key.includes(xc)) return true;
+        if (xTitle.length >= 2 && String(row.topic).includes(xTitle)) return true;
+        // ASCII token 交集（Promise.all / allSettled 等技术词）
+        const xTokens = asciiTokens(xTitle + " " + xc);
+        return [...tokens].some((t) => xTokens.has(t));
+      });
+      if (q?.referenceAnswer) answer = q.referenceAnswer;
+    } catch { /* 复测题库不可用 → 走下面的兜底 */ }
+
+    // ② 有原题 id → 补齐来源与题面。原题 description **不再当答案**（它是题目，不是答案）
     if (challengeId) {
       try {
         const ch = db.prepare("SELECT title, description, source, category FROM challenges WHERE id=?")
@@ -283,7 +306,8 @@ export const review = {
         if (ch) {
           const title = String(ch.title ?? "");
           const desc = String(ch.description ?? "").trim();
-          if (!answer && desc) answer = `【原题】${title}\n${desc.slice(0, 1200)}`;
+          // 只在没有人工答案时才用原题描述，并明确标注它是"原题"而非参考答案
+          if (!answer && desc) answer = `【原题描述（非参考答案）】${title}\n${desc.slice(0, 800)}\n\n⚠️ 这张卡还没有人工参考答案——请回专项练习重做或查看讲解后补充。`;
           const src = String(ch.source ?? "").trim();
           if (src) sourceId = `practice:${challengeId} · ${src.slice(0, 80)}`;
           else if (title && !question.includes(title)) question = `${question}（原题：${title}）`;
