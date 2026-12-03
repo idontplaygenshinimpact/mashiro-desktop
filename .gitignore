@@ -140,3 +140,6 @@ docs/架构评审报告-2026-09.md
 docs/讲解质量增强工单.md
 docs/TS增量收益工单.md
 docs/架构评审遗留收尾工单.md
+
+# CI 构建产物（APK 等，经 GitHub Actions 重建，不入库）
+dist/

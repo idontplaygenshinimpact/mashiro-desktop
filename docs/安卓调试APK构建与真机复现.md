@@ -1,18 +1,43 @@
 # 安卓调试 APK 构建与真机复现（M3b）
 
-## 本机环境结论（受阻，如实记录）
+## APK 已产出（CI 构建，2026-12-03）
+
+本机缺 SDK 36 / JDK 21，改用**手动触发的 GitHub Actions**出包，构建已成功。
+
+| 项 | 值 |
+|---|---|
+| APK | `dist/apk/mashiro-debug.apk`（4,124,815 字节） |
+| **SHA-256** | `738cb250cd492ee39c4304ab81465d00e2a458562dc3ea02ad15af4294854dc5` |
+| 包名 | `app.mashiro.review` |
+| 构建 commit | `ef8e636` |
+| 构建环境 | ubuntu-latest · JDK 21 (temurin) · SDK Platform 36 |
+| CI 运行 | [run 47095733591](https://github.com/idontplaygenshinimpact/mashiro-desktop/actions/runs/47095733591) |
+| 信任锚点 | APK 内 CA 指纹 `06:96:01:94:…:9C:31`，与 `data/card-sync-cert/ca.crt` 一致 |
+
+下载与校验：
+
+```bash
+bash scripts/fetch-ci-apk.sh            # 取最近一次成功构建
+# 或指定 run：bash scripts/fetch-ci-apk.sh 47095733591
+```
+
+重新出包：GitHub → Actions → **Android Debug APK** → Run workflow（可选填 `api_base`）。
+
+> ⚠️ APK 内置的信任锚点绑定当前服务端证书（SAN=`192.168.45.103`）。换网络/换机器后需重跑
+> `node bin/card-sync-cert.mjs <dir> <新IP>`（自动同步 DER 到 res/raw）并重新触发 CI。
+
+## 本机环境结论（为什么走 CI）
 
 | 依赖 | 要求 | 本机实测 | 结论 |
 |---|---|---|---|
-| JDK | 21（Gradle 8.14 / AGP 支持） | 默认 `java 1.8.0_151`；全盘扫描找到 `C:\Program Files\Java\jdk-17`（17.0.12 LTS） | ❌ 最高 17，不满足 21 |
+| JDK | 21（Gradle 8.14 / AGP 支持） | 默认 `java 1.8.0_151`；全盘扫描最高 `jdk-17`（17.0.12 LTS） | ❌ 不满足 21 |
 | Android SDK | Platform 36 + Build Tools | `ANDROID_HOME` / `ANDROID_SDK_ROOT` 均未设置；全盘扫描无 Android Studio / SDK | ❌ 缺失 |
 | adb | 真机调试 | 未安装 | ❌ 缺失 |
-| Gradle | 8.14.3（wrapper 自动下载） | 无缓存，需联网首次拉取 | ⚠️ 依赖网络 |
 | 真机 | 物理 Android 设备 + USB 调试 | 无设备接入 | ❌ 缺失 |
 
-**因此本机无法产出可安装 APK，也无法做真机记录**。不伪造 APK SHA-256 / 设备型号 / 系统版本——这些字段只能来自真实构建和真机，编造会让"能被追问"当场穿帮。下面是具备环境的机器上的完整复现步骤，以及本机已验证的浏览器预验替代。
+本机 SDK 下载实测 ~100KB/s（146MB 需 25 分钟以上），不可行。改用 CI 出包，**真机验收仍需物理设备**（见第三节）。
 
-## 一、构建步骤（在有 Android Studio 的机器执行）
+## 一、构建步骤（本机有环境时）
 
 前置：Android Studio 安装 SDK Platform 36 + Build Tools，JDK 21，`ANDROID_HOME` 指向 SDK 根目录。
 
@@ -56,21 +81,17 @@ openssl x509 -inform DER -in mobile/android/app/src/main/res/raw/mashiro_ca_der.
 4. **恢复联网补传**：关飞行 → 自动同步 → 确认待同步条数归零、下次复习时间更新。
 5. **桌面核对**：桌面联机视图拉同一张卡 → 评分与下次到期时间与手机一致。
 
-## 四、真机交付字段（构建后填写，禁止预填假值）
-
-```bash
-# APK SHA-256（唯一能证明 APK 身份的字段，必须从真实产物算）
-sha256sum mobile/android/app/build/outputs/apk/debug/app-debug.apk
-# 或 PowerShell: Get-FileHash <apk> -Algorithm SHA256
-```
+## 四、真机交付字段（APK 已填，设备字段待真机）
 
 ```
-设备型号：________（例：Pixel 7，从 设置→关于手机 读取）
-系统版本：Android ____（API 级别 ____）
-APK SHA-256：________（上面命令的真实输出）
-构建时间：________  构建机器 JDK 版本：____  SDK Platform：____
-服务地址：https://<局域网IP>:8911（凭据脱敏，不要写进文档）
-样卡 ID：________（Electron 发布的同一张卡，跨端对照用）
+APK SHA-256：738cb250cd492ee39c4304ab81465d00e2a458562dc3ea02ad15af4294854dc5  ← 已由 CI 产出
+APK 包名：app.mashiro.review
+构建时间：2026-12-03T11:25:09Z   构建环境：ubuntu-latest / JDK 21 (temurin) / SDK 36
+服务地址：https://192.168.45.103:8911（凭据脱敏）
+
+设备型号：________        ← 待接入真机后填（adb shell getprop ro.product.model）
+系统版本：Android ____（API ____）  ← 待接入真机后填
+样卡 ID：________        ← Electron 发布的同一张卡
 评分与下次到期时间：手机端 ____ / 桌面端 ____（必须一致）
 ```
 
