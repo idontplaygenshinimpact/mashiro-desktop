@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f5fb">
+  <title>Mashiro 联机复习</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div><strong>Mashiro</strong> <span>联机复习</span></div>
+    <button id="refresh" type="button">同步</button>
+  </header>
+  <main>
+    <aside>
+      <details id="connection">
+        <summary>连接学习服务</summary>
+        <form id="connect">
+          <label id="endpoint-label" hidden>服务地址
+            <input id="endpoint" type="url" placeholder="https://你的服务地址">
+          </label>
+          <label>访问凭据
+            <input id="token" type="password" autocomplete="off" required>
+          </label>
+          <button type="submit">连接</button>
+        </form>
+      </details>
+      <nav aria-label="复习卡">
+        <h2>联机卡组</h2>
+        <p id="today"></p>
+        <ul id="cards"></ul>
+      </nav>
+    </aside>
+    <section class="workspace" aria-label="复习">
+      <p id="status" role="status">正在读取本地卡片…</p>
+      <article id="card" hidden>
+        <p id="source"></p>
+        <h1 id="question"></h1>
+        <button id="flip" class="primary" type="button">显示答案</button>
+        <p id="answer" hidden></p>
+        <div id="ratings" class="ratings" hidden>
+          <button type="button" data-rating="0">忘记了</button>
+          <button type="button" data-rating="1">模糊</button>
+          <button type="button" data-rating="2">记得</button>
+          <button type="button" data-rating="3">很熟悉</button>
+        </div>
+        <p id="due"></p>
+        <p id="last-rating" hidden></p>
+        <button id="next" type="button" hidden>下一张到期卡</button>
+      </article>
+      <section id="pending" aria-label="待同步记录"></section>
+    </section>
+  </main>
+</body>
+</html>
