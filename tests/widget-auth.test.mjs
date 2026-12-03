@@ -9,6 +9,8 @@ import {
   extractToken,
   loadTokenFromFile,
   shouldInjectAuth,
+  isWidgetAuthTarget,
+  readAuthorityPort,
   widgetFetchFactory,
   healthUrl,
 } from "../lib/widget-auth.ts";
@@ -133,6 +135,68 @@ test("shouldInjectAuth: 其他端口 / 其他主机 → 不注入", () => {
   assert.equal(shouldInjectAuth("http://127.0.0.1:8898/api/x", "tok"), false);
   assert.equal(shouldInjectAuth("http://example.com:8899/api/x", "tok"), false);
   assert.equal(shouldInjectAuth("http://example.com/api/x", "tok"), false);
+});
+
+test("shouldInjectAuth: 与 isWidgetAuthTarget(config 端口) 口径一致（L4 收尾护栏）", () => {
+  const port = new URL(WIDGET_URL).port;
+  for (const url of [
+    `http://127.0.0.1:${port}/api/x`,
+    `http://localhost:${port}/api/x`,
+    "http://127.0.0.1:8890/api/x",
+    "http://example.com/api/x",
+  ]) {
+    assert.equal(shouldInjectAuth(url, "tok"), isWidgetAuthTarget(url, "tok", port), url);
+  }
+});
+
+// ---------- isWidgetAuthTarget（自定义端口，回归原 localhost:8899 硬编码缺陷）----------
+test("isWidgetAuthTarget: 自定义端口下 127.0.0.1 / localhost 均注入", () => {
+  assert.equal(isWidgetAuthTarget("http://127.0.0.1:9012/api/x", "tok", 9012), true);
+  assert.equal(isWidgetAuthTarget("http://localhost:9012/api/x", "tok", 9012), true);
+});
+
+test("isWidgetAuthTarget: 自定义端口不再误命中默认 8899", () => {
+  assert.equal(isWidgetAuthTarget("http://127.0.0.1:8899/api/x", "tok", 9012), false);
+  assert.equal(isWidgetAuthTarget("http://localhost:8899/api/x", "tok", 9012), false);
+});
+
+test("isWidgetAuthTarget: 默认 8899 下 localhost 仍注入（旧行为不变）", () => {
+  assert.equal(isWidgetAuthTarget("http://localhost:8899/api/x", "tok", 8899), true);
+});
+
+test("isWidgetAuthTarget: 空 token / 其他主机 / 其他端口 → 不注入", () => {
+  assert.equal(isWidgetAuthTarget("http://127.0.0.1:9012/api/x", "", 9012), false);
+  assert.equal(isWidgetAuthTarget("http://example.com:9012/api/x", "tok", 9012), false);
+  assert.equal(isWidgetAuthTarget("http://127.0.0.1:8899/api/x", "tok", 9012), false);
+});
+
+// 数据链路审计 S1：端口回退（8899 占用→8890）后，权威端口也必须注入 token，否则面板全站 401
+test("isWidgetAuthTarget: 权威端口集合（配置端口 + 回退端口）均注入", () => {
+  const ports = [8899, 8890];
+  assert.equal(isWidgetAuthTarget("http://127.0.0.1:8899/api/x", "tok", ports), true);
+  assert.equal(isWidgetAuthTarget("http://localhost:8890/api/x", "tok", ports), true);
+});
+
+test("isWidgetAuthTarget: 权威端口集合不误放行无关端口 / 外部主机", () => {
+  const ports = [8899, 8890];
+  assert.equal(isWidgetAuthTarget("http://127.0.0.1:8891/api/x", "tok", ports), false);
+  assert.equal(isWidgetAuthTarget("http://example.com:8890/api/x", "tok", ports), false);
+});
+
+test("readAuthorityPort: 缺失/损坏/非法端口返回 null（回退 config，不放宽口径）", async () => {
+  const { mkdtempSync, writeFileSync, rmSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const dir = mkdtempSync(join(tmpdir(), "widget-auth-port-"));
+  try {
+    assert.equal(readAuthorityPort(dir), null, "无文件 → null");
+    writeFileSync(join(dir, "widget-port.json"), "not json", "utf8");
+    assert.equal(readAuthorityPort(dir), null, "损坏 → null");
+    writeFileSync(join(dir, "widget-port.json"), JSON.stringify({ port: -1 }), "utf8");
+    assert.equal(readAuthorityPort(dir), null, "非法端口 → null");
+    writeFileSync(join(dir, "widget-port.json"), JSON.stringify({ port: 8890 }), "utf8");
+    assert.equal(readAuthorityPort(dir), 8890, "合法回退端口 → 8890");
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
 // ---------- widgetFetchFactory ----------

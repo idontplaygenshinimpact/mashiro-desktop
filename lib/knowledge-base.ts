@@ -130,9 +130,17 @@ export function indexStudyNotes(): { added: number; removed: number } {
       const unchanged = rec && rec.m === mtime && rec.s === size;
       if (unchanged) continue;
       // 重刷该文档段落（删旧插新）
+      // 数据链路审计 M1：必须先收集旧 id 再删 FTS——原实现先删 paragraph 再以
+      // "SELECT id FROM knowledge_paragraphs WHERE doc_id=?" 删 FTS，子查询已空 →
+      // FTS 孤儿行残留，检索命中过期段落污染 RAG 素材。
       try {
+        const oldIds = (db.prepare("SELECT id FROM knowledge_paragraphs WHERE doc_id=?").all(docId) as Array<{ id: unknown }>)
+          .map((r) => String(r.id)).filter(Boolean);
+        if (oldIds.length) {
+          const delFts = db.prepare("DELETE FROM knowledge_paragraphs_fts WHERE id=?");
+          for (const id of oldIds) delFts.run(id);
+        }
         db.prepare("DELETE FROM knowledge_paragraphs WHERE doc_id=?").run(docId);
-        db.prepare("DELETE FROM knowledge_paragraphs_fts WHERE id IN (SELECT id FROM knowledge_paragraphs WHERE doc_id=?)").run(docId);
       } catch { /* ignore */ }
       const text = readFileSync(p, "utf8");
       const paras = splitStudyNote(text);
@@ -150,8 +158,13 @@ export function indexStudyNotes(): { added: number; removed: number } {
     for (const docId of Object.keys(mtimes)) {
       if (newMtimes[docId]) continue;
       try {
+        const oldIds = (db.prepare("SELECT id FROM knowledge_paragraphs WHERE doc_id=?").all(docId) as Array<{ id: unknown }>)
+          .map((r) => String(r.id)).filter(Boolean);
+        if (oldIds.length) {
+          const delFts = db.prepare("DELETE FROM knowledge_paragraphs_fts WHERE id=?");
+          for (const id of oldIds) delFts.run(id);
+        }
         db.prepare("DELETE FROM knowledge_paragraphs WHERE doc_id=?").run(docId);
-        db.prepare("DELETE FROM knowledge_paragraphs_fts WHERE id IN (SELECT id FROM knowledge_paragraphs WHERE doc_id=?)").run(docId);
         removed++;
       } catch { /* ignore */ }
     }

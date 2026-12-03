@@ -20,7 +20,7 @@ test("默认画像：前端秋招参数齐全", () => {
   assert.ok(p.scopeNote.includes("前端"));
   assert.equal(p.codeLang, "JavaScript/TypeScript");
   assert.equal(p.positionDefault, "前端实习生");
-  assert.equal(p.examNote, "秋招");
+  assert.equal(p.examNote, "求职", "默认求职场景（秋招/社招/实习由用户自选，不再锁死秋招）");
   assert.equal(p.direction, null, "未设置目标方向时为 null");
 });
 

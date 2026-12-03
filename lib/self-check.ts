@@ -14,8 +14,7 @@ import { db } from "./db.mjs";
 import { readFileSync, existsSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { hoursSinceLastBackup, getLastBackupOutcome } from "./backup.mjs";
-
-const errMsg = (e: unknown): string => (e instanceof Error ? e.message : String(e));
+import { errMsg } from "./text-utils.ts"; // 技术债 L3 同类收敛：错误转字符串单点
 
 /** 单条检查结论（面板逐项展示） */
 export interface SelfCheckItem {

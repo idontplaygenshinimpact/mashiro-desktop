@@ -229,10 +229,10 @@ async function extract() {
 
 /**
  * 打勾今日待办（乐观更新；失败回滚，绝不假装成功）。
- * 口径（Lead 裁决）：勾选是**纯本地**的"今日待办打勾"，不是"标记已掌握"——gaps.state 由证据推导
- * （lib/readiness.ts 的 judgePoint），没有可写字段，写它会造出"没做也显示掌握"的假进度。
- * 仍尝试 POST /api/readiness/today/complete：本轮后端未提供该路由 → 返回可读错误并回滚；
- * 将来补上该路由（含每日归档）时，这段乐观更新/回滚逻辑无需改动即可生效。
+ * 口径：勾选是"今日待办打勾"，不是"标记已掌握"——gaps.state 由证据推导（judgePoint），
+ * 不写它以免造出"没做也显示掌握"的假进度。
+ * 数据链路审计 S2：后端已补 /api/readiness/today/complete（daily_action_log 落库），
+ * 勾选真实持久化；乐观更新/回滚逻辑保持不变，失败如实提示。
  */
 async function toggleDone(item, checked) {
   const key = txt(item?.point, "");
@@ -244,7 +244,7 @@ async function toggleDone(item, checked) {
   if (!r.ok) {
     if (target) target.done = !checked;                    // 回滚
     msgKind.value = "err"; msg.value = "打勾未写入后端：" + r.error + "（界面已回滚——本轮后端未提供该路由，勾选只在本地有效）";
-  } else { msgKind.value = "ok"; msg.value = checked ? `已打勾（本地）：${key}` : `已取消打勾：${key}`; }
+  } else { msgKind.value = "ok"; msg.value = checked ? `已记录今日行动：${key}` : `已取消今日行动：${key}`; }
 }
 
 /** 资源跳转：只在目标 Tab 真实存在时给入口（跳转前再校验一次，防"Tab 不存在"静默无效） */
@@ -411,7 +411,7 @@ onUnmounted(() => {
     <div class="rdu-card">
       <b class="rdu-title">✅ 今日行动清单</b>
       <!-- 诚实性说明（Lead 裁决口径）：不给"没做也显示掌握"的假进度——勾选只在本地 -->
-      <div class="rdu-muted" style="margin-top:4px">勾选仅标记今日待办（本地，刷新/重启不保留）；真正完成请去做题或复习，就绪度会随证据自动更新。</div>
+      <div class="rdu-muted" style="margin-top:4px">勾选会记录到今日行动（刷新后保留）；真正掌握仍以做题/复习的证据为准，就绪度随证据自动更新。</div>
       <div v-if="!today.length" class="rdu-empty">暂无数据——今日清单为空（岗位解析出考点后会自动生成）。</div>
       <template v-else>
         <div class="rdu-muted">{{ timeText(generatedAt) !== "—" ? `生成时间：${timeText(generatedAt)} · ` : "" }}共 {{ today.length }} 项</div>

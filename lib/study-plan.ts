@@ -9,6 +9,7 @@ import { smartSlice } from "./text-utils.ts"; // 技术债 L3：收敛单点
 import { readFileSync, existsSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { config } from "../config.mjs";
+import { db } from "./db.mjs";
 import { llmChat, getReplyText, extractJson } from "./llm.mjs";
 import { safeExternalBlock } from "./prompt-guard.mjs";
 import { getAllPoints } from "./knowledge.ts";
@@ -350,8 +351,24 @@ export async function checkItem(id: string, done: unknown): Promise<{ ok: boolea
       // memory 模块未迁移（.mjs，无类型声明）——薄弱点形状在此显式声明（返回数组推断为 never[]）
       const weaks = memory.getWeakPoints() as Array<{ topic?: unknown }>;
       const hadWeak = weaks.some((w) => w.topic === item.topic);
-      memory.clearWeakPoint(item.topic);
-      if (hadWeak) clearedWeak = item.topic;
+      // 定点复测迭代：只有「已纳入复测」的考点，勾选才只记学习行为——
+      // 学完 ≠ 会了，必须隔天换问法闭卷答过（retest.gradeAttempt）才算验证、才清薄弱点。
+      // 未纳入复测的考点保持原有口径（学掉即消灭），避免把全部清单条目都拖进复测流程。
+      let inRetest = false;
+      try {
+        const retest = await import("./retest.mjs");
+        if (retest.hasOpenTask(item.topic)) {
+          inRetest = true;
+          // 已学习的复测任务：learning → due（隔天），不清薄弱点
+          for (const t of db.prepare("SELECT id FROM retest_tasks WHERE point=? AND state='learning'").all(String(item.topic).trim().slice(0, 30)) as Array<{ id: string }>) {
+            retest.markLearned(t.id);
+          }
+        }
+      } catch { /* 复测模块不可用 → 回退旧口径，不阻断勾选 */ }
+      if (!inRetest) {
+        memory.clearWeakPoint(item.topic);
+        if (hadWeak) clearedWeak = item.topic;
+      }
     } catch { /* ignore */ }
     // 学习事件埋点（长期学习计划引擎：清单勾选也是学习动作，统一进事件流）
     try {

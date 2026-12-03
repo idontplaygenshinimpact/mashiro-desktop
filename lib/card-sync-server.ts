@@ -1,0 +1,90 @@
+import { createServer } from "node:http";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import { createHash, timingSafeEqual } from "node:crypto";
+import { z } from "zod";
+import { CardSyncStore, type ReviewOperation } from "./card-sync.ts";
+import { readBodyJson } from "./routes/contract.ts";
+
+const key = z.string().min(1).max(160).regex(/^[A-Za-z0-9._:-]+$/);
+const PublishedCard = z.object({
+  id: key,
+  question: z.string().trim().min(1).max(1000),
+  answer: z.string().max(5000),
+  sourceId: z.string().trim().min(1).max(200),
+});
+const Review = z.object({
+  operationId: key,
+  cardId: key,
+  baseVersion: z.number().int().positive(),
+  rating: z.number().int().min(0).max(3).transform((rating) => rating as ReviewOperation["rating"]),
+  occurredAt: z.number().int().positive(),
+});
+const Cursor = z.object({
+  after: z.coerce.number().int().nonnegative().default(0),
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+});
+const digest = (header: string) => createHash("sha256").update(header).digest();
+const webAssets = new Map([
+  ["/", { file: "index.html", type: "text/html" }],
+  ["/style.css", { file: "style.css", type: "text/css" }],
+  ["/app.js", { file: "app.js", type: "text/javascript" }],
+  ["/sw.js", { file: "sw.js", type: "text/javascript" }],
+]);
+
+/** 独立复习 API，部署时在私有 HTTPS 入口后运行。 */
+export function createCardSyncServer(store: CardSyncStore, token: string) {
+  if (token.length < 32) throw new Error("请设置至少 32 字符的联机复习凭据");
+  const expected = digest("Bearer " + token);
+  return createServer(async (req, res) => {
+    const reply = (status: number, body: object) => {
+      if (res.destroyed || res.writableEnded) return;
+      res.writeHead(status, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+      res.end(JSON.stringify(body));
+    };
+
+    try {
+      const url = new URL(req.url || "/", "http://localhost");
+      const asset = req.method === "GET" ? webAssets.get(url.pathname) : undefined;
+      if (asset) {
+        const content = await readFile(path.join(import.meta.dirname, "..", "mobile", "www", asset.file));
+        res.writeHead(200, {
+          "Content-Type": asset.type + "; charset=utf-8",
+          "Cache-Control": "no-cache",
+          "Content-Security-Policy": "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
+        });
+        return res.end(content);
+      }
+      if (req.method === "GET" && url.pathname === "/api/health") return reply(200, { ok: true });
+      if (!timingSafeEqual(digest(req.headers.authorization || ""), expected)) {
+        return reply(401, { ok: false, error: "UNAUTHORIZED" });
+      }
+      if (req.method === "GET" && url.pathname === "/api/sync/cards") {
+        const parsed = Cursor.safeParse(Object.fromEntries(url.searchParams));
+        if (!parsed.success) return reply(400, { ok: false, error: "INVALID_CURSOR" });
+        return reply(200, { ok: true, ...store.changes(parsed.data.after, parsed.data.limit) });
+      }
+      const isPublish = req.method === "POST" && url.pathname === "/api/sync/cards";
+      const isReview = req.method === "POST" && url.pathname === "/api/sync/reviews";
+      if (!isPublish && !isReview) return reply(404, { ok: false, error: "NOT_FOUND" });
+
+      req.setEncoding("utf8");
+      const input = await readBodyJson(req, res);
+      if (input.ok === false) return reply(input.status, { ok: false, error: input.error });
+      let result;
+      if (isPublish) {
+        const parsed = PublishedCard.safeParse(input.body);
+        if (!parsed.success) return reply(400, { ok: false, error: "INVALID_CARD" });
+        result = store.publish(parsed.data);
+      } else {
+        const parsed = Review.safeParse(input.body);
+        if (!parsed.success || parsed.data.rating === undefined) return reply(400, { ok: false, error: "INVALID_REVIEW" });
+        result = store.applyReview({ ...parsed.data, rating: parsed.data.rating });
+      }
+      const { status, ...body } = result;
+      reply(status, { ok: status === 200, ...body });
+    } catch {
+      reply(500, { ok: false, error: "SYNC_WRITE_FAILED" });
+    }
+  });
+}

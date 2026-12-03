@@ -53,6 +53,8 @@ export interface KanbanApi {
   invEnd: () => Promise<any>;
   invStatus: () => Promise<any>;
   reviewDue: () => Promise<any>;
+  openCardSync: () => Promise<{ ok: boolean; error?: string }>;
+  publishSyncCard: (id: string) => Promise<{ ok: boolean; error?: string }>;
   reviewSubmit: (id: string, rating: number) => Promise<any>;
   // 闭环清查补齐：这三条路由/IPC 早已实现（preload.js:99-100 + main.ts:603-604 + Vue 复习面板在用），
   // 但声明一直漏着 → 渲染层拿不到类型，且 tsconfig.desktop.json 的 checkJs 也校验不到（声明与实现漂移）

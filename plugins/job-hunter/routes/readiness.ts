@@ -144,6 +144,7 @@ const TodayQuery = z.object({ roleId: z.string().max(80).optional(), limit: z.st
 const TodayItemSchema = z.object({
   point: z.string(), display: z.string(), state: StateEnum, need: z.number(), priority: z.number(),
   reason: z.string(), action: z.string(), resource: ResourceSchema,
+  done: z.boolean(), // S2：当天行动勾选（刷新后回显）
 });
 const TodayOutput = z.union([
   z.object({ ok: z.literal(true), items: z.array(TodayItemSchema), generatedAt: z.number(), cached: z.boolean(), roleStatus: z.string() }),
@@ -349,7 +350,10 @@ export function registerReadinessRoutes(router: Router): void {
         if (!g.ok) return roleUnavailable(ctx, "目标岗位不存在——请重新选择目标岗位");
         const limit = readinessApi.clampLimit(input.limit); // query 里是 string（评审 V5）
         // 只对入选的 ≤limit 条解析资源（重跑证据匹配的成本被条数上限钳住）
-        const items = readinessApi.resolveDailyResources(readinessApi.buildDailyPlan(g.gaps, limit), idx);
+        const base = readinessApi.resolveDailyResources(readinessApi.buildDailyPlan(g.gaps, limit), idx);
+        // S2：合并当天行动日志 → done 回显（勾选落库后刷新/重启不丢）
+        const actions = readinessApi.getDailyActions(need.roleId);
+        const items = base.map((it) => ({ ...it, done: !!actions[it.point] }));
         return { ok: true as const, items, generatedAt: Date.now(), cached: !g.rebuilt, roleStatus: readinessApi.getTargetRole(need.roleId)?.status || "active" };
       } catch (e) { return fail(e); }
     },
@@ -372,5 +376,34 @@ export function registerReadinessRoutes(router: Router): void {
       } catch (e) { return fail(e); }
     },
     { input: RoleQuery, output: ReadinessOutput, src: "query" }
+  ));
+
+  // 数据链路审计 S2：今日待办勾选落库（此前前端 POST 一条不存在的路由 → 永远回滚的假动作）
+  // 口径同 readiness 其他路由（Lead 裁决 A）：缺参由 handler 自写 400 中文人话，
+  // 不交给 input schema 拦——zod 失败体是 {error:"VALIDATION_ERROR"}，面板会原样上屏英文代号。
+  const CompleteActionInput = z.object({
+    roleId: z.string().optional(),
+    point: z.string().optional(),
+    done: z.boolean().optional(),
+  });
+  const CompleteActionOutput = z.union([
+    z.object({ ok: z.literal(true), done: z.boolean(), point: z.string() }),
+    FailBody,
+  ]);
+  router.route("/api/readiness/today/complete", "POST", withContract(
+    (input, ctx) => {
+      try {
+        const roleId = String(input.roleId ?? "").trim();
+        if (!roleId) return failWith(ctx, 400, "roleId 必填——请先选择一个目标岗位") as { ok: false; error: string };
+        const rawPoint = String(input.point ?? "").trim();
+        if (!rawPoint) return failWith(ctx, 400, "point 必填——请指定要勾选的行动项") as { ok: false; error: string };
+        const point = readinessApi.truncatePoint(rawPoint).point;
+        const done = !!input.done;
+        const r = readinessApi.setDailyAction(roleId, point, done);
+        if (!r.ok) return { ok: false as const, error: r.error || "写入失败" };
+        return { ok: true as const, done, point };
+      } catch (e) { return fail(e); }
+    },
+    { input: CompleteActionInput, output: CompleteActionOutput }
   ));
 }

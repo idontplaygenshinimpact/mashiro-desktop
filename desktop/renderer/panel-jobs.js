@@ -401,7 +401,7 @@ async function loadJobs() {
         if (!btn.dataset.status) return; // 收藏/其它无 data-status 的按钮不触发状态更新
         const status = btn.dataset.status;
         // 归档是"消失"操作：二次确认，避免手滑把岗位藏起来
-        if (status === "archived" && !window.confirm("归档这个岗位？归档后不再出现在「未处理」与推荐里（可在筛选里选「已归档」恢复）。")) return;
+        if (status === "archived" && !(await window.__askConfirm("归档这个岗位？归档后不再出现在「未处理」与推荐里（可在筛选里选「已归档」恢复）。", { title: "归档岗位", okText: "归档" }))) return;
         btn.disabled = true;
         try {
           const res = await fetch(API_BASE + "/api/jobs/status", {
@@ -860,7 +860,7 @@ async function loadBackups() {
     box.querySelectorAll("[data-restore]").forEach((btn) => {
       btn.addEventListener("click", async () => {
         const name = btn.dataset.restore;
-        if (!confirm("恢复会把数据替换为该备份的版本（替换前自动备份当前状态作安全网），重启桌宠后生效。确认恢复？")) return;
+        if (!(await window.__askConfirm("恢复会把数据替换为该备份的版本（替换前自动备份当前状态作安全网），重启桌宠后生效。确认恢复？", { title: "恢复备份", okText: "恢复", danger: true }))) return;
         try {
           const rr = await fetch(API_BASE + "/api/backups/restore", {
             method: "POST", headers: { "Content-Type": "application/json" },
@@ -1185,7 +1185,7 @@ async function maybeShowSelfAssess() {
   try {
     const r = await fetch(API_BASE + "/api/self-assess/status").then((x) => x.json());
     if (r?.ok && !r.done) {
-      if (confirm("🧭 5 分钟摸底：按知识树快速自评（熟悉/一般/不会），建立你的薄弱点画像——面试/复习/讲解都会优先覆盖薄弱点。现在开始？")) {
+      if (await window.__askConfirm("🧭 5 分钟摸底：按知识树快速自评（熟悉/一般/不会），建立你的薄弱点画像——面试/复习/讲解都会优先覆盖薄弱点。现在开始？", { title: "开始摸底", okText: "开始" })) {
         openSelfAssess();
       }
     }

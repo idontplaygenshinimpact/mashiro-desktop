@@ -1,6 +1,8 @@
 # 真白 · Mashiro Desktop（mashiro-desktop）
 
-> 🎀 桌面 AI **宿主「真白」+ 第一个插件「秋招助手」**。真白是 Electron 桌宠宿主（Live2D / 语音 / 面板框架 / 设置中心），秋招助手是跑在宿主上的能力插件（面经采集 / 模拟面试 / 学习清单 / 复习卡 / 知识库 / 对话 agent / 校招闭环）。
+> 🎀 **面试陪练桌面 agent**：宿主「真白」+ 插件「面试陪练」。
+> 告诉它你的目标岗位，它帮你找出还差什么，每天给你该练的，练完把薄弱点记下来——**下次专挑这些问你**。
+> 真白是 Electron 桌宠宿主（Live2D / 语音 / 面板框架 / 设置中心），面试陪练是跑在宿主上的能力插件（面经采集 / 模拟面试 / 学习清单 / 复习卡 / 题库 / 知识库 / 对话 agent / 就绪度闭环）。
 > 2026-08 起升级为**事件驱动自主桌宠**：感知（Claude Code 会话 watcher）→ 决策（自主规则引擎）→ 装配（场景技能子集）→ 表达（气泡/语音），并落地 **API 契约层（zod）与双层 AI 评测体系（真实消融基线）**。
 > 2026-09 起：**渲染层三态并行**（原生 / React / Vue 同屏可切 + dist 体积实测对比 + 两侧全 Tab 渲染护栏）、**UI 质量机器指标门禁**（8 类指标归零）、**本地 ASR 长音频分段识别**（实测 CER 4.1% → 0%）、**全量 TS 迁移完成**（实现全在 `.ts`，`.mjs` 只剩同名一行桶 → 插件协议 / Electron 入口 / `#lib/*` 调用方零改动；三条 tsc 门禁 + 每模块一提交）。
 
@@ -13,14 +15,14 @@
 | 层 | 内容 | 状态 |
 |---|---|---|
 | **真白（宿主）** | Electron 透明窗口 + Live2D 真白、点击对话（短句日语语音）、气泡提醒、全屏自动隐藏、托盘常驻、设置中心、本地 ASR 语音输入（**开机自启尚未实现**——不写注册表，见路线图） | ✅ 核心 |
-| **秋招助手（插件①）** | 面经爬取 / 学习闭环 / 专项练习 / 模拟面试 / 求职闭环 / 知识库 / 对话 agent / 学习计划引擎（12 个业务路由域） | ✅ 内置（plugins/job-hunter） |
+| **面试陪练（插件①）** | 面经爬取 / 学习闭环 / 专项练习 / 模拟面试 / 求职闭环 / 知识库 / 对话 agent / 学习计划引擎（12 个业务路由域） | ✅ 内置（plugins/job-hunter） |
 | **事件驱动内核** | 事件总线 + 自主决策（off/notify/full 三级刹车）+ CC 会话 watcher（Claude Code 伴侣）+ 场景技能装配 | ✅ P0+P1 已接线 |
 | **契约层（Phase 2）** | zod 契约：**20 条路由**挂 input/output 校验（`withContract`）+ SSE 事件 union + preload/renderer 类型化（`kanban-api.d.ts` **83 个接口方法**，preload 以该类型 expose，checkJs 校验）+ 117 处硬编码收编；护栏 `tests/routes-registry.test.mjs`（路由总数 + 契约覆盖率）与 `tests/contracts.test.mjs`（400/500 语义） | ✅ |
 | **双层评测（Phase 评测）** | Layer A 真实模型基线 + Layer B mock agent 机制；数据集治理（sha256）/ 成本延迟指标 / 分层回归门禁 / 消融基线 / 每周评测 workflow（机制已接线；**尚未产出真实徽章与趋势**——`<!-- EVAL_BADGE -->` 仍为空、`benchmark/trend.svg` 未入库，需带 `DEEPSEEK_API_KEY` secret 跑一周） | ✅ 机制 |
 | **三态渲染层** | **9 个 Tab × 原生 / React / Vue 三态并行**（含 2026-09-16 新增的「专项练习」：三态统一 CodeMirror 6 判题编辑器）（同一 preload IPC 桥 + 同一业务层零改动）；三态对比卡（dist 实测 2026-09-16，含三态 CodeMirror 判题编辑器：原生 376.8KB / React 748.6KB / Vue 669.2KB）；**两侧全 Tab 渲染护栏**（`tests/react-tabs.render.test.mjs` + `tests/vue-tabs.render.test.mjs`：按 tab 挂载 → 数据等价 → 特色标注 → UI 不变量 → 对称卸载） | ✅ 矩阵 8×2 满格 |
 | **工程门禁** | **三条 tsc（宽松 checkJs + strict 含 lib/plugins/desktop + desktop 主进程）0 错误** + eslint **0 error 0 warning** + **1231 用例全绿**（1192 单元 + 39 集成）+ 渲染产物内容哈希新鲜度 + node:test 协议通道守卫 + UI 8 类机器指标巡检 + 本地 ASR 分段回归；**全量 TS 迁移已完成**（`lib` 122 `.ts` / `plugins` 14 `.ts` / `desktop` 11 `.ts`，实现全在 `.ts`，`.mjs` 只剩同名一行桶 → 调用方/插件协议/Electron 入口零改动；每模块一提交） | ✅ |
 
-**秋招助手（插件①）能力一览**：
+**面试陪练（插件①）能力一览**：
 
 | 模块 | 作用 |
 |---|---|
@@ -174,7 +176,7 @@
 |---|---|---|
 | 26 | **三态统一 CodeMirror 6 判题编辑器 + 新增「✍️ 专项练习」Tab** | 原先题库只有原生面板有、且"编辑器"是手搓 textarea（Tab/Enter 缩进靠 60 行手工实现，无语法高亮/括号匹配）；现三态都是 CodeMirror 6（`desktop/renderer/practice-editor.ts` esbuild IIFE 产物，原生按需注入 + 缺产物回退 textarea；React/Vue 各新增 `Practice.jsx`/`Practice.vue`）。题库从「校招」Tab 独立成一级 Tab（三态矩阵 8×2 → 9×2）。护栏：`tests/practice-editor.test.mjs`（jsdom 真挂载产物，空壳产物反证必红）、`tests/react-practice-tab.test.mjs`、`tests/vue-practice-tab.test.mjs`、`tests/panel-challenges.test.mjs`（改契约 + 补回退路径） |
 | 27 | **面试「手写轮」接入同一编辑器** | `panel-study.js` 的 `setIvAnswerMode()` 收口 mount/destroy；CodeMirror 的 `onChange` 把内容同步回 `#iv-answer`，`submitAnswer()` 照旧读它 → 文本/语音/代码三种作答共用同一提交链路（零改动）；`Mod-Enter` 提交。护栏 `tests/interview-codemirror.test.mjs`（4 项：挂载/提交/切走销毁/无产物兜底） |
-| 28 | **ACM 模式（标准输入输出判题）** | 原先只有 LeetCode 核心代码模式，而秋招笔试（牛客/赛码）绝大多数是 ACM 模式——"自己读输入/自己输出/多组用例/EOF 处理"是独立考点。沙箱新增 `mode:"acm"`：vm 内注入 `readline()`（逐行读、耗尽返回 `null`）与 `print()`，按 `io_cases` 逐组比对（行尾空白/末尾空行按 OJ 口径忽略，行内差异不忽略），失败给**逐用例 diff**（输入/期望/实际）；`challenges` 迁移 v5 加 `mode`/`io_cases` 列（存量题保持 `core`，零破坏）；内置 **15 道 ACM 题**（`lib/acm-bank.ts` + `scripts/import-acm-bank.mjs`，多组 A+B / EOF / 前缀和 / DP / 括号匹配 / 取模递推等）。护栏 `tests/acm-mode.test.mjs`（9 项：正解通过 / 错解 diff / **用例间输入隔离** / 归一化口径 / 运行时报错归因 / 缺用例明确报错 / 迁移默认值 / 路由 mode 过滤与回流 / 15 题参考解逐题通过——题库与判题器一起验） |
+| 28 | **ACM 模式（标准输入输出判题）** | 原先只有 LeetCode 核心代码模式，而技术笔试（牛客/赛码）绝大多数是 ACM 模式——"自己读输入/自己输出/多组用例/EOF 处理"是独立考点。沙箱新增 `mode:"acm"`：vm 内注入 `readline()`（逐行读、耗尽返回 `null`）与 `print()`，按 `io_cases` 逐组比对（行尾空白/末尾空行按 OJ 口径忽略，行内差异不忽略），失败给**逐用例 diff**（输入/期望/实际）；`challenges` 迁移 v5 加 `mode`/`io_cases` 列（存量题保持 `core`，零破坏）；内置 **15 道 ACM 题**（`lib/acm-bank.ts` + `scripts/import-acm-bank.mjs`，多组 A+B / EOF / 前缀和 / DP / 括号匹配 / 取模递推等）。护栏 `tests/acm-mode.test.mjs`（9 项：正解通过 / 错解 diff / **用例间输入隔离** / 归一化口径 / 运行时报错归因 / 缺用例明确报错 / 迁移默认值 / 路由 mode 过滤与回流 / 15 题参考解逐题通过——题库与判题器一起验） |
 
 > 说明：15 道 ACM 题的期望输出都是**参考解经本判题器实测**校准的（`node --experimental-strip-types scripts/_verify-acm-bank.mjs` → 15/15），不是手算拍脑袋。
 
@@ -204,7 +206,7 @@
 
 真白按"宿主 + 插件"设计演进（manifest 声明 + 加载器 + 设置命名空间 + 健康检查 + 面板扩展点动态渲染 + 插件市场一键安装）：
 
-- **阶段 1**：✅ 插件协议落地（`manifest.json` + 加载器），秋招助手迁入 `plugins/job-hunter/`（12 业务域）
+- **阶段 1**：✅ 插件协议落地（`manifest.json` + 加载器），面试陪练迁入 `plugins/job-hunter/`（12 业务域）
 - **阶段 2**：✅ 示例插件模板 `plugins/plugin-template/`（协议即文档）+ 加载器扩展（settings 命名空间 `plg_<id>_` 前缀 / init 钩子 / health 检查 / panel 声明校验）
 - **阶段 3**：✅ 插件管理（已装插件列表 / 启停开关 / 市场一键安装 `POST /api/plugins/install`）
 
@@ -263,7 +265,7 @@ node node_modules\electron\dist\electron.exe desktop\main.mjs
 
 ## MCP 接入其他 AI 工具（npm 安装）
 
-秋招助手的能力是标准 **MCP Server**（`npm i -g mashiro-mcp`），可接入任何支持 MCP 的 AI 工具（Claude Code / Cline / Cursor / OpenCode）：
+面试陪练的能力是标准 **MCP Server**（`npm i -g mashiro-mcp`），可接入任何支持 MCP 的 AI 工具（Claude Code / Cline / Cursor / OpenCode）：
 
 ```bash
 npm install -g mashiro-mcp   # npmjs 官方源（Node >= 22）
@@ -354,7 +356,7 @@ mashiro-desktop/                    # 宿主 + 插件（插件化架构，见 do
 │   ├── voice-pack.ts / tts-edge.ts / foreground.ts   # 日语语音包播放（预设匹配 + ack 兜底）/ 前台窗口检测（koffi FFI）
 │   └── renderer/                   $110$29 个业务 Tab（原生/React/Vue 三态）+ ⚙️ 设置（仅原生）
 ├── plugins/                        # ── 插件目录 ──
-│   ├── job-hunter/                 # 插件①：秋招助手（manifest + server.ts + 12 业务路由域）
+│   ├── job-hunter/                 # 插件①：面试陪练（manifest + server.ts + 12 业务路由域）
 │   └── plugin-template/            # 示例插件模板（协议即文档：settings/health/init/panel 四个注册点）
 ├── lib/                            # ── 共享业务库（122 个 .ts 实现 + 66 个 .mjs 桶，单一数据源）──
 │   ├── agent.ts + tools/           # 对话 agent（38 内置工具，权限分级审批；tools/ 按 schema/实现/分发三层拆）
@@ -550,7 +552,7 @@ npm run dist    # release/ 下 NSIS 安装包 + 便携版
 - **许可证**：MIT（见 [LICENSE](LICENSE)）
 - **仓库不含**：本地数据（`data/`）、ASR 模型（`models/`）、`.env`（密钥）；**含**自训练声线（`assets/voice/`，开箱即用）
 - **测试**：`npm test` 1284 用例全绿（1245 单元 + 39 集成，mock LLM，CI 零成本）；评测体系见上文
-- **插件化路线**：宿主（真白）+ 插件（秋招助手）架构见 [`docs/plugin-architecture.md`](docs/plugin-architecture.md)
+- **插件化路线**：宿主（真白）+ 插件（面试陪练）架构见 [`docs/plugin-architecture.md`](docs/plugin-architecture.md)
 
 ---
 

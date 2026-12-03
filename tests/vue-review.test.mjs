@@ -24,6 +24,7 @@ test("① 真实队列加载：读 r.due（非 r.cards）+ 标题映射 c.topic"
   assert.equal(rv.cards.value[0].title, "事件循环：宏任务与微任务", "标题来自 topic 字段");
   assert.equal(rv.cards.value[0].answer, "先同步→微任务→宏任务", "答案字段");
   assert.equal(rv.cards.value[0].demo, false, "真实卡非 demo");
+  assert.equal(rv.isDemo.value, false, "P0-2：真实卡 isDemo=false → 不显示演示横幅");
 });
 
 test("② 评分提交：数字 0..3（again=0/good=2），对齐后端 Grades[ratingNum] 坐标", async () => {
@@ -54,6 +55,7 @@ test("③ demo 卡绝不提交后端（无 kanban/加载失败回退示例数据
   await rv.load();
   assert.equal(rv.cards.value.length, 4, "demo 卡回退（DEMO_CARDS 4 张：事件循环/Vue响应式/浏览器缓存/防抖节流）");
   assert.ok(rv.cards.value.every((c) => c.demo === true), "全部标记 demo");
+  assert.equal(rv.isDemo.value, true, "P0-2：isDemo 标志为真 → UI 显示「演示数据」横幅，不冒充用户数据");
   await rv.rate("good");
   assert.equal(submits.length, 0, "demo 卡不调 reviewSubmit（防 id 污染后端）");
 });

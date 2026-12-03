@@ -178,6 +178,15 @@ test("POST /api/review/add 缺 topic → 400", async () => {
 
 test("POST /api/review/add + submit 完整复习流程", async () => {
   const add = await (await api("/api/review/add", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ topic: "集成测试知识点", question: "q", source: "集成测试" }) })).json();
+  const snapshot = await api("/api/review/publishable-card?id=" + encodeURIComponent(add.card.id));
+  assert.equal(snapshot.status, 200);
+  // M3a：发布卡不再允许空答案——无讲解存档/原题时如实标注"待补"，不编造（手机端可据此提示）
+  const snapshotCard = (await snapshot.json()).card;
+  assert.equal(snapshotCard.id, add.card.id);
+  assert.equal(snapshotCard.question, "q");
+  assert.equal(snapshotCard.sourceId, "review:" + add.card.id);
+  assert.ok(snapshotCard.answer.includes("待补参考答案"), "空答案卡发布时必须标注待补，不能推空答案给手机");
+  assert.equal((await api("/api/review/publishable-card?id=missing")).status, 404);
   assert.equal(add.ok, true);
   assert.ok(add.card?.id);
   const sub = await (await api("/api/review/submit", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: add.card.id, rating: 3 }) })).json();
@@ -289,6 +298,21 @@ test("POST /api/chat 缺 message → 400 VALIDATION_ERROR + issues（契约校�
   const j = await r.json();
   assert.equal(j.error, "VALIDATION_ERROR");
   assert.ok(Array.isArray(j.issues) && j.issues.length > 0);
+});
+
+// S7 回归：chat-stream 新增了 req/res close 取消监听——Node 的 req "close" 在请求体正常读完后
+// 也会触发（req.complete=true），若不加区分会误取消每一次正常对话。此测试锁死正常链路可用。
+test("POST /api/chat-stream 正常请求完整返回 done（close 取消逻辑不误伤）", async () => {
+  const r = await api("/api/chat-stream", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ message: "你好", history: [], sessionId: "s7-regression" }),
+  });
+  assert.equal(r.status, 200);
+  const text = await r.text();
+  assert.ok(text.includes(`data: {"type":"start"}`), "应有 start 事件");
+  assert.ok(text.includes(`"type":"done"`), "应有 done 事件（未被误取消）");
+  assert.ok(text.includes("mock LLM 响应"), "应有 mock LLM 回复");
 });
 
 test("未知路由 → 非 500（服务不崩）", async () => {

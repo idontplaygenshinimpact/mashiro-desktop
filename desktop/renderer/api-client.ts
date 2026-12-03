@@ -6,6 +6,7 @@
 // 全量 TS 升级工单阶段 4（渲染层）：desktop/renderer/api-client.mjs → .ts
 //   两个 Vite 子项目（panel-react / panel-vue-review）的 src/api.js 从 `../../api-client.mjs` 复用 →
 //   保留同名 .mjs 一行桶，Vite 解析路径与 dev 的 fs.allow 边界都不变
+import { toUserMessage } from "./error-text.ts"; // 产品化 P0-4：错误上屏前脱水
 let BASE_URL = "http://127.0.0.1:8899"; // 兜底默认
 let basePromise: Promise<void> | null = null;
 
@@ -58,10 +59,10 @@ export async function api(pathname: string, { method = "GET", body = undefined, 
   try { j = await res.json(); } catch { /* 非 JSON 响应 */ }
   if (!res.ok) {
     const jj = j as { error?: unknown; message?: unknown } | null;
-    const msg = (jj && (jj.error || jj.message)) || `HTTP ${res.status}`;
-    const err = new Error(String(msg).slice(0, 160)) as ApiError;
+    const rawMsg = (jj && (jj.error || jj.message)) || `HTTP ${res.status}`;
+    const err = new Error(toUserMessage(rawMsg, `请求失败（HTTP ${res.status}）`)) as ApiError;
     err.status = res.status;
-    err.body = j;
+    err.body = j; // 原始响应保留在 body 上供调试/日志，不丢失技术细节
     throw err;
   }
   return j;

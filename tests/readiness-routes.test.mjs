@@ -349,16 +349,51 @@ test("路由 9：JD 为空的岗位 POST /extract → 200 + ok:true/points:[]/de
 // 10 补：契约覆盖率与注册清单（防漏注册整条路由）
 // ============================================================
 
-test("路由 10：7 条路由全部注册且都挂了契约（漏注册 = 前端 404 白屏）", () => {
+test("路由 10：8 条路由全部注册且都挂了契约（漏注册 = 前端 404 白屏）", () => {
   const expected = [
     ["/api/readiness/roles", "GET"], ["/api/readiness/roles", "POST"],
     ["/api/readiness/roles/delete", "POST"], ["/api/readiness/extract", "POST"],
     ["/api/readiness/gaps", "GET"], ["/api/readiness/today", "GET"], ["/api/readiness/readiness", "GET"],
+    ["/api/readiness/today/complete", "POST"], // S2：今日行动落库（此前前端 POST 到不存在的路由）
   ];
   for (const [path, method] of expected) {
     const e = router.resolve(path, method);
     assert.ok(e, `未注册：${method} ${path}`);
     assert.ok(router.hasSchema(path, method), `${method} ${path} 未挂契约（withContract 漏了就会绕过出参校验）`);
   }
-  assert.equal(router.size(), 7, `本域应恰好注册 7 条路由，实得 ${router.size()}`);
+  assert.equal(router.size(), 8, `本域应恰好注册 8 条路由，实得 ${router.size()}`);
+});
+
+// S2：今日行动落库闭环——勾选不再回滚、刷新后能回显
+test("S2：POST /today/complete 落库 → GET /today 回显 done=true，且不影响 state（不是标记掌握）", async () => {
+  const roleId = makeRole({ points: [{ point: "防抖节流", need: 2, priority: 3 }] });
+  const before = await call("/api/readiness/today", { query: { roleId } });
+  assert.equal(before.status, 200, before.raw);
+  const point = before.json.items[0]?.point;
+  assert.ok(point, "今日清单应有条目");
+  assert.equal(before.json.items[0].done, false, "初始未勾选");
+
+  const done = await call("/api/readiness/today/complete", { method: "POST", body: { roleId, point, done: true } });
+  assert.equal(done.status, 200, done.raw);
+  assert.equal(done.json.ok, true);
+  assert.equal(done.json.done, true);
+
+  const after = await call("/api/readiness/today", { query: { roleId } });
+  assert.equal(after.json.items[0].done, true, "刷新后回显已勾选（真实落库，不再是本地假动作）");
+  assert.notEqual(after.json.items[0].state, "mastered", "勾选不等于标记掌握（state 仍由证据推导）");
+
+  // 取消勾选 → 回显 false
+  const undo = await call("/api/readiness/today/complete", { method: "POST", body: { roleId, point, done: false } });
+  assert.equal(undo.json.ok, true);
+  const afterUndo = await call("/api/readiness/today", { query: { roleId } });
+  assert.equal(afterUndo.json.items[0].done, false, "取消后回显未勾选");
+});
+
+test("S2：缺 roleId / point → 400 中文人话（不出现 VALIDATION_ERROR）", async () => {
+  const missingRole = await call("/api/readiness/today/complete", { method: "POST", body: { point: "x", done: true } });
+  assert.equal(missingRole.status, 400, missingRole.raw);
+  assert.ok(!missingRole.raw.includes("VALIDATION_ERROR"), `英文代号不得上屏：${missingRole.raw}`);
+  const missingPoint = await call("/api/readiness/today/complete", { method: "POST", body: { roleId: "r1", done: true } });
+  assert.equal(missingPoint.status, 400, missingPoint.raw);
+  assert.ok(!missingPoint.raw.includes("VALIDATION_ERROR"));
 });

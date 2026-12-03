@@ -5,6 +5,10 @@ import * as ojApi from "#lib/oj.mjs";
 import * as studyApi from "#lib/study.mjs"; // 题目 → 学习清单（addChallengeToPlan：清单条目带题目 id/形态）
 import { parseStatement } from "#lib/acm-statement.ts"; // 题面解析（ACM 题面 → 结构化字段 + 样例→判题用例）
 import { readBody } from "#lib/widget-core.mjs";
+import { nextPractice, runPracticeAttempt } from "#lib/practice-next.ts";
+import { PracticeSuggestion } from "#lib/contracts/practice.ts";
+import { withContract } from "#lib/routes/contract.mjs";
+import { z } from "zod";
 
 // 全量 TS 升级工单阶段 4（插件）：实现迁至 practice.ts，practice.mjs 保留同名薄桶（插件按路径加载 → 入口与调用方零改动）
 import type { IncomingMessage, ServerResponse } from "node:http";
@@ -17,6 +21,15 @@ const eMsg = (e: unknown): string => {
 };
 
 export function registerPracticeRoutes(router: Router): void {
+  router.route("/api/practice/next", "GET", withContract(
+    ({ minutes }) => ({ ok: true, practice: nextPractice(minutes) }),
+    {
+      src: "query",
+      input: z.object({ minutes: z.coerce.number().int().min(1).max(120).optional() }),
+      output: z.object({ ok: z.literal(true), practice: PracticeSuggestion.nullable() }),
+    },
+  ));
+
   // ---------- 手写/算法题库 ----------
   router.route("/api/challenges", (req: IncomingMessage, res: ServerResponse) => {
     try {
@@ -52,7 +65,12 @@ export function registerPracticeRoutes(router: Router): void {
     // 沙箱判题：vm 隔离执行用户代码 + 测试用例（15s 超时/死循环掐断）
     readBody(req, res, async (body: string) => {
       try {
-        const { id, userCode } = JSON.parse(body || "{}");
+        const { id, userCode, submissionId } = JSON.parse(body || "{}");
+        if (submissionId !== undefined && (typeof submissionId !== "string" || !/^[A-Za-z0-9_-]{1,120}$/.test(submissionId))) {
+          res.writeHead(400, { "Content-Type": "application/json; charset=utf-8" });
+          res.end(JSON.stringify({ ok: false, error: "提交 ID 格式不正确" }));
+          return;
+        }
         if (!id) { res.writeHead(400, { "Content-Type": "application/json" }); res.end(JSON.stringify({ error: "id required" })); return; }
         const detail = challengeApi.getChallengeDetail(String(id));
         if (!detail) { res.writeHead(404, { "Content-Type": "application/json" }); res.end(JSON.stringify({ error: "题目不存在" })); return; }
@@ -64,51 +82,9 @@ export function registerPracticeRoutes(router: Router): void {
             error: "本题暂无自动判题用例（缺 test_code；多为链表/树题或示例参数无法自动解析）——可看讲解或标记「已会」", judgeable: false }));
           return;
         }
-        const r = await challengeApi.runChallengeCode({
-          userCode: String(userCode || ""),
-          testCode: detail.testCode,
-          skeleton: detail.skeleton,
-          // ACM 模式（标准输入输出）：题目自带 io_cases，判题逐组比对输入输出
-          mode: detail.mode,
-          cases: detail.ioCases,
-        });
-        // 闭环清查修复：判题结果必须回流——此前只埋点不落状态：
-        //   · 判题通过不写 challenges.done → 生产库 done 恒 0/448（"练完"没有任何痕迹）
-        //   · 判题失败不落 wrong_count/薄弱点/复习卡 → 错题不进闭环（"练→学"整条断）
-        // 现在：成功 → markChallengeDone（含 memory.recordProgress 回流）；失败 → markChallengeWrong
-        // （wrong_count+1 + 薄弱点回流 + 自动建 FSRS 复习卡）。
-        let reflow: { done?: boolean; wrong?: boolean; title?: string; error?: string } = {};
-        try {
-          if (r.success) {
-            const m = challengeApi.markChallengeDone(String(id), { progress: true });
-            reflow = { done: !!m?.ok, title: m?.title, error: m?.ok ? undefined : m?.error };
-          } else {
-            const m = challengeApi.markChallengeWrong(String(id));
-            reflow = { wrong: !!m?.ok, title: m?.title, error: m?.ok ? undefined : m?.error };
-          }
-        } catch (e) { /* 回流失败不影响判题结果，但要如实带回 */ reflow = { error: eMsg(e) }; }
-        // 学习事件埋点（长期学习计划引擎的唯一事实源）+ 通用即时反馈（事件流基线对比，
-        // 与动作类型解耦——判题/复习/清单/手动记录统一走 buildFeedbackTip）
-        let tip = null;
-        try {
-          const { recordLearningEvent, buildFeedbackTip } = await import("#lib/learning-plan.mjs");
-          const ev = recordLearningEvent({
-            topic: detail.title,
-            kind: "challenge_done",
-            result: r.success ? "pass" : "fail",
-            quality: r.success ? 1 : 0,
-            durationMs: r.durationMs,
-          });
-          tip = buildFeedbackTip({
-            topic: detail.title, kind: "challenge_done",
-            result: r.success ? "pass" : "fail", quality: r.success ? 1 : 0,
-            durationMs: r.durationMs, planId: ev.planId,
-          });
-        } catch { /* 埋点/tip 失败不影响判题 */ }
-        res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
-        // 契约：tests/logs/durationMs 必须回传（前端逐条展示断言结果与 console 输出定位失败）；tip 为节奏反馈
-        // reflow：把"回流结果"也带回（面板据此显示"已标记完成/已入复习卡"，回流失败如实报）
-        res.end(JSON.stringify({ ok: true, success: r.success, error: r.error || null, tests: r.tests || [], logs: r.logs || [], durationMs: r.durationMs || 0, tip, reflow }));
+        const result = await runPracticeAttempt(detail, String(userCode || ""), submissionId);
+        res.writeHead(result.status, { "Content-Type": "application/json; charset=utf-8" });
+        res.end(JSON.stringify(result.body));
       } catch (e) {
         res.writeHead(500, { "Content-Type": "application/json" });
         res.end(JSON.stringify({ error: eMsg(e) }));

@@ -63,11 +63,47 @@ body::before {
 }
 
 /* Tab 导航：毛玻璃条 */
+/* 一级导航 · 功能域（产品重定位：把主线锚点「就绪度」从第 8 位提到首位）。
+   两行结构：域（我该干什么）→ 域内 Tab（具体功能）；10 个平级入口收敛为 5 个任务域。 */
+.domains {
+  display: flex; gap: 6px; padding: 10px 14px 4px;
+  background: transparent;
+  overflow-x: auto;
+}
+.domain {
+  position: relative;
+  flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 8px 6px; border: none; border-radius: 11px;
+  background: transparent; color: #6a6790; cursor: pointer; transition: all 0.15s;
+}
+.domain:hover { background: rgba(109, 79, 216, 0.08); color: #4a3f8a; }
+/* 当前域必须一眼可辨（截图实测首版高亮过弱，5 个域看起来一样） */
+.domain.active {
+  background: linear-gradient(135deg, rgba(109, 79, 216, 0.28), rgba(109, 79, 216, 0.13));
+  color: #3f2f96;
+  box-shadow: 0 2px 8px rgba(109, 79, 216, 0.16), inset 0 0 0 1px rgba(109, 79, 216, 0.24);
+}
+.domain.active::after {
+  content: ""; position: absolute; left: 22%; right: 22%; bottom: 2px; height: 2px;
+  border-radius: 2px; background: rgba(109, 79, 216, 0.75);
+}
+.domain.active .domain-hint { opacity: 0.92; }
+.domain-name { font-size: var(--sd-fs-md); font-weight: 700; white-space: nowrap; }
+.domain-hint { font-size: 10px; opacity: 0.72; white-space: nowrap; }
+
 .tabs {
-  display: flex; gap: 4px; padding: 10px 14px;
+  display: flex; gap: 4px; padding: 6px 14px 10px;
   background: rgba(255, 255, 255, 0.45);
   backdrop-filter: blur(8px);
 }
+/* 二级导航：域内功能页按内容宽度排列（不再平分整行——驾驶舱只有 1 个 Tab 时不会被拉满） */
+#tab-nav .tab { flex: 0 1 auto; min-width: 88px; }
+.tab[hidden] { display: none !important; }
+
+/* 「今日任务聚合条」属于「今日」域：其他域不再常驻。
+   截图实测：它常驻时占掉首屏约 1/4 高度，且与域导航语义重复（都有"今天做什么"）。
+   闭环状态条 #loop-bar 保留——那是一行全局状态（未设置/待学/到期/未投），信息密度合理。 */
+body:not([data-domain="today"]) #today-bar { display: none; }
 .tab {
   flex: 1; padding: 9px 0; border: none; border-radius: 9px;
   background: transparent; color: #6a6790; font-size: var(--sd-fs-md); cursor: pointer;
@@ -443,6 +479,17 @@ input:focus, select:focus, textarea:focus { border-color: rgba(109,79,216,0.6); 
   padding: 18px;
 }
 .sd-overlay.hidden { display: none; }
+/* 产品化 P0-3：__askConfirm 的紧凑确认框（覆盖 .sd-modal 默认的 height:100%） */
+.sd-overlay:has([role="alertdialog"]) .sd-modal { height: auto; max-height: 80vh; }
+.sd-modal-ask button.danger-btn { background: rgba(229,72,77,.12); border-color: rgba(229,72,77,.5); color: #b3261e; }
+.sd-modal-ask button.danger-btn:hover { background: rgba(229,72,77,.2); }
+/* 应用内轻提示（替代原生 alert）：顶部居中、自动消失、不阻塞 */
+.app-toast-host { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 120; display: flex; flex-direction: column; gap: 8px; align-items: center; pointer-events: none; }
+.app-toast { max-width: min(520px, 90vw); padding: 9px 16px; font-size: 12px; line-height: 1.5; color: #3a3658; background: rgba(250,248,255,.98); border: 1px solid rgba(109,79,216,.28); border-left: 3px solid #6d4fd8; border-radius: 8px; box-shadow: 0 4px 18px rgba(30,25,60,.18); transition: opacity .24s ease, transform .24s ease; }
+.app-toast-success { border-left-color: #3a8d5a; }
+.app-toast-warn { border-left-color: #b8860b; }
+.app-toast-error { border-left-color: #c0392b; }
+.app-toast-out { opacity: 0; transform: translateY(-8px); }
 .sd-modal {
   width: 100%; height: 100%;
   background: rgba(250, 248, 255, 0.97);
@@ -1323,6 +1370,11 @@ input, select, textarea { background: rgba(255,255,255,.62); backdrop-filter: bl
 
 
 /* 渲染层同窗切换（方案 D）：互斥容器切换按钮 */
+/* 产品化 P0-1：三态切换是内部技术选项，默认对用户隐藏；DOM 与功能保留（测试护栏依赖）。
+   仅曾选过框架版的用户、或开发者（?devRenderer=1 / localStorage mashiro.devRenderer=1）可见，
+   前者是为了能切回原生，后者用于答辩/调试演示。 */
+:root:not([data-dev-renderer="1"]) .renderer-switch-bar { display: none !important; }
+:root:not([data-dev-renderer="1"]) .renderer-compare-card { display: none !important; }
 .renderer-switch-bar { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; padding: 4px 8px; background: rgba(109,79,216,.06); border-radius: 8px; }
 .renderer-switch-label { font-size: 11px; color: #6a6790; }
 .renderer-switch-btn { font-size: 11px; padding: 2px 10px; border-radius: 6px; border: 1px solid rgba(109,79,216,.25); background: rgba(255,255,255,.7); color: #5d48b8; cursor: pointer; }
@@ -1398,3 +1450,98 @@ input, select, textarea { background: rgba(255,255,255,.62); backdrop-filter: bl
 .rf-mark { background: rgba(109,79,216,.18); color: #2d2a45; border-radius: 2px; }
 /* 触达尺寸：勾选框按 WCAG 2.5.8 给 24×24 命中区（原 13px 原生尺寸过小） */
 .rf-stack input[type="checkbox"], .rf-row input[type="checkbox"] { width: 24px; height: 24px; margin: 0 2px 0 0; accent-color: #6d4fd8; }
+
+/* ============ 技术可见化 · 复盘回流卡 ============ */
+/* 把"复盘 → 薄弱点 → 清单/复习卡"闭环显式展示；字号全部 ≥11px 且用深灰（避免对比度不达标） */
+.iv-flow-card {
+  margin: 0 0 14px; padding: 12px 14px; border-radius: 12px;
+  background: linear-gradient(135deg, rgba(109, 79, 216, 0.10), rgba(80, 160, 255, 0.07));
+  border: 1px solid rgba(109, 79, 216, 0.16);
+}
+.iv-flow-title { font-size: 13px; font-weight: 700; color: #4a3a9d; margin-bottom: 6px; }
+.iv-flow-line { font-size: 13px; color: #3c3a52; line-height: 1.6; }
+.iv-flow-line b { color: #5b3fc4; font-size: 15px; }
+.iv-flow-sub { font-size: 12px; color: #57546e; margin-top: 2px; }
+.iv-flow-arrow { font-size: 11px; color: #6a6790; margin: 6px 0 2px; }
+.iv-flow-out { font-size: 13px; color: #2f7d5d; }
+.iv-flow-out b { color: #157a55; font-size: 14px; }
+.iv-flow-note { font-size: 11px; color: #6a6790; margin-top: 6px; }
+
+/* ============ 技术可见化 · 就绪度证据链 ============ */
+.rd-evidence { margin-top: 10px; border-radius: 10px; background: rgba(255,255,255,.5); border: 1px solid rgba(109,79,216,.12); }
+.rd-evidence > summary {
+  cursor: pointer; padding: 8px 10px; font-size: 12px; color: #4a3a9d; font-weight: 700;
+  list-style: none; user-select: none;
+}
+.rd-evidence > summary::-webkit-details-marker { display: none; }
+.rd-evidence > summary::before { content: "▸ "; }
+.rd-evidence[open] > summary::before { content: "▾ "; }
+.rd-ev-group { padding: 0 10px 6px; }
+.rd-ev-title { font-size: 11px; color: #6a6790; margin: 4px 0 2px; }
+.rd-ev-item { font-size: 12px; color: #3c3a52; line-height: 1.55; padding: 2px 0; }
+.rd-ev-foot { padding: 2px 10px 8px; font-size: 11px; color: #6a6790; }
+
+/* ============ 技术可见化 · 关于/架构弹窗 ============ */
+.about-lead {
+  font-size: 13px; line-height: 1.65; color: #3c3a52;
+  padding: 10px 12px; margin-bottom: 12px; border-radius: 10px;
+  background: linear-gradient(135deg, rgba(109,79,216,.10), rgba(80,160,255,.06));
+}
+.about-lead strong { color: #4a3a9d; }
+.about-sec { margin-bottom: 14px; }
+.about-sec-title { font-size: 13px; font-weight: 700; color: #4a3a9d; margin-bottom: 6px; }
+.about-sec svg { display: block; }
+.about-foot {
+  font-size: 11px; color: #6a6790; line-height: 1.6;
+  padding-top: 8px; border-top: 1px dashed rgba(109,79,216,.18);
+}
+
+/* ============ 服务型主视觉 · 今天这 3 件事 ============ */
+/* 设计依据：管理型功能（清单/卡片/题库）2-3 个月未使用，因为都要"进入功能再自己找"。
+   这里把首屏改成一次性动作列表，把摩擦压到"一次点击"。 */
+.rd-hero { border: 1px solid rgba(109,79,216,.22); background: linear-gradient(160deg, rgba(109,79,216,.09), rgba(80,160,255,.05)); }
+.rd-hero-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 4px; border-top: 1px solid rgba(109,79,216,.10);
+}
+.rd-hero-row:first-child { border-top: none; }
+.rd-hero-no {
+  flex: 0 0 26px; height: 26px; border-radius: 8px;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 700; color: #4a3a9d;
+  background: rgba(109,79,216,.14);
+}
+.rd-hero-due .rd-hero-no { background: rgba(221,107,32,.16); color: #9a4e0d; }
+.rd-hero-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.rd-hero-title { font-size: 14px; font-weight: 700; color: #2f2b4a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rd-hero-sub { font-size: 11px; color: #5f5e5a; line-height: 1.45; }
+.rd-hero-go { flex: 0 0 auto; min-height: 32px; padding: 6px 14px; font-weight: 700; }
+
+/* ============ 到期抽查弹窗（服务型 P0-2） ============ */
+.rd-quiz-topic { font-size: 12px; color: #6a6790; margin-bottom: 6px; }
+.rd-quiz-q { font-size: 15px; line-height: 1.65; color: #2f2b4a; font-weight: 600; }
+.rd-quiz-a {
+  margin-top: 12px; padding: 10px 12px; border-radius: 10px;
+  background: rgba(109,79,216,.07); border-left: 3px solid rgba(109,79,216,.45);
+  font-size: 13px; line-height: 1.65; color: #3c3a52; white-space: pre-wrap;
+}
+.rd-quiz-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.rd-quiz-actions .rd-btn { flex: 1 1 auto; min-width: 92px; }
+.rd-quiz-done { text-align: center; padding: 18px 8px; }
+
+/* ============ 定点复测（春招迭代） ============ */
+.rd-hero-retest .rd-hero-no { background: rgba(29,126,85,.14); color: #146c43; }
+.iv-retest-section { margin-top: 12px; padding-top: 10px; border-top: 1px dashed rgba(109,79,216,.2); }
+.iv-retest-title { font-size: 12px; color: #4a3a9d; font-weight: 700; margin-bottom: 6px; }
+.iv-retest-row { display: flex; align-items: center; gap: 6px; padding: 5px 0; flex-wrap: wrap; }
+.iv-retest-topic { flex: 1 1 140px; font-size: 12px; color: #3c3a52; }
+.iv-retest-row .rd-btn { min-height: 26px; padding: 3px 8px; font-size: 11px; }
+.rd-retest-result { margin-top: 14px; padding: 12px; border-radius: 10px; font-size: 12px; line-height: 1.6; }
+.rd-retest-result.pass { background: rgba(29,126,85,.08); border: 1px solid rgba(29,126,85,.2); }
+.rd-retest-result.fail { background: rgba(180,83,9,.07); border: 1px solid rgba(180,83,9,.2); }
+.rd-retest-verdict { font-weight: 700; font-size: 13px; margin-bottom: 6px; }
+.rd-retest-result.pass .rd-retest-verdict { color: #146c43; }
+.rd-retest-result.fail .rd-retest-verdict { color: #9a4e0d; }
+.rd-retest-demo { color: #9a4e0d; margin-bottom: 6px; font-weight: 700; }
+.rd-retest-hits,.rd-retest-misses,.rd-retest-basis { color: #3c3a52; }
+.rd-retest-note { color: #6a6790; margin-top: 6px; }

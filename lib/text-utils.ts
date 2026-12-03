@@ -30,3 +30,7 @@ export function withTimeout<T>(promise: Promise<T>, ms: number, onTimeout?: () =
 
 /** 文本清理：trim + 截断（max 默认 100） */
 export function clean(s: unknown, max?: number): string { return String(s || "").trim().slice(0, max || 100); }
+
+/** 统一错误转字符串（技术债 L3 同类收敛：plugin-admin/self-check 逐字重复定义 → 单点）
+ * 行为与原定义完全一致：Error 取 message，其余走 String(e)。 */
+export function errMsg(e: unknown): string { return e instanceof Error ? e.message : String(e); }

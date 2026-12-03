@@ -94,21 +94,32 @@ export function clearTodo(): Todo {
 // ============ 编排能力缺口工单 T1：PlanStore（对话级计划状态机） ============
 // 与 todo（展示层清单）分离：plan 是"先计划后执行"的执行状态机——
 //   status: pending（plan_task 创建，待 plan_mode 确认）→ confirmed（用户确认）→ done/cancelled
-// 持久化到 settings 表（agent_plan key），进程重启可恢复；新对话 clearPlan（会话重置口径）
-const PLAN_KEY = "agent_plan";
+// 持久化到 settings 表（agent_plan:<sessionId> key），进程重启可恢复；新对话 clearPlan（会话重置口径）
+//
+// S1 会话隔离：原实现用全局单键 agent_plan——A 用户开新对话会 clearPlan() 删掉 B 用户正在执行的计划。
+// 现按 sessionId 分键（默认 "default" 保持单会话/测试向后兼容）；settings key 只是存储位置，
+// 会话边界由调用方传入的 sessionId 决定。
+const PLAN_KEY_PREFIX = "agent_plan";
+/** 按会话生成 plan 存储键（sessionId 截断防超长 key；空 → default） */
+function planKey(sessionId = "default"): string {
+  const sid = String(sessionId || "default").slice(0, 64);
+  return `${PLAN_KEY_PREFIX}:${sid}`;
+}
 
 /** 创建/替换计划（plan_task 写库）——steps 保留未完成项（与 initTodo 同口径合并） */
-export function initPlan({ goal = "", steps = [] }: { goal?: string; steps?: Array<{ title?: string } | string> } = {}): { ok: false; error: string } | { ok: true; plan: PlanState } {
+export function initPlan({ goal = "", steps = [] }: { goal?: string; steps?: Array<{ title?: string } | string> } = {}, sessionId = "default"): { ok: false; error: string } | { ok: true; plan: PlanState } {
   const g = String(goal || "").trim().slice(0, 200);
   const list = (Array.isArray(steps) ? steps : [])
     .map((s) => String((s && typeof s === "object" ? s.title : s) ?? "").trim().slice(0, 100))
     .filter(Boolean);
   if (!g || !list.length) return { ok: false, error: "计划需要目标与至少一个步骤" };
-  const existing = getPlan();
+  const existing = getPlan(sessionId);
   const merged: PlanStep[] = [];
   const seen = new Set<string>();
   // 保留旧计划未完成步骤（同目标续跑）；新步骤追加
-  for (const it of [...(existing?.status === "active" ? existing.steps.filter((s) => !s.done) : []), ...list.map((title) => ({ title, done: false }))]) {
+  // M2 修复：原判断 status === "active" 是死代码（状态机只产 pending/confirmed/done/cancelled）——
+  // 续跑合并永不生效。改为 confirmed（用户在推进中的计划）才保留未完成步骤。
+  for (const it of [...(existing?.status === "confirmed" ? existing.steps.filter((s) => !s.done) : []), ...list.map((title) => ({ title, done: false }))]) {
     if (seen.has(it.title)) continue;
     seen.add(it.title);
     merged.push(it);
@@ -124,15 +135,15 @@ export function initPlan({ goal = "", steps = [] }: { goal?: string; steps?: Arr
   };
   try {
     db.prepare("INSERT OR REPLACE INTO settings (key, value, updated_at) VALUES (?, ?, ?)")
-      .run(PLAN_KEY, JSON.stringify(plan), Date.now());
+      .run(planKey(sessionId), JSON.stringify(plan), Date.now());
   } catch { /* ignore */ }
   return { ok: true, plan };
 }
 
 /** 读取当前计划（无 → null） */
-export function getPlan(): PlanState | null {
+export function getPlan(sessionId = "default"): PlanState | null {
   try {
-    const row = db.prepare("SELECT value FROM settings WHERE key = ?").get(PLAN_KEY);
+    const row = db.prepare("SELECT value FROM settings WHERE key = ?").get(planKey(sessionId));
     if (row?.value != null) {
       const p = JSON.parse(String(row.value));
       if (p && typeof p === "object" && p.goal && Array.isArray(p.steps)) return p as PlanState;
@@ -142,58 +153,55 @@ export function getPlan(): PlanState | null {
 }
 
 /** 用户确认计划（plan_mode ✅ 执行后调用）→ status: confirmed */
-export function confirmPlan(): { ok: boolean; error?: string; plan?: PlanState } {
-  const p = getPlan();
+export function confirmPlan(sessionId = "default"): { ok: boolean; error?: string; plan?: PlanState } {
+  const p = getPlan(sessionId);
   if (!p || p.status !== "pending") return { ok: false, error: "没有待确认的计划" };
   p.status = "confirmed";
   p.updatedAt = Date.now();
-  try {
-    db.prepare("INSERT OR REPLACE INTO settings (key, value, updated_at) VALUES (?, ?, ?)")
-      .run(PLAN_KEY, JSON.stringify(p), Date.now());
-  } catch { /* ignore */ }
+  savePlan(p, sessionId);
   return { ok: true, plan: p };
 }
 
 /** 推进计划：标记当前步完成 + currentStep 后移；全部完成 → status: done */
-export function advancePlan(): { ok: boolean; error?: string; done?: boolean; plan?: PlanState } {
-  const p = getPlan();
+export function advancePlan(sessionId = "default"): { ok: boolean; error?: string; done?: boolean; plan?: PlanState } {
+  const p = getPlan(sessionId);
   if (!p || p.status !== "confirmed") return { ok: false, error: "没有进行中的已确认计划" };
-  if (p.currentStep >= p.steps.length) { p.status = "done"; p.updatedAt = Date.now(); savePlan(p); return { ok: true, done: true, plan: p }; }
+  if (p.currentStep >= p.steps.length) { p.status = "done"; p.updatedAt = Date.now(); savePlan(p, sessionId); return { ok: true, done: true, plan: p }; }
   p.steps[p.currentStep] = { ...p.steps[p.currentStep], done: true };
   p.currentStep += 1;
   if (p.currentStep >= p.steps.length) p.status = "done";
   p.updatedAt = Date.now();
-  savePlan(p);
+  savePlan(p, sessionId);
   return { ok: true, done: p.status === "done", plan: p };
 }
 
 /** 取消计划（plan_mode ❌ 或用户放弃）→ status: cancelled */
-export function cancelPlan(): { ok: boolean; error?: string; plan?: PlanState } {
-  const p = getPlan();
+export function cancelPlan(sessionId = "default"): { ok: boolean; error?: string; plan?: PlanState } {
+  const p = getPlan(sessionId);
   if (!p) return { ok: false, error: "没有计划" };
   p.status = "cancelled";
   p.updatedAt = Date.now();
-  savePlan(p);
+  savePlan(p, sessionId);
   return { ok: true, plan: p };
 }
 
-/** 清空计划（新对话会话重置） */
-export function clearPlan(): void {
+/** 清空计划（仅清指定会话——S1：不再误删其他会话正在执行的计划） */
+export function clearPlan(sessionId = "default"): void {
   try {
-    db.prepare("DELETE FROM settings WHERE key = ?").run(PLAN_KEY);
+    db.prepare("DELETE FROM settings WHERE key = ?").run(planKey(sessionId));
   } catch { /* ignore */ }
 }
 
-function savePlan(plan: PlanState): void {
+function savePlan(plan: PlanState, sessionId = "default"): void {
   try {
     db.prepare("INSERT OR REPLACE INTO settings (key, value, updated_at) VALUES (?, ?, ?)")
-      .run(PLAN_KEY, JSON.stringify(plan), Date.now());
+      .run(planKey(sessionId), JSON.stringify(plan), Date.now());
   } catch { /* ignore */ }
 }
 
 /** 计划状态文本（system prompt 注入：第 N/M 步 + 目标 + 未完成步骤——防 LLM 中途跑偏） */
-export function planStatusText(): string {
-  const p = getPlan();
+export function planStatusText(sessionId = "default"): string {
+  const p = getPlan(sessionId);
   if (!p || p.status === "cancelled") return "";
   if (p.status === "pending") return `【当前计划（待确认）】目标：${p.goal}\n步骤：${p.steps.map((s, i) => `${i + 1}. ${s.title}${s.done ? " ✅" : ""}`).join("\n")}\n**必须先调用 plan_mode 让用户确认计划，确认后才能执行步骤。**`;
   if (p.status === "done") return `【当前计划（已完成）】目标：${p.goal}——全部步骤已完成，可以总结收尾。`;

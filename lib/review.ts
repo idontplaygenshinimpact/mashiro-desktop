@@ -7,11 +7,17 @@ import { fsrs, Grades, createEmptyCard, type Card } from "ts-fsrs";
 import { memory } from "./memory.mjs";
 import { isSimilarTopicForArchive } from "./memory.mjs"; // 复习卡相似合并判据（2-gram 门槛——比 isSimilarWeakTopic 严，防误并）
 import { db, withTx } from "./db.mjs";
+import * as retest from "./retest.mjs";
 import { matchKp, recordKp, getAllPoints } from "./knowledge.ts";
 import { llmChat, getReplyText, extractJson } from "./llm.mjs";
 import { recordLearningEvent, buildFeedbackTip } from "./learning-plan.mjs";
 import { kwHit } from "./match-utils.ts";
 import { EXTRA_GROUP_RULES } from "./study-groups.ts";
+import path from "node:path";
+import { existsSync, readFileSync } from "node:fs";
+import { config } from "../config.mjs";
+import { sanitizeFilename } from "./study-files.ts";
+import { smartSlice } from "./text-utils.ts";
 
 const scheduler = fsrs();
 
@@ -252,6 +258,49 @@ export const review = {
     return loadCards();
   },
 
+  /**
+   * 生成可发布到手机端的卡片（含题面、参考答案、原题来源）。
+   * 判错自动建卡时 answer 为空（ai-career.applyChallengeFeedback）——发布前尽力补全：
+   *   ① 卡的 answer 已有内容 → 直接用（人工/讲解写回的）
+   *   ② 有 challenge_id → 取原题 description 作题面，讲解存档 study_notes/{title}.md 作答案
+   *   ③ 都没有 → **如实标注「待补参考答案」**，绝不编造（演示时能讲清楚来源）
+   * 来源一律带 challenge_id（practice:xxx）或卡片 id，手机上能反查原题。
+   */
+  getPublishableCard(id: string) {
+    const row = db.prepare("SELECT id, topic, question, answer, challenge_id FROM review_cards WHERE id=?")
+      .get(id) as Pick<ReviewRow, "id" | "topic" | "question" | "answer" | "challenge_id"> | undefined;
+    if (!row) return null;
+    const challengeId = row.challenge_id ? String(row.challenge_id) : "";
+    let question = String(row.question ?? "").trim() || String(row.topic);
+    let answer = String(row.answer ?? "").trim();
+    let sourceId = challengeId ? "practice:" + challengeId : "review:" + id;
+
+    // 有原题 id → 用原题信息补全（题面优先用卡的 question——它带追问提示，更适合独立回忆）
+    if (challengeId) {
+      try {
+        const ch = db.prepare("SELECT title, description, source, category FROM challenges WHERE id=?")
+          .get(challengeId) as { title?: unknown; description?: unknown; source?: unknown; category?: unknown } | undefined;
+        if (ch) {
+          const title = String(ch.title ?? "");
+          const desc = String(ch.description ?? "").trim();
+          if (!answer && desc) answer = `【原题】${title}\n${desc.slice(0, 1200)}`;
+          const src = String(ch.source ?? "").trim();
+          if (src) sourceId = `practice:${challengeId} · ${src.slice(0, 80)}`;
+          else if (title && !question.includes(title)) question = `${question}（原题：${title}）`;
+        }
+      } catch { /* 题库不可用 → 保留卡面信息 */ }
+    }
+    // 讲解存档兜底答案（与 study-plan 勾选建卡同源逻辑）
+    if (!answer) {
+      try {
+        const f = path.join(config.outputDir, "study_notes", `${sanitizeFilename(String(row.topic))}.md`);
+        if (existsSync(f)) answer = "【讲解存档】\n" + smartSlice(readFileSync(f, "utf8"), 1600);
+      } catch { /* 无存档 → 下面如实标注 */ }
+    }
+    if (!answer) answer = "待补参考答案——这张卡来自真实判错，请回「专项练习」重做该题或查看讲解后补充。";
+    return { id, question: question.slice(0, 1000), answer: answer.slice(0, 5000), sourceId: sourceId.slice(0, 200) };
+  },
+
   // 删除复习卡（勾选取消/清单条目移除时清理；card_reviews 由外键 CASCADE 级联删除）
   deleteCard(id: unknown): { ok: boolean; error?: string } {
     if (!id) return { ok: false, error: "id required" };
@@ -382,6 +431,19 @@ export const review = {
       const candidates = [String(card.topic), String(card.topic).replace(/^手写题[·:：]\s*/, "")];
       for (const topic of candidates) {
         if (!topic) continue;
+        // 定点复测迭代：已纳入复测的考点，「看答案后自评」只记学习行为——
+        // 自评 Good/Easy 不等于闭卷答过，清薄弱点只由 retest.gradeAttempt（独立复测通过）执行。
+        let inRetest = false;
+        try {
+          // 同步 import（reviewCard 是同步函数，不能 await）——retest 模块无顶层 await，静态导入安全
+          inRetest = retest.hasOpenTask(topic);
+          if (inRetest) {
+            for (const t of db.prepare("SELECT id FROM retest_tasks WHERE point=? AND state='learning'").all(String(topic).trim().slice(0, 30)) as Array<{ id: string }>) {
+              retest.markLearned(t.id);
+            }
+          }
+        } catch { /* 复测模块不可用 → 回退旧口径，不阻断复习 */ }
+        if (inRetest) continue;
         const hadWeak = memory.getWeakPoints().some((w: { topic?: unknown }) => w.topic === topic);
         memory.clearWeakPoint(topic);
         if (hadWeak && !clearedWeak) clearedWeak = topic;

@@ -83,7 +83,8 @@ test("一键重启取消确认：不触发 restartApp", async () => {
   await withPanel(async ({ window, kanban }) => {
     let called = 0;
     kanban.restartApp = async () => { called++; return { ok: true }; };
-    window.confirm = () => false; // 取消
+    window.confirm = () => false; // 取消（原生兜底）
+    window.__askConfirm = async () => false; // P0-3：应用内确认框取消
     window.document.getElementById("restart-btn").click();
     await tick(30);
     assert.equal(called, 0, "取消确认不重启");

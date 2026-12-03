@@ -1,7 +1,7 @@
 // 方向画像配置中心：讲解/面试/考点提炼链路的方向参数（解决"全部预设前端角度"的硬编码）
 //
 // 设计：
-// - 所有"角色/范围/语言/默认岗位"等方向相关文案集中于此，默认 = 前端秋招（现状不变）
+// - 所有"角色/范围/语言/默认岗位"等方向相关文案集中于此，默认 = 前端求职
 // - direction 复用 target_direction（设置中心「求职目标」，单一事实源），不重复存储
 // - 开源/转方向（agent/全栈/后端）只需改面板「设置 → 方向画像」或直接调 saveCareerProfile
 // - 白名单字段校验：杜绝通过 API 写任意 settings key
@@ -18,7 +18,7 @@ export const CAREER_FIELDS = [
   "ignoreNote",     // 忽略/筛选说明：默认"后端/算法/C++/嵌入式等其他方向"
   "codeLang",       // 代码语言：默认"JavaScript/TypeScript"
   "positionDefault",// 默认模拟面试岗位：默认"前端实习生"
-  "examNote",       // 求职场景：默认"秋招"
+  "examNote",       // 求职场景（秋招/社招/实习/转正…）：默认"求职"
   "techKeywords",   // 岗位 JD 技术栈关键词（逗号分隔；巡检方向过滤也用）：默认前端技术栈
 ] as const;
 
@@ -49,7 +49,7 @@ export function defaultCareerProfile(): CareerProfile {
     ignoreNote: "后端/算法/C++/嵌入式等其他方向",
     codeLang: "JavaScript/TypeScript",
     positionDefault: "前端实习生",
-    examNote: "秋招",
+    examNote: "求职",
     techKeywords: "React,Vue,TypeScript,JavaScript,Node.js,Webpack,Vite,浏览器,HTTP,CSS,HTML5,小程序,性能优化,工程化,微前端,SSR,Next.js,WebSocket,Canvas,WebGL,可视化,AI Agent,大模型,Prompt,MCP,Electron,Flutter,RN,安全,XSS,跨域,事件循环,闭包,Promise,虚拟DOM,diff,hooks,状态管理,Redux,Pinia,测试,CI/CD,Docker,K8s,GraphQL,数据库,MySQL,Redis,Nginx",
   };
 }
@@ -148,25 +148,25 @@ function profileForDirection(direction: unknown): CareerProfilePartial | null {
     agent: {
       roleLabel: "资深 AI Agent 面试辅导老师", scopeNote: "AI Agent / 前端应用 / 大模型应用",
       ignoreNote: "纯后端/算法/嵌入式等其他方向", codeLang: "TypeScript/Python",
-      positionDefault: "AI Agent 开发工程师", examNote: "秋招",
+      positionDefault: "AI Agent 开发工程师", examNote: "求职",
       techKeywords: "AI Agent,大模型,Prompt,Function Calling,工具调用,MCP,多智能体,Agent 架构,长期记忆,RAG,向量检索,Embedding,ReAct,规划,TypeScript,Python,前端,React,Vue,Node.js,Electron,WebSocket,SSE,事件循环,闭包,Promise,异步,工程化,测试,CI/CD",
     },
     fullstack: {
       roleLabel: "资深全栈面试辅导老师", scopeNote: "前端 / 后端 / 全栈",
       ignoreNote: "算法/嵌入式等其他方向", codeLang: "TypeScript/Java/Go",
-      positionDefault: "全栈开发工程师", examNote: "秋招",
+      positionDefault: "全栈开发工程师", examNote: "求职",
       techKeywords: "前端,React,Vue,TypeScript,JavaScript,Node.js,后端,Java,Go,Spring,MySQL,Redis,数据库,HTTP,网络,分布式,微服务,工程化,Webpack,Vite,浏览器,事件循环,闭包,Promise,安全,测试,CI/CD,Docker,K8s",
     },
     backend: {
       roleLabel: "资深后端面试辅导老师", scopeNote: "后端 / 微服务 / 分布式 / 高并发",
       ignoreNote: "前端/算法/嵌入式等其他方向", codeLang: "Java/Go",
-      positionDefault: "后端开发工程师", examNote: "秋招",
+      positionDefault: "后端开发工程师", examNote: "求职",
       techKeywords: "Java,Go,MySQL,Redis,Kafka,RocketMQ,Spring,SpringBoot,MyBatis,分布式,微服务,高并发,消息队列,缓存,数据库,JVM,并发编程,线程池,Docker,K8s,Linux,网络,TCP,HTTP,RPC,一致性,事务",
     },
     algorithm: {
       roleLabel: "资深算法面试辅导老师", scopeNote: "算法 / 机器学习 / 深度学习 / 数据结构",
       ignoreNote: "前端/后端/嵌入式等其他方向", codeLang: "Python/C++",
-      positionDefault: "算法工程师", examNote: "秋招",
+      positionDefault: "算法工程师", examNote: "求职",
       techKeywords: "算法,数据结构,排序,二叉树,动态规划,双指针,回溯,图,机器学习,深度学习,PyTorch,TensorFlow,Python,C++,NLP,CV,推荐系统,大模型",
     },
   };

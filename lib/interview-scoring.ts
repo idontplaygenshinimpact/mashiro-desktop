@@ -79,8 +79,10 @@ export async function flowLearningEvent({ weakTopic, question, total }: { weakTo
   } catch { /* 埋点失败不影响面试 */ }
 }
 
-/** 结束面试：复习卡 answer 回填（submit 时建的卡 answer 为空）——total<50 轮次用候选人回答回填 */
-export async function backfillReviewCards(session: SessionLike): Promise<void> {
+/** 结束面试：复习卡 answer 回填（submit 时建的卡 answer 为空）——total<50 轮次用候选人回答回填
+ *  @returns 成功建/更新的卡片数（技术可见化：复盘"回流卡"展示用） */
+export async function backfillReviewCards(session: SessionLike): Promise<number> {
+  let added = 0;
   for (const r of session.rounds || []) {
     if ((r.total ?? 0) < 50) {
       const weakTopic = cleanWeakTopic(r.weak_topic);
@@ -94,9 +96,11 @@ export async function backfillReviewCards(session: SessionLike): Promise<void> {
           source: "模拟面试",
         });
         if (card && "ok" in card && card.ok === false) console.warn(`[interview-scoring] 复习卡建卡失败: ${card.topic}`);
+        else added++;
       } catch { /* ignore */ }
     }
   }
+  return added;
 }
 
 /** 结束面试：复盘薄弱知识点 → 追加进学习清单（只取本场实际答错的轮次，why 标注真实来源）

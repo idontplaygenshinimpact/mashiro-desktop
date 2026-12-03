@@ -37,6 +37,8 @@ function switchTab(name) {
   if (btn) btn.classList.add("active");
   const panel = document.getElementById("tab-" + name);
   if (panel) panel.classList.add("active");
+  // 产品重定位：切换 Tab 时同步一级域高亮与二级可见性（settings 等无 data-domain 的入口跳过）
+  if (btn?.dataset?.domain) applyDomain(btn.dataset.domain);
   // 广播 tab 切换（M9：panel-rest 轮询按 Tab 门控——非当前 Tab 的轮询暂停）
   window.dispatchEvent(new CustomEvent("mianshi:tabchange", { detail: { tab: name } }));
   if (name === "interview") { loadIvWeakChips(); loadIvResumeAuto(); loadIvResume(); loadIvHistory(); }
@@ -64,6 +66,45 @@ function switchTab(name) {
 
 document.querySelectorAll(".tab").forEach((btn) => {
   btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+});
+
+// ---------- 一级导航（功能域）：产品重定位 ----------
+// 原 10 个平级 Tab 让"从哪开始"不可见；域层按用户旅程组织，每个域第一个是该域主入口。
+// 关键：只加导航层，**不改 tab id / section id / switchTab 语义**——三态渲染与既有测试零影响。
+const DOMAIN_TABS = {
+  goal: ["readiness", "jobs"],        // 我还差什么
+  today: ["study", "practice"],       // 今天做什么
+  combat: ["interview", "review"],    // 练得怎么样
+  assistant: ["chat", "crawl", "kb"], // 随时问
+  data: ["dashboard"],                // 成长轨迹
+};
+
+/** 切换域：只改导航可见性（不递归调 switchTab，避免死循环） */
+function applyDomain(domain) {
+  if (!DOMAIN_TABS[domain]) return;
+  document.querySelectorAll(".domain").forEach((b) => {
+    const on = b.dataset.domain === domain;
+    b.classList.toggle("active", on);
+    b.setAttribute("aria-pressed", String(on));
+  });
+  document.querySelectorAll("#tab-nav .tab").forEach((b) => {
+    const inDomain = b.dataset.domain === domain;
+    b.hidden = !inDomain;
+    b.setAttribute("aria-hidden", String(!inDomain));
+  });
+  document.body.dataset.domain = domain;
+}
+
+/** 点击一级域 → 进入该域主入口 Tab（switchTab 内部会再同步 applyDomain） */
+function switchDomain(domain) {
+  const first = (DOMAIN_TABS[domain] || [])[0];
+  if (first) switchTab(first);
+  else applyDomain(domain);
+}
+window.switchDomain = switchDomain; // 内联入口/测试可直接调用
+
+document.querySelectorAll(".domain").forEach((btn) => {
+  btn.addEventListener("click", () => switchDomain(btn.dataset.domain));
 });
 
 // ---------- 渲染层同窗切换（方案 D：互斥容器，不叠加；挂载/卸载对称防事件泄漏） ----------
@@ -497,6 +538,40 @@ initPluginTabs();
 initRendererSwitches();
 initRendererCompare(); // 任务 4：三态对比卡（挂在每个切换条旁）
 restoreRendererPrefs();
+applyRendererVisibility(); // 产品化 P0-1：渲染层切换默认从用户视野隐藏（功能保留，仅视觉收起）
+
+// 产品重定位：初始化一级域，默认落在「目标 · 就绪度」（首屏回答"我还差什么"）。
+// 必须显式 switchTab —— HTML 上的 class="active" 只决定视觉，不会触发 readiness 的首次加载。
+// 用 typeof/可选链守卫：旧版 html 或脚本部分加载时不能让整个面板初始化抛错。
+try {
+  const initialTab = document.querySelector(".tab.active")?.dataset?.tab;
+  if (initialTab) switchTab(initialTab);
+  else applyDomain("goal");
+} catch { /* 初始化失败不阻断面板 */ }
+
+/**
+ * 产品化 P0-1：三态渲染切换属于内部技术选型，不应作为产品功能暴露给终端用户。
+ * 默认隐藏所有 .renderer-switch-bar（及其三态对比卡）与顶栏下拉——DOM/事件/切换函数全部保留，
+ * 真浏览器护栏 tests/panel-tab-registration.test.mjs 直接调 switchRenderer() 不受影响。
+ * 开放给两类人（用 data-dev-renderer 标记，CSS 据此显隐）：
+ *   1. 曾主动选过框架版的用户（localStorage renderer_pref 含非 native）→ 必须能切回原生，不能把他困住；
+ *   2. 开发者/答辩演示：URL 带 ?devRenderer=1 或 localStorage mashiro.devRenderer=1。
+ */
+function isRendererDevVisible() {
+  try {
+    if (new URLSearchParams(location.search).get("devRenderer") === "1") return true;
+    if (localStorage.getItem("mashiro.devRenderer") === "1") return true;
+    const prefs = readRendererPrefs();
+    return Object.values(prefs).some((v) => v && v !== "native");
+  } catch { return false; }
+}
+function applyRendererVisibility() {
+  let visible = false;
+  try { visible = isRendererDevVisible(); } catch { /* 隐私模式等 → 默认隐藏 */ }
+  document.documentElement.dataset.devRenderer = visible ? "1" : "0";
+  const sel = document.getElementById("renderer-switch");
+  if (sel) sel.hidden = !visible;
+}
 
 // ============ 滚动兜底：固定浮层不该成为滚轮"死区" ============
 // 实测（2026-09-11，真实 Chromium）：滚轮只滚"指针下元素最近的可滚动祖先"，而底部告警卡
@@ -561,6 +636,174 @@ window.__askText = function askText({ title = "请输入", label = "", placehold
     document.addEventListener("keydown", onKey, true);
     setTimeout(() => el.focus(), 0);
   });
+};
+
+// ---------- 产品化 P0-3：应用内确认弹窗 / 轻提示（替换原生 confirm/alert） ----------
+// 原生 confirm/alert 会弹出与面板视觉割裂的系统框；Electron 下部分环境 confirm 行为不稳定。
+// 复用 __askText 的 .sd-overlay/.sd-modal 体系，提供同款视觉的 Promise 化确认与自动消失提示。
+// 注意：confirm 是同步阻塞、本组件是异步——所有调用点必须 await/解包 Promise（批量替换时逐处确认语义）。
+window.__askConfirm = function askConfirm(message, { title = "请确认", okText = "确定", cancelText = "取消", danger = false } = {}) {
+  return new Promise((resolve) => {
+    const overlay = document.createElement("div");
+    overlay.className = "sd-overlay";
+    overlay.innerHTML = `<div class="sd-modal" role="alertdialog" aria-modal="true" aria-label="${escHtml(title)}" style="width:min(420px,92vw);">
+      <div class="sd-modal-head"><b>${escHtml(title)}</b><button type="button" class="sd-close" data-cancel title="关闭">✕</button></div>
+      <div class="sd-modal-body"><div style="white-space:pre-line;line-height:1.7;color:#3a3658;">${escHtml(message)}</div></div>
+      <div class="sd-modal-ask">
+        <button type="button" class="${danger ? "danger-btn" : "primary"}" data-ok>${escHtml(okText)}</button>
+        <button type="button" class="secondary" data-cancel>${escHtml(cancelText)}</button>
+      </div>
+    </div>`;
+    const done = (val) => {
+      document.removeEventListener("keydown", onKey, true);
+      overlay.remove();
+      resolve(val);
+    };
+    const onKey = (ev) => {
+      if (ev.key === "Escape") { ev.preventDefault(); done(false); }
+      else if (ev.key === "Enter") { ev.preventDefault(); done(true); }
+    };
+    document.body.appendChild(overlay);
+    overlay.querySelector("[data-ok]").addEventListener("click", () => done(true));
+    overlay.querySelectorAll("[data-cancel]").forEach((b) => b.addEventListener("click", () => done(false)));
+    overlay.addEventListener("click", (ev) => { if (ev.target === overlay) done(false); });
+    document.addEventListener("keydown", onKey, true);
+    setTimeout(() => overlay.querySelector("[data-ok]")?.focus(), 0);
+  });
+};
+
+// 产品化 P0-4：原生 script 环境无法 import ESM，这里提供与 desktop/renderer/error-text.ts
+// 同规则的错误脱水函数（tests/error-text.test.mjs 对两者跑同一组断言防漂移）。
+// ============ 关于 / 架构（技术可见化：让"技术怎么工作的"在产品里被看见） ============
+// 作品展示的核心痛点：代码里有 1466 个测试、Agent 内核、MCP，但评审者看不到。
+// 这里用三张图讲清三个最有含金量的点：三态渲染 / Agent 工具循环 / 数据闭环。
+// 全部内联 SVG（CSP 允许，无外部依赖），动态创建 overlay 避免 panel.html 膨胀。
+const ABOUT_SVGS = {
+  renderer: `<svg viewBox="0 0 620 148" width="100%" role="img" aria-label="三态渲染架构">
+    <rect x="10" y="8" width="600" height="34" rx="8" fill="#EEEDFE" stroke="#534AB7" stroke-width="0.5"/>
+    <text x="310" y="30" text-anchor="middle" font-size="13" fill="#3C3489">同一个业务层 · 同一个 HTTP API · 同一套 preload 桥</text>
+    <path d="M120 42 L120 58" stroke="#534AB7" stroke-width="1.5" fill="none"/>
+    <path d="M310 42 L310 58" stroke="#534AB7" stroke-width="1.5" fill="none"/>
+    <path d="M500 42 L500 58" stroke="#534AB7" stroke-width="1.5" fill="none"/>
+    <rect x="20" y="58" width="200" height="38" rx="8" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.5"/>
+    <text x="120" y="82" text-anchor="middle" font-size="12" fill="#0C447C">原生（0 依赖 · 首屏最快）</text>
+    <rect x="230" y="58" width="160" height="38" rx="8" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.5"/>
+    <text x="310" y="82" text-anchor="middle" font-size="12" fill="#085041">React</text>
+    <rect x="400" y="58" width="200" height="38" rx="8" fill="#FAECE7" stroke="#993C1D" stroke-width="0.5"/>
+    <text x="500" y="82" text-anchor="middle" font-size="12" fill="#712B13">Vue</text>
+    <text x="310" y="118" text-anchor="middle" font-size="12" fill="#5F5E5A">内容哈希防"改了源码没重建" · 全 Tab 渲染护栏保证三态等价 · 切层不丢状态</text>
+    <text x="310" y="136" text-anchor="middle" font-size="11" fill="#6A6790">同一份数据，三种渲染实现并行验证</text>
+  </svg>`,
+  agent: `<svg viewBox="0 0 620 168" width="100%" role="img" aria-label="Agent 工具循环">
+    <rect x="10" y="14" width="120" height="38" rx="8" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.5"/>
+    <text x="70" y="38" text-anchor="middle" font-size="12" fill="#0C447C">用户请求</text>
+    <path d="M130 33 L168 33" stroke="#5F5E5A" stroke-width="1.5" fill="none" marker-end="url(#ab-ar)"/>
+    <rect x="168" y="14" width="140" height="38" rx="8" fill="#EEEDFE" stroke="#534AB7" stroke-width="0.5"/>
+    <text x="238" y="38" text-anchor="middle" font-size="12" fill="#3C3489">LLM 决策</text>
+    <path d="M308 33 L346 33" stroke="#5F5E5A" stroke-width="1.5" fill="none" marker-end="url(#ab-ar)"/>
+    <rect x="346" y="14" width="130" height="38" rx="8" fill="#FAEEDA" stroke="#854F0B" stroke-width="0.5"/>
+    <text x="411" y="38" text-anchor="middle" font-size="12" fill="#633806">工具调用</text>
+    <path d="M476 33 L514 33" stroke="#5F5E5A" stroke-width="1.5" fill="none" marker-end="url(#ab-ar)"/>
+    <rect x="514" y="14" width="96" height="38" rx="8" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.5"/>
+    <text x="562" y="38" text-anchor="middle" font-size="12" fill="#085041">审批/执行</text>
+    <path d="M562 52 L562 86 L238 86 L238 52" stroke="#0F6E56" stroke-width="1.5" fill="none" stroke-dasharray="4 3" marker-end="url(#ab-ar)"/>
+    <text x="400" y="80" text-anchor="middle" font-size="11" fill="#0F6E56">结果回填 → 下一轮决策</text>
+    <text x="310" y="112" text-anchor="middle" font-size="12" fill="#5F5E5A">护栏：同参数连续 3 次 → 判定死循环收束 · 会签超时默认拒绝 · 客户端断开可取消 · 多端点失败自动降级</text>
+    <text x="310" y="132" text-anchor="middle" font-size="11" fill="#6A6790">不是"拼 prompt 调 API"——是有状态、可中断、可审计的工具循环</text>
+    <text x="310" y="152" text-anchor="middle" font-size="11" fill="#6A6790">每个工具调用落 trace 账本：谁批的、耗时多久、成功还是被拒</text>
+  </svg>`,
+  loop: `<svg viewBox="0 0 620 158" width="100%" role="img" aria-label="数据闭环">
+    <rect x="8" y="14" width="94" height="34" rx="7" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.5"/>
+    <text x="55" y="36" text-anchor="middle" font-size="11" fill="#0C447C">岗位 JD</text>
+    <path d="M102 31 L118 31" stroke="#5F5E5A" stroke-width="1.5" fill="none" marker-end="url(#ab-ar)"/>
+    <rect x="118" y="14" width="94" height="34" rx="7" fill="#E6F1FB" stroke="#185FA5" stroke-width="0.5"/>
+    <text x="165" y="36" text-anchor="middle" font-size="11" fill="#0C447C">拆分考点</text>
+    <path d="M212 31 L228 31" stroke="#5F5E5A" stroke-width="1.5" fill="none" marker-end="url(#ab-ar)"/>
+    <rect x="228" y="14" width="94" height="34" rx="7" fill="#FAEEDA" stroke="#854F0B" stroke-width="0.5"/>
+    <text x="275" y="36" text-anchor="middle" font-size="11" fill="#633806">诊断缺口</text>
+    <path d="M322 31 L338 31" stroke="#5F5E5A" stroke-width="1.5" fill="none" marker-end="url(#ab-ar)"/>
+    <rect x="338" y="14" width="100" height="34" rx="7" fill="#E1F5EE" stroke="#0F6E56" stroke-width="0.5"/>
+    <text x="388" y="36" text-anchor="middle" font-size="11" fill="#085041">今日行动</text>
+    <path d="M438 31 L454 31" stroke="#5F5E5A" stroke-width="1.5" fill="none" marker-end="url(#ab-ar)"/>
+    <rect x="454" y="14" width="158" height="34" rx="7" fill="#FAECE7" stroke="#993C1D" stroke-width="0.5"/>
+    <text x="533" y="36" text-anchor="middle" font-size="11" fill="#712B13">做题 / 复习 / 模拟面试</text>
+    <path d="M540 48 L540 76 L84 76 L84 48" stroke="#534AB7" stroke-width="1.5" fill="none" stroke-dasharray="4 3" marker-end="url(#ab-ar)"/>
+    <text x="312" y="70" text-anchor="middle" font-size="11" fill="#3C3489">证据回流：答错 / 复习 / 面试得分 → 重算缺口与就绪度</text>
+    <rect x="8" y="92" width="604" height="26" rx="7" fill="#F1EFE8" stroke="#888780" stroke-width="0.5"/>
+    <text x="310" y="109" text-anchor="middle" font-size="11" fill="#2C2C2A">每个分数都可追溯到具体证据（哪道题、哪次复习、哪场面试的哪个维度）</text>
+    <text x="310" y="136" text-anchor="middle" font-size="11" fill="#6A6790">这是产品的核心资产：不是一次性工具，而是"越用越准"的数据飞轮</text>
+  </svg>`,
+};
+
+function ensureAboutOverlay() {
+  // overlay 容器在 panel.html 预置（DOM 一致性护栏要求 JS 引用的 id 在 HTML 里存在）；
+  // 这里只在首次打开时注入内容（幂等：有内容直接复用）。
+  let ov = $("about-overlay");
+  if (!ov) {
+    ov = document.createElement("div");
+    ov.id = "about-overlay";
+    ov.className = "sd-overlay hidden";
+    document.body.appendChild(ov);
+  }
+  if (ov.dataset.filled === "1") return ov;
+  ov.dataset.filled = "1";
+  ov.innerHTML = `
+    <div class="sd-modal" style="width:min(700px,94vw);">
+      <div class="sd-modal-head">
+        <b>ⓘ 关于 · 这个产品是怎么工作的</b>
+        <button id="about-close" class="sd-close" title="关闭">✕</button>
+      </div>
+      <div class="sd-modal-body" style="max-height:calc(84vh - 60px);overflow-y:auto;">
+        <div class="about-lead">真白是一个<strong>面试陪练 agent</strong>：告诉它目标岗位，它找出你还差什么，每天给你该练的，练完记住薄弱点——下次专挑这些问你。</div>
+        <div class="about-sec"><div class="about-sec-title">① 三套渲染，同一份业务</div>${ABOUT_SVGS.renderer}</div>
+        <div class="about-sec"><div class="about-sec-title">② Agent 内核：有状态、可中断的工具循环</div>${ABOUT_SVGS.agent}</div>
+        <div class="about-sec"><div class="about-sec-title">③ 数据闭环：越用越准</div>${ABOUT_SVGS.loop}</div>
+        <div class="about-foot">桌面端：Electron + Live2D 桌宠 · MCP Server 13 工具可接入 Claude Code / Cline · 判题沙箱用 worker_threads 隔离</div>
+      </div>
+    </div>`;
+  // 箭头 marker（三张图共用，放在 overlay 内一个隐藏 svg 里）
+  ov.insertAdjacentHTML("afterbegin", `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><marker id="ab-ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="#5F5E5A" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs></svg>`);
+  ov.addEventListener("click", (e) => { if (e.target === ov) ov.classList.add("hidden"); });
+  // 关闭按钮在注入的 innerHTML 里——用容器内查询（不新增全局 id 引用，避免 DOM 一致性护栏误报）
+  ov.querySelector(".sd-close")?.addEventListener("click", () => ov.classList.add("hidden"));
+  return ov;
+}
+$("about-btn")?.addEventListener("click", () => ensureAboutOverlay().classList.remove("hidden"));
+
+window.__toUserMessage = function toUserMessage(raw, fallback = "操作未完成，请稍后重试") {
+  const text = String(raw ?? "").trim();
+  if (!text || text === "undefined" || text === "null" || text === "None") return fallback;
+  if (/[\u4e00-\u9fff]/.test(text)) return text.slice(0, 160); // 中文人话原样透传（保护既有人话护栏）
+  const CODES = {
+    VALIDATION_ERROR: "提交的内容不符合要求，请检查后重试", SCHEMA_MISMATCH: "服务返回的数据格式异常，请稍后重试",
+    NOT_FOUND: "找不到对应的内容", UNAUTHORIZED: "登录状态失效，请重试", FORBIDDEN: "没有操作权限",
+    TIMEOUT: "请求超时，请稍后重试", INTERNAL_ERROR: "服务暂时不可用，请稍后重试",
+    ECONNREFUSED: "后台服务未启动，请稍候或重启桌宠", ENOTFOUND: "网络连接失败，请检查网络", ENOENT: "需要的文件不存在，请稍后重试",
+  };
+  if (CODES[text]) return CODES[text];
+  if (/^[A-Z][A-Z0-9_]{2,40}$/.test(text)) return fallback;
+  if (/\bat\s+\S+\s*\(|:\d+:\d+|node_modules|[A-Za-z]:\\|SELECT\s|INSERT\s|Error:/i.test(text)) return fallback;
+  return text.slice(0, 160);
+};
+
+window.__toast = function toast(message, { type = "info", duration = 3200 } = {}) {
+  let host = document.getElementById("app-toast-host");
+  if (!host) {
+    host = document.createElement("div");
+    host.id = "app-toast-host";
+    host.className = "app-toast-host";
+    host.setAttribute("role", "status");
+    host.setAttribute("aria-live", "polite");
+    document.body.appendChild(host);
+  }
+  const el = document.createElement("div");
+  el.className = `app-toast app-toast-${type}`;
+  el.textContent = String(message || "");
+  host.appendChild(el);
+  setTimeout(() => {
+    el.classList.add("app-toast-out");
+    setTimeout(() => el.remove(), 240);
+  }, Math.max(800, Number(duration) || 3200));
 };
 
 

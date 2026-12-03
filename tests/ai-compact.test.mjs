@@ -27,16 +27,21 @@ test("compactMessages 超预算 → 摘要注入 + 保留最近", async () => {
   assert.ok(out.some((m) => m.role === "tool"), "保留最近 tool 结果");
 });
 
-test("compactMessages 压缩失败 → 降级丢弃 tool 结果", async () => {
+test("compactMessages 压缩失败 → 降级丢弃 tool 结果，但保留旧摘要（S4）", async () => {
   setLlmResponses("", "", "", ""); // 3 次重试都空 → 降级
-  const big = [{ role: "system", content: "sys" }];
+  const OLD_SUMMARY = "（此前对话摘要 @测试）用户之前讨论过事件循环与手写题，目标是字节前端。";
+  const big = [
+    { role: "system", content: "sys" },
+    { role: "system", content: OLD_SUMMARY }, // 上一轮压缩产物
+  ];
   for (let i = 0; i < 8; i++) {
     big.push({ role: "user", content: "内容".repeat(1000) }); // 每条 ≈2000 token，总超预算
     big.push({ role: "tool", tool_call_id: `t${i}`, content: JSON.stringify({ r: ["x".repeat(1000)] }) });
   }
   const out = await compact.compactMessages(big);
   assert.ok(out.length < big.length, "降级也减少消息");
-  assert.ok(!out.some((m) => m.content.includes("此前对话摘要")), "无摘要");
+  assert.ok(out.some((m) => m.content === OLD_SUMMARY), "S4：降级时旧摘要必须保留（否则历史归零）");
+  assert.ok(!out.some((m) => m.content.includes("此前对话摘要") && m.content !== OLD_SUMMARY), "无新摘要生成");
 });
 
 // ---------- 压缩量化验证 ----------

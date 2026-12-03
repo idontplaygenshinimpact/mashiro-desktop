@@ -10,7 +10,11 @@ import { applyPendingRestore } from "./backup.mjs"; // 纯 fs，无 db 依赖（
 // 打包版：主进程注入 MIANSHI_DATA_DIR=<userData>/data（asar 只读，数据必须落到可写目录）
 const DATA_DIR = process.env.MIANSHI_DATA_DIR || path.join(import.meta.dirname, "..", "data");
 // 测试隔离：MIANSHI_DB_PATH 指向临时库（生产不设置则用默认路径）
-const DB_FILE = process.env.MIANSHI_DB_PATH || path.join(DATA_DIR, "mianshi.db");
+// 演示隔离（Spring 迭代）：MIANSHI_DEMO_MODE=1 → 独立 demo 库，现场演示的假记录绝不写进个人备考库。
+// 优先级：显式 MIANSHI_DB_PATH（测试/自定义）> 演示库 > 真实库
+const DEMO_MODE = process.env.MIANSHI_DEMO_MODE === "1";
+const DB_FILE = process.env.MIANSHI_DB_PATH
+  || path.join(DATA_DIR, DEMO_MODE ? "retest-demo.db" : "mianshi.db");
 
 // 打开库前先确保目录存在（fresh clone / 自定义 MIANSHI_DB_PATH 时 data/ 或目标目录可能缺失，
 // 否则 new DatabaseSync 在 import 时抛错 → 整个 app 崩溃）
@@ -451,6 +455,85 @@ CREATE TABLE IF NOT EXISTS readiness_gaps (
 );
 CREATE INDEX IF NOT EXISTS idx_readiness_gaps_role ON readiness_gaps(role_id, state);
 `);
+    },
+  },
+  {
+    version: 9,
+    name: "今日行动落库：daily_action_log（勾选从本地假动作升级为真实反馈，纳入就绪度证据）",
+    up() {
+      db.exec(`
+CREATE TABLE IF NOT EXISTS daily_action_log (
+  id TEXT PRIMARY KEY,
+  role_id TEXT NOT NULL,
+  point TEXT NOT NULL,
+  day TEXT NOT NULL,
+  done INTEGER NOT NULL DEFAULT 1,
+  ts INTEGER NOT NULL,
+  UNIQUE(role_id, point, day)
+);
+CREATE INDEX IF NOT EXISTS idx_daily_action_log_role_day ON daily_action_log(role_id, day);
+`);
+    },
+  },
+  {
+    version: 10,
+    name: "定点复测：retest_tasks（待学习→待复测→已验证/已关闭）+ retest_attempts（答案与评分分离，幂等提交）",
+    up() {
+      db.exec(`
+-- 复测任务：一个考点一条"未关闭"任务（反复答错复用，不新建第二张卡）
+-- 状态机：learning（待学习）→ due（待复测）→ verified（已验证）/ closed（已关闭，人工放弃）
+-- source：interview（面试复盘）/ quiz（题库）/ manual；错因存 reason（不存用户原文答案，保护隐私）
+CREATE TABLE IF NOT EXISTS retest_tasks (
+  id TEXT PRIMARY KEY,
+  point TEXT NOT NULL,          -- 归一化考点（与 weak_points 同口径：trim + 截断 30）
+  display TEXT NOT NULL DEFAULT '', -- 人类可读原词
+  source TEXT NOT NULL DEFAULT 'interview',
+  reason TEXT NOT NULL DEFAULT '',  -- 面试复盘给出的具体错因
+  note_id TEXT NOT NULL DEFAULT '', -- 对应笔记 id（"看对应笔记"入口）
+  state TEXT NOT NULL DEFAULT 'learning', -- learning|due|verified|closed
+  due_day TEXT NOT NULL DEFAULT '', -- 到期日 YYYY-MM-DD（隔天复测）
+  round INTEGER NOT NULL DEFAULT 0, -- 已复测轮次（换问法版本用）
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+-- 唯一约束：同一考点 + 来源，只允许一条未关闭任务（closed/verified 可再多轮）
+CREATE UNIQUE INDEX IF NOT EXISTS idx_retest_task_open ON retest_tasks(point, source) WHERE state IN ('learning','due');
+CREATE INDEX IF NOT EXISTS idx_retest_task_due ON retest_tasks(state, due_day);
+
+-- 复测尝试：答案先写、评分后写（超时/漏字段保留答案允许重评）
+-- submission_id 唯一 → 相同提交重试返回已有结果（幂等）
+CREATE TABLE IF NOT EXISTS retest_attempts (
+  id TEXT PRIMARY KEY,
+  task_id TEXT NOT NULL,
+  submission_id TEXT NOT NULL UNIQUE,
+  variant INTEGER NOT NULL DEFAULT 0,   -- 题目版本（0=首版，1=换问法）
+  question TEXT NOT NULL DEFAULT '',
+  answer TEXT NOT NULL DEFAULT '',
+  verdict TEXT NOT NULL DEFAULT '',     -- 判定结果 JSON（命中/遗漏 + 依据）；空=待评分
+  passed INTEGER,                        -- NULL=未判定 / 0 / 1
+  created_at INTEGER NOT NULL,
+  graded_at INTEGER,
+  FOREIGN KEY(task_id) REFERENCES retest_tasks(id)
+);
+CREATE INDEX IF NOT EXISTS idx_retest_attempt_task ON retest_attempts(task_id, created_at);
+`);
+    },
+  },
+  {
+    version: 11,
+    name: "专项练习自动判题记录与重复提交保护",
+    up() {
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS practice_attempts (
+          seq INTEGER PRIMARY KEY,
+          submission_id TEXT NOT NULL UNIQUE,
+          challenge_id TEXT NOT NULL REFERENCES challenges(id) ON DELETE CASCADE,
+          code_hash TEXT NOT NULL,
+          passed INTEGER NOT NULL CHECK (passed IN (0, 1)),
+          result_json TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_practice_attempts_latest ON practice_attempts(challenge_id, seq DESC);
+      `);
     },
   },
 ];

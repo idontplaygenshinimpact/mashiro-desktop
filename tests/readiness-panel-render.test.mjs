@@ -55,8 +55,24 @@ function contractShapes() {
       items: [
         { point: "debounce", display: "手写防抖 debounce", reason: "岗位要求 + 你答错过", action: "重做该题", resource: { type: "challenge", id: "ch_1", label: "手写防抖" } },
         { point: "eventloop", display: "事件循环", reason: "岗位要求", action: "复习一遍", resource: null },
+        { point: "http", display: "HTTP 缓存", reason: "岗位要求，暂无证据", action: "先学一遍", resource: { type: "paragraph", id: "p_1", label: "HTTP 缓存详解" } },
+        { point: "closure", display: "闭包", reason: "第 4 条（证明主视觉只取前 3）", action: "复习", resource: null },
       ],
       generatedAt: 1792179999999,
+    },
+    "/api/retest/due": {
+      ok: true,
+      tasks: [{ id: "rt_1", point: "eventloop", display: "事件循环", source: "interview", reason: "微任务顺序答漏", note_id: "", state: "due", due_day: "2026-12-02", round: 1, created_at: 1, updated_at: 1 }],
+      questions: [{ taskId: "rt_1", question: "setTimeout 里的微任务和主线微任务谁先？", variant: 1, note: "" }],
+    },
+    "/api/retest/demo": { ok: true, demo: false, label: "真实模式" },
+    "/api/review/due": {
+      ok: true,
+      due: [
+        { id: "rc_1", topic: "事件循环", question: "宏任务和微任务的执行顺序？", answer: "同步→微任务→宏任务", history: [] },
+        { id: "rc_2", topic: "防抖", question: "手写一个防抖函数", answer: "setTimeout + clearTimeout", history: [] },
+      ],
+      stats: { due: 2 },
     },
   };
 }
@@ -77,6 +93,11 @@ async function renderWith(shapes) {
     `<!doctype html><html><body>
        <button class="tab" data-tab="readiness"></button>
        <section id="tab-readiness" class="tab-panel active"><div id="readiness-native"></div></section>
+       <div id="retest-overlay" class="sd-overlay hidden"><span id="retest-badge"></span><div id="retest-body"></div></div>
+       <div id="rd-quiz-overlay" class="sd-overlay hidden">
+         <div class="sd-modal"><div class="sd-modal-head"><span id="rd-quiz-progress"></span><button id="rd-quiz-close" class="sd-close"></button></div>
+         <div id="rd-quiz-body"></div></div>
+       </div>
      </body></html>`,
     { runScripts: "outside-only", pretendToBeVisual: true },
   );
@@ -110,18 +131,37 @@ async function renderWith(shapes) {
   await w.loadReadiness();
   await new Promise((r) => setTimeout(r, 50));
 
-  return { html: w.document.getElementById("tab-readiness").innerHTML, calls, errors };
+  return { html: w.document.getElementById("tab-readiness").innerHTML, calls, errors, window: w };
 }
 
 test("面板渲染：完整契约下显示岗位/就绪度分数/缺口/今日清单", async () => {
   const { html, calls, errors } = await renderWith(contractShapes());
   assert.deepEqual(errors, [], "不应有未捕获错误");
-  assert.equal(calls.length, 4, `应发出 4 个请求（roles/readiness/gaps/today），实得 ${calls.length}：${calls.join(", ")}`);
+  assert.equal(calls.length, 7, `首次加载应包含专项练习推荐，实得 ${calls.length}：${calls.join(", ")}`);
   assert.ok(html.includes("字节跳动"), "应显示目标岗位公司名");
   assert.ok(html.includes("42"), "应显示就绪度分数");
   assert.ok(html.includes("事件循环"), "缺口列表应含第二个考点");
   for (const dirty of ["undefined", "NaN", "[object Object]"]) {
     assert.ok(!html.includes(dirty), `DOM 不应出现脏字面量「${dirty}」`);
+  }
+});
+
+test("无目标岗位仍展示下一题并打开对应 ACM 题", async () => {
+  const { window, errors } = await renderWith({
+    "/api/readiness/roles": { ok: true, roles: [], candidates: [] },
+    "/api/practice/next": { ok: true, practice: { challengeId: "next-acm", mode: "acm", title: "数组求和", minutes: 10, reason: "上次未通过" } },
+    "/api/review/due": { ok: true, due: [] },
+  });
+  try {
+    assert.deepEqual(errors, []);
+    const openings = [];
+    window.gotoChallenge = async (...args) => { openings.push(args); };
+    const btn = window.document.querySelector('[data-rd-start="practice"]');
+    assert.ok(btn);
+    btn.click();
+    assert.deepEqual(openings, [["next-acm", "acm"]]);
+  } finally {
+    window.close();
   }
 });
 
@@ -146,10 +186,10 @@ test("面板渲染：契约字段大量缺失时渲染占位符，不泄漏脏�
 test("面板缓存：切回本 Tab 不重复打后端（switchTab 每次切都会调 loadReadiness）", async () => {
   const { calls: first, errors } = await renderWith(contractShapes());
   assert.deepEqual(errors, [], "不应有未捕获错误");
-  assert.equal(first.length, 4, "首次加载打 4 个接口");
+  assert.equal(first.length, 7, "首次加载另取一条专项练习推荐");
 
   // 真机里 switchTab 每次切到本 Tab 都会调 loadReadiness()；靠 `loaded && !force` 守卫避免重复请求。
-  // 这条锁的正是 ui-dev 自测抓到的问题（切一次打 4 个接口 → before=23/after=28）。
+  // 这条锁的正是 ui-dev 自测抓到的问题（切一次打整个接口组 → before=23/after=28）。
   // 注意：`_rdState.active` 只由 `mianshi:tabchange` 监听器读写（panel-readiness.js:802/815/816），
   // **不是** loadReadiness 的门禁——所以这里按真实机制验证"第二次调用不发请求"。
   const dom = new JSDOM(
@@ -178,15 +218,89 @@ test("面板缓存：切回本 Tab 不重复打后端（switchTab 每次切都�
   await w.loadReadiness();
   await new Promise((r) => setTimeout(r, 50));
   const afterFirst = calls.length;
-  assert.equal(afterFirst, 4, `首次加载打 4 个接口，实得 ${afterFirst}`);
+  assert.equal(afterFirst, 7, `首次加载实得 ${afterFirst}`);
 
   // 再切一次（switchTab 的行为等价于再调一次 loadReadiness）
   await w.loadReadiness();
   await new Promise((r) => setTimeout(r, 50));
-  assert.equal(calls.length, afterFirst, `切回本 Tab 不应重复请求（实得 ${calls.length}，首次 ${afterFirst}）——缓存守卫失效会让每次切 Tab 打 4 个接口`);
+  assert.equal(calls.length, afterFirst, `切回本 Tab 不应重复请求（实得 ${calls.length}，首次 ${afterFirst}）——缓存守卫失效会让每次切 Tab 重打整组接口`);
 
   // force 语义：显式刷新应当重新打后端
   await w.loadReadiness(true);
   await new Promise((r) => setTimeout(r, 50));
   assert.ok(calls.length > afterFirst, "显式 force 刷新应重新请求");
+});
+
+// ============================================================
+// 服务型 P0 护栏：首页「今天这 3 件事」+ 到期抽查弹窗
+// 背景（docs/功能审计-真实使用数据.md）：管理型功能 2-3 个月未使用，因为都要求"进入功能再自己找"。
+// 这里锁住"打开即 3 件事 + 一键开始"与"不切 Tab 就能抽查"两个服务型改造，防止回退成管理型。
+// ============================================================
+
+test("P0-1 首页主视觉：只显示前 3 件 + 到期复习行，不把长清单铺满首屏", async () => {
+  const { window } = await renderWith(contractShapes());
+  const hero = window.document.getElementById("rd-hero");
+  assert.ok(hero, "首屏应有 #rd-hero 主视觉容器");
+  const text = hero.textContent || "";
+  assert.ok(text.includes("复习 2 张到期卡"), "到期复习应出现在主视觉（遗忘有明确时间压力）");
+  assert.ok(text.includes("手写防抖 debounce"), "第 1 件事应上屏");
+  assert.ok(text.includes("HTTP 缓存"), "第 3 件事应上屏");
+  assert.ok(!text.includes("闭包"), "第 4 条不得进入主视觉（只取前 3，避免又变成清单）");
+  assert.ok(hero.querySelectorAll("[data-rd-start]").length >= 3, "每行都要有可点的「开始」");
+});
+
+test("P0-1 一键开始：点「开始」直接深链到题目（不必先进专项练习自己找）", async () => {
+  const { window } = await renderWith(contractShapes());
+  let got = null;
+  window.gotoChallenge = (id, mode) => { got = { id, mode: mode ?? null }; };
+  const btn = window.document.querySelector('#rd-hero [data-rd-start="0"]');
+  assert.ok(btn, "第 1 件事应有「开始」按钮");
+  btn.click();
+  await new Promise((r) => setTimeout(r, 20));
+  assert.deepEqual(got, { id: "ch_1", mode: null }, "应深链到该题（id 来自 resource）");
+});
+
+test("P0-2 到期抽查：弹窗内看题→看答案→自评提交→自动翻下一张（不切 Tab）", async () => {
+  const { window } = await renderWith(contractShapes());
+  const submitted = [];
+  window.kanban = { reviewSubmit: async (id, rating) => { submitted.push([id, rating]); return { ok: true }; } };
+  const ov = window.document.getElementById("rd-quiz-overlay");
+  const body = window.document.getElementById("rd-quiz-body");
+
+  window.document.querySelector('[data-rd-start="review"]').click();
+  assert.ok(!ov.classList.contains("hidden"), "点「现在抽查」应直接弹窗（服务型：不用进复习 Tab）");
+  assert.ok(body.textContent.includes("宏任务"), "应显示第一张卡的问题");
+
+  window.document.getElementById("rd-quiz-reveal").click();
+  assert.ok(body.textContent.includes("同步→微任务"), "看答案后应显示答案");
+  assert.ok(!body.textContent.includes("同步→微任务") || window.document.querySelectorAll("[data-rd-grade]").length === 3, "应出现三档自评");
+
+  window.document.querySelector('[data-rd-grade="3"]').click();
+  await new Promise((r) => setTimeout(r, 20));
+  assert.deepEqual(submitted[0], ["rc_1", 3], "自评应提交给 reviewSubmit（FSRS 排期）");
+  assert.ok(body.textContent.includes("手写一个防抖"), "应自动翻到第二张");
+});
+
+test("Spring 迭代：首页最高优先级推「到期复测」，且是换问法版本", async () => {
+  const { window } = await renderWith(contractShapes());
+  const hero = window.document.getElementById("rd-hero");
+  const text = hero.textContent || "";
+  assert.ok(text.includes("复测：事件循环"), "到期复测应排在 hero 第一条");
+  assert.ok(text.includes("换个问法闭卷答"), "要明确这是闭卷验证，不是普通复习");
+  const btn = window.document.querySelector('[data-rd-start^="retest:"]');
+  assert.ok(btn, "应有直达复测的「开始复测」按钮");
+});
+
+test("Spring 迭代：点「开始复测」→ 闭卷弹窗（提交前不显示评分要点/参考答案）", async () => {
+  const { window } = await renderWith(contractShapes());
+  const btn = window.document.querySelector('[data-rd-start^="retest:"]');
+  btn.click();
+  await new Promise((r) => setTimeout(r, 40));
+  const ov = window.document.getElementById("retest-overlay");
+  assert.ok(!ov.classList.contains("hidden"), "应打开复测弹窗");
+  const body = window.document.getElementById("retest-body");
+  assert.ok(body.textContent.includes("setTimeout 里的微任务"), "应显示换问法题目");
+  assert.ok(body.textContent.includes("提交前不会显示评分依据"), "必须明确闭卷规则");
+  assert.ok(window.document.getElementById("retest-answer"), "应有作答文本框");
+  assert.ok(!body.textContent.includes("微任务队列全部清空"), "提交前绝不能露出评分要点");
 });

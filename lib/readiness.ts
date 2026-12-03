@@ -875,10 +875,36 @@ function persistGaps(roleId: string, rows: readonly GapRow[]): boolean {
   } catch { return false; }
 }
 
-/** 刷新指纹（settings KV）：日期 + required_points 指纹。extract 改了考点 → 指纹变 → 下次请求自动重建 */
+/** 数据链路审计 S3：今日行动落库（v9 daily_action_log）——勾选从"本地假动作"升级为真实反馈。
+ * 幂等：同 role+point+day 覆盖更新；读时按 day 过滤。 */
+export function setDailyAction(roleId: string, point: string, done: boolean): { ok: boolean; error?: string } {
+  if (!hasTable("daily_action_log")) return { ok: false, error: "行动日志表不存在（数据库未迁移到 v9）" };
+  const key = `${roleId}|${point}|${localDateKey()}`;
+  const ok = safeRun(
+    "INSERT OR REPLACE INTO daily_action_log (id, role_id, point, day, done, ts) VALUES (?,?,?,?,?,?)",
+    hash8(key), roleId, point, localDateKey(), done ? 1 : 0, Date.now()
+  );
+  return ok ? { ok: true } : { ok: false, error: "写入行动日志失败" };
+}
+
+/** 读取某岗位当天的行动勾选（供 UI 回显 + 指纹计算） */
+export function getDailyActions(roleId: string): Record<string, boolean> {
+  if (!hasTable("daily_action_log")) return {};
+  const rows = safeAll<{ point: string; done: number }>(
+    "SELECT point, done FROM daily_action_log WHERE role_id=? AND day=?", roleId, localDateKey()
+  );
+  const out: Record<string, boolean> = {};
+  for (const r of rows || []) out[r.point] = !!r.done;
+  return out;
+}
+
+/** 刷新指纹（settings KV）：日期 + required_points 指纹 + 当天行动指纹。
+ * S3 修复：原指纹不含证据——清了薄弱点/勾选了行动后，gaps 仍显示旧 weak 最长滞后一天。
+ * 现在行动变化 → 指纹变 → 下次请求自动重建。 */
 function gapsMarker(roleId: string): string {
   const role = getTargetRole(roleId);
-  return `${localDateKey()}|${hash8(JSON.stringify(role?.requiredPoints || []))}`;
+  const actions = getDailyActions(roleId);
+  return `${localDateKey()}|${hash8(JSON.stringify(role?.requiredPoints || []))}|${hash8(JSON.stringify(actions))}`;
 }
 function markGapsFresh(roleId: string): void {
   safeRun("INSERT OR REPLACE INTO settings (key, value, updated_at) VALUES (?, ?, ?)", `readiness_gaps_rebuilt_${roleId}`, gapsMarker(roleId), Date.now());
@@ -921,6 +947,8 @@ export interface DailyItem {
   reason: string;
   action: string;
   resource: ResourceRef | null;
+  /** S2：当天是否已勾选（来自 daily_action_log；勾选是行动记录，不等于"已掌握"） */
+  done?: boolean;
 }
 
 /** 按状态给可执行动作（"今天具体做什么"必须是一句话能执行的动词短语） */

@@ -93,7 +93,7 @@ export const TOOLS: ToolSchema[] = [
       parameters: {
         type: "object",
         properties: {
-          query: { type: "string", description: "搜索关键词，如：React 19 新特性 / 字节 2026 秋招 前端 / DeepSeek V4 发布" },
+          query: { type: "string", description: "搜索关键词，如：React 19 新特性 / 字节 2026 前端 面试 / DeepSeek V4 发布" },
         },
         required: ["query"],
       },
@@ -155,6 +155,17 @@ export const TOOLS: ToolSchema[] = [
           topics: { type: "array", items: { type: "string" }, description: "关注点列表，如 ['React', '字节']" },
         },
         required: ["topics"],
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "get_next_practice",
+      description: "查本地下一道适合马上做的专项练习，有已知错题优先，并返回真实题目和推荐理由。用户问现在练什么、给我一题练习时调用。",
+      parameters: {
+        type: "object",
+        properties: { minutes: { type: "integer", minimum: 1, maximum: 120, description: "预计可用分钟数，默认 15" } },
       },
     },
   },
@@ -237,7 +248,7 @@ export const TOOLS: ToolSchema[] = [
     type: "function",
     function: {
       name: "create_learning_plan",
-      description: "创建长期学习计划：用户表达'长期/一段时间/专项提升 X'（如'三个月系统提升算法''系统学 React 源码''备战秋招八股'）时调用。计划建立后，用户的做题/学习会自动归入该计划并生成进度与建议。scope 是自动归类的钥匙（主题词，如算法计划 ['二分','链表','DP']；React 计划 ['Fiber','调度','渲染']）。",
+      description: "创建长期学习计划：用户表达'长期/一段时间/专项提升 X'（如'三个月系统提升算法''系统学 React 源码''备战面试八股'）时调用。计划建立后，用户的做题/学习会自动归入该计划并生成进度与建议。scope 是自动归类的钥匙（主题词，如算法计划 ['二分','链表','DP']；React 计划 ['Fiber','调度','渲染']）。",
       parameters: {
         type: "object",
         properties: {
@@ -388,12 +399,12 @@ export const TOOLS: ToolSchema[] = [
     type: "function",
     function: {
       name: "ask_user",
-      description: "向用户提出一个问题并给出 2-6 个选项（如方向选择/范围确认/方案决策），用户点选后返回选择结果。需要用户拍板、或用户意图有歧义且影响后续动作时使用。不要用普通回复代替——普通文字提问用户只能打字，选项点击更高效。",
+      description: "向用户提出一个问题并给出 2-8 个选项（如方向选择/范围确认/方案决策），用户点选后返回选择结果。需要用户拍板、或用户意图有歧义且影响后续动作时使用。不要用普通回复代替——普通文字提问用户只能打字，选项点击更高效。",
       parameters: {
         type: "object",
         properties: {
           question: { type: "string", description: "要问的问题" },
-          options: { type: "array", items: { type: "object", properties: { label: { type: "string" }, description: { type: "string" } } }, description: "2-6 个选项，label 简短（如'补强薄弱点'），description 一句说明" },
+          options: { type: "array", items: { type: "object", properties: { label: { type: "string" }, description: { type: "string" } } }, description: "2-8 个选项，label 简短（如'补强薄弱点'），description 一句说明" },
           multiSelect: { type: "boolean", description: "是否允许多选，默认 false" },
         },
         required: ["question", "options"],

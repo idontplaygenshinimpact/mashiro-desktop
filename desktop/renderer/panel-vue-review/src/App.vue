@@ -12,10 +12,19 @@
       <button v-if="retryQueue.length" class="vr-retry-btn" @click="startRetry">🔁 重练错题（{{ retryQueue.length }}）</button>
     </div>
 
+    <!-- 产品化 P0-2：演示数据显式标注——真实接口空/失败时回退的示例卡绝不能伪装成用户自己的复习数据 -->
+    <div v-if="!loading && isDemo" class="vr-demo-banner" role="status">
+      <span class="vr-demo-tag">演示数据</span>
+      <span>下面 4 张是内置示例卡，不是你的复习卡。去「清单」做题，答错后会自动生成属于你的复习卡。</span>
+      <button class="vr-demo-goto" @click="gotoStudy">去清单 →</button>
+    </div>
+
+    <p v-if="publishStatus" class="vr-hint" role="status">{{ publishStatus }}</p>
     <div v-if="loading" class="vr-hint">加载中…</div>
     <div v-else-if="error" class="vr-hint vr-err">{{ error }}</div>
 
     <template v-else-if="current">
+      <button v-if="canPublish && !isDemo" type="button" class="vr-quiz-btn" :disabled="publishing" @click="publishCard(current.id)">发布到联机卡组</button>
       <!-- 卡片切换/翻转动画（框架特色展示工单任务 1①：Vue 招牌 <Transition>——评分切卡/翻转有过渡） -->
       <Transition name="card" mode="out-in">
         <div :key="current.id + (flipped ? '-f' : '-b')" class="vr-card-anim">
@@ -116,6 +125,7 @@
         <div v-for="w in wrongBook" :key="w.id" class="vr-wrong-item">
           <span class="vr-wrong-topic">{{ w.topic }}</span>
           <button class="vr-wrong-btn" @click="startWrongRetry(w)">🔁 重练</button>
+          <button v-if="canPublish" type="button" class="vr-wrong-btn" :disabled="publishing" @click="publishCard(w.id)">发布到联机卡组</button>
         </div>
       </div>
 
@@ -145,7 +155,27 @@ const { current, flipped, history, loading, error, remaining, feedback, retryQue
   explain, explainCard, closeExplain,
   wrongBook, loadWrongBook, mastery, loadMastery,
   stats, trend, captureStatsAndTrend, toPlanMsg, addWeakToPlan, clearedCount, loadClearedCount,
-  lastRating, lastIsFirst } = useReview();
+  lastRating, lastIsFirst, isDemo } = useReview();
+
+const canPublish = typeof window.kanban?.publishSyncCard === "function";
+const publishing = ref(false);
+const publishStatus = ref("");
+async function publishCard(id) {
+  publishing.value = true;
+  publishStatus.value = "正在发布…";
+  try {
+    const result = await window.kanban.publishSyncCard(String(id));
+    publishStatus.value = result?.ok ? "已发布到联机卡组" : result?.error || "发布失败";
+  } catch { publishStatus.value = "发布失败"; }
+  finally { publishing.value = false; }
+}
+
+// 演示数据横幅的引导按钮：走与原生面板一致的切 Tab 桥（无桥时降级为提示，不抛错）
+function gotoStudy() {
+  const bridge = window.kanban?.onPanelGotoTab || window.kanban?.panelGotoTab;
+  if (typeof bridge === "function") bridge("study");
+  else window.kanban?.notify?.("🧭 去清单", "请手动切到「📋 清单」Tab");
+}
 
 onMounted(async () => {
   await load();
@@ -347,4 +377,10 @@ const trendMax = computed(() => Math.max(1, ...(trend.value || []).map((t) => t.
 /* 任务 1③：评分后曲线动画（watch 触发） */
 .fc-anim .fc-cur { animation: fc-draw .5s ease; }
 @keyframes fc-draw { from { stroke-dasharray: 400; stroke-dashoffset: 400; } to { stroke-dasharray: 400; stroke-dashoffset: 0; } }
+
+/* 产品化 P0-2：演示数据横幅（醒目但不刺眼，明确区分示例与真实数据） */
+.vr-demo-banner { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 4px 0 10px; padding: 8px 10px; font-size: 11px; line-height: 1.5; color: #6b5420; background: #fdf6e3; border: 1px solid #e8d49a; border-radius: 8px; }
+.vr-demo-tag { flex: none; padding: 1px 7px; font-size: 10px; font-weight: 700; color: #fff; background: #b8860b; border-radius: 4px; }
+.vr-demo-goto { flex: none; margin-left: auto; padding: 2px 9px; font-size: 11px; color: #6b5420; background: #fff; border: 1px solid #d9c078; border-radius: 6px; cursor: pointer; }
+.vr-demo-goto:hover { background: #fff9e8; }
 </style>

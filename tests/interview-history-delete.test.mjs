@@ -111,7 +111,7 @@ test("三态 UI 源码里都有历史复盘删除入口（共用同一 HTTP 路�
   const study = await readFile(p("desktop/renderer/panel-study.js"), "utf8");
   assert.match(study, /\/api\/interview\/history\/delete/, "panel-study.js 应调用删除路由");
   assert.match(study, /iv-hist-del/, "panel-study.js 每条历史旁应有删除按钮");
-  assert.match(study, /confirm\(/, "panel-study.js 删除前应有 confirm 二次确认");
+  assert.match(study, /(__askConfirm|confirm)\(/, "panel-study.js 删除前应有二次确认（原生 confirm 或应用内 __askConfirm）");
   const chat = await readFile(p("desktop/renderer/panel-chat.js"), "utf8");
   assert.match(chat, /\/api\/interview\/history\/delete/, "panel-chat.js 应调用删除路由");
   assert.match(chat, /iv-hist-del/, "panel-chat.js 每条历史旁应有删除按钮");

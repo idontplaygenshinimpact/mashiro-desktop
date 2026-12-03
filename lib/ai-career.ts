@@ -59,6 +59,7 @@ export interface ChallengeRunResult {
   logs: string[];
   error: string | null;
   durationMs: number;
+  unavailable?: boolean;
 }
 
 /** io_cases 列的 JSON 解析（坏数据不抛：返回空数组，判题侧会明确报"缺少用例"） */
@@ -187,9 +188,10 @@ export async function runChallengeCode({ userCode, testCode = "", skeleton, mode
       mode: mode === "acm" ? "acm" : "core",
       cases: Array.isArray(cases) ? cases : [],
       timeoutMs,
-    }) as { success?: unknown; tests?: unknown; logs?: unknown; error?: unknown };
+    }) as { ok?: unknown; success?: unknown; tests?: unknown; logs?: unknown; error?: unknown };
     return {
       success: !!r.success,
+      ...(r.ok === false ? { unavailable: true } : {}),
       tests: Array.isArray(r.tests) ? r.tests as ChallengeRunResult["tests"] : [],
       logs: Array.isArray(r.logs) ? (r.logs as unknown[]).map((l) => String(l)) : [],
       error: r.error ? String(r.error) : null,
@@ -197,7 +199,7 @@ export async function runChallengeCode({ userCode, testCode = "", skeleton, mode
     };
   } catch (e) {
     return {
-      success: false, tests: [], logs: [],
+      success: false, unavailable: true, tests: [], logs: [],
       error: e instanceof Error ? e.message : String(e),
       durationMs: Date.now() - start,
     };
@@ -205,37 +207,50 @@ export async function runChallengeCode({ userCode, testCode = "", skeleton, mode
 }
 
 // ---------- 闭环回流 ----------
-/** 标记通过：done + 学习进度回流（可选手动标记） */
-export function markChallengeDone(id: unknown, { progress = true }: { progress?: boolean } = {}): { ok: boolean; title?: string; error?: string } {
-  const row = db.prepare("SELECT title FROM challenges WHERE id=?").get(String(id)) as { title?: unknown } | undefined;
-  if (!row) return { ok: false, error: `题目不存在: ${String(id)}` };
-  db.prepare("UPDATE challenges SET done=1, done_at=? WHERE id=?").run(Date.now(), String(id));
-  if (progress) {
-    try { memory.recordProgress(String(row.title), "done"); } catch { /* 回流失败不影响标记 */ }
+/** 判题与手工标记共用同一套反馈，自动判题只在权威结果提交后触发。 */
+export function applyChallengeFeedback(
+  challenge: { id: string; title: string; mode?: unknown; category?: unknown },
+  passed: boolean,
+): void {
+  if (passed) {
+    try { memory.recordProgress(challenge.title, "done"); } catch { /* 不影响题库结果 */ }
+    return;
   }
-  return { ok: true, title: String(row.title) };
-}
-
-/** 记录一次失败：wrong_count+1 + 薄弱点回流 + 自动建 FSRS 复习卡（到期提醒复习，闭环） */
-export function markChallengeWrong(id: unknown): { ok: boolean; title?: string; error?: string } {
-  const row = db.prepare("SELECT title, category, mode FROM challenges WHERE id=?").get(String(id)) as { title?: unknown; category?: unknown; mode?: unknown } | undefined;
-  if (!row) return { ok: false, error: `题目不存在: ${String(id)}` };
-  db.prepare("UPDATE challenges SET wrong_count = wrong_count + 1 WHERE id=?").run(String(id));
+  const { id, title, mode, category } = challenge;
   try {
-    memory.addWeakPoint(String(row.title), "手写题练习", "agent", { question: String(row.title) });
+    memory.addWeakPoint(title, "手写题练习", "agent", { question: title });
   } catch { /* 回流失败不影响计数 */ }
   // 答错自动进复习卡（FSRS 遗忘曲线；带题目 id → 卡片按 id 认亲，标题相似也不会串题）
   try {
     const r = review.addCard({
       // 前缀按题目形态/类目走（2026-09-16 修）：原先写死「手写题·」——ACM 笔试题答错也会被标成"手写题"，
       // 且与清单里的「笔试题·X」对不上；现在统一用 challengeTopicFor（笔试题/算法题/手写题）
-      topic: challengeTopicFor(String(row.title), row.mode, row.category),
-      question: `请完整实现并讲清原理：${String(row.title)}（不会时回「专项练习」重做该题）`,
+      topic: challengeTopicFor(title, mode, category),
+      question: `请完整实现并讲清原理：${title}（不会时回「专项练习」重做该题）`,
       answer: "",
-      source: String(row.mode || "") === "acm" ? "ACM 笔试题库" : "手写题库",
-      challengeId: String(id),
+      source: mode === "acm" ? "ACM 笔试题库" : "手写题库",
+      challengeId: id,
     }) as { ok?: boolean; topic?: unknown } | null | undefined;
     if (r && r.ok === false) console.warn(`[ai-career] 复习卡建卡失败: ${String(r.topic)}`);
   } catch { /* 回流失败不影响计数 */ }
-  return { ok: true, title: String(row.title) };
+}
+
+/** 标记通过：done + 学习进度回流（可选手动标记） */
+export function markChallengeDone(id: unknown, { progress = true }: { progress?: boolean } = {}): { ok: boolean; title?: string; error?: string } {
+  const key = String(id);
+  const row = db.prepare("SELECT title FROM challenges WHERE id=?").get(key) as { title: string } | undefined;
+  if (!row) return { ok: false, error: `题目不存在: ${key}` };
+  db.prepare("UPDATE challenges SET done=1, done_at=? WHERE id=?").run(Date.now(), key);
+  if (progress) applyChallengeFeedback({ id: key, title: row.title }, true);
+  return { ok: true, title: row.title };
+}
+
+/** 手工记录失败并更新薄弱点和复习卡。 */
+export function markChallengeWrong(id: unknown): { ok: boolean; title?: string; error?: string } {
+  const key = String(id);
+  const row = db.prepare("SELECT title, category, mode FROM challenges WHERE id=?").get(key) as { title: string; category: string; mode: string } | undefined;
+  if (!row) return { ok: false, error: `题目不存在: ${key}` };
+  db.prepare("UPDATE challenges SET wrong_count=wrong_count+1 WHERE id=?").run(key);
+  applyChallengeFeedback({ id: key, ...row }, false);
+  return { ok: true, title: row.title };
 }

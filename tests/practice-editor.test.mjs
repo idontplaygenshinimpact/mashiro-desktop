@@ -67,7 +67,7 @@ test("原生接线：回退优先 + 异步升级 CodeMirror + 判题读编辑器
   assert.match(panel, /CodeMirror 初始化失败，保留 textarea/, "初始化异常要保留回退实现并留日志");
   // ③ 判题读的是编辑器当前值（不能还读旧的 ta.value）
   assert.match(panel, /const code = ed\.getValue\(\)/, "run() 应从编辑器取值");
-  assert.match(panel, /body: JSON\.stringify\(\{ id: btn\.dataset\.id, userCode: code \}\)/, "判题应提交编辑器内容");
+  assert.match(panel, /body: JSON\.stringify\(\{ id: challengeId, userCode: code, submissionId \}\)/, "判题应提交编辑器内容及提交 ID");
   // ④ 关闭时销毁（顺序：先销毁再移除节点）
   assert.match(panel, /if \(ed\.destroy\) ed\.destroy\(\)/, "关闭编辑器应销毁 CodeMirror 实例");
   // ⑤ Ctrl/Cmd+Enter 走统一入口（CodeMirror keymap 与回退实现共用）

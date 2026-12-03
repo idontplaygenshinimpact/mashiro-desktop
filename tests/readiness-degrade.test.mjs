@@ -220,12 +220,13 @@ test("容错：v8 迁移重跑幂等 —— 删表 + 回退游标后重新迁移
   const roleId = makeRole([{ point: "防抖", weight: 0.9, source: "jd" }]);
   dropV8();
   assert.equal(R.hasTable("target_roles"), false);
-  // 仅删表不够：user_version 仍是 8，迁移不会重跑。回退游标模拟"v8 尚未应用"的真实状态。
+  // 仅删表不够：user_version 仍是最新，迁移不会重跑。回退游标模拟"v8 尚未应用"的真实状态。
   const v = restoreV8();
-  assert.equal(v, 8, "迁移必须重新推进到 8");
+  assert.equal(v, 11, "迁移必须重新推进到最新版本（v8 就绪度、v9 行动、v10 复测、v11 判题记录）");
   assert.equal(R.hasTable("target_roles"), true, "target_roles 必须被重建");
   assert.equal(R.hasTable("readiness_gaps"), true, "readiness_gaps 必须被重建");
-  assert.equal(runMigrations(), 8, "再跑一次必须幂等（版本不变、不抛）");
+  // 当前最新版本是 9（v9 新增 daily_action_log）——幂等重跑应推进到 9
+  assert.equal(runMigrations(), v, "再跑一次必须幂等（版本不变、不抛）");
   // 表重建后功能恢复：岗位随表被删，新建后链路必须可用
   const id2 = makeRole([{ point: "防抖", weight: 0.9, source: "jd" }]);
   assert.notEqual(roleId, id2, "旧岗位随表消失，新岗位 id 不同");
@@ -337,7 +338,8 @@ test("防回退：readiness_gaps 列集合恒等于 v8 的 9 列，且不含 poi
     `readiness_gaps 列集合必须冻结在 v8（实得 ${cols.join(",")}）`
   );
   assert.ok(!cols.includes("point_raw"), "不得新增 point_raw 列（原词走 required_points 映射）");
-  assert.equal(db.prepare("PRAGMA user_version").get().user_version, 8, "user_version 冻结在 8（AC1 口径）");
+  // v9 只新增 daily_action_log 表，未改 readiness_gaps 列——列集合断言保持不变即证明这一点
+  assert.equal(db.prepare("PRAGMA user_version").get().user_version, 11, "扩展判题记录后，就绪度列集合仍保持稳定");
   // 说明：实现侧**不存在** hasColumn("readiness_gaps","point_raw") 分支（Lead 裁决后已删），
   // 因此这里不做"源码文本断言"（太脆），只钉运行期 schema —— 列集合一旦被改宽，上面两条必然红。
 });

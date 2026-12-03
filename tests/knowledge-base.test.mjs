@@ -14,6 +14,7 @@ mkdirSync(notesDir, { recursive: true });
 process.env.MIANSHI_OUTPUT_DIR = path.join(dbDir, "out");
 
 const { splitStudyNote, indexStudyNotes, searchParagraphs, getParagraphStats, applyTransformersEnv } = await import("../lib/knowledge-base.mjs");
+const { db } = await import("../lib/db.mjs");
 
 const DOC = `# 事件循环
 
@@ -200,6 +201,32 @@ test("向量回填：注入 embedder → 写入向量且幂等；模型不可用
   const again = await backfillVectors({ limit: 100, embed: fake });
   assert.equal(again.embedded, 0, "幂等：无待写段落");
   assert.equal(again.modelAvailable, true);
+});
+
+// 数据链路审计 M1：段落重刷/删除时 FTS 孤儿行必须一并清理——
+// 原实现先删 knowledge_paragraphs，再用空表的子查询删 FTS → 孤儿行残留，检索命中过期段落。
+test("FTS 一致性：文档重刷与删除后 FTS 无孤儿行（不污染 RAG 素材）", () => {
+  // 只看本测试文档（kp_孤儿行测试_*）的 id，避免前序测试的段落干扰计数
+  const docPrefix = "kp_孤儿行测试_";
+  // FTS5 的 trigram tokenizer 对 LIKE 中文前缀不友好——取回全部 id 在 JS 侧过滤
+  const ftsIds = () => db.prepare("SELECT id FROM knowledge_paragraphs_fts").all().map((r) => String(r.id)).filter((id) => id.startsWith(docPrefix));
+  const paraIds = () => db.prepare("SELECT id FROM knowledge_paragraphs").all().map((r) => String(r.id)).filter((id) => id.startsWith(docPrefix));
+
+  writeFileSync(path.join(notesDir, "孤儿行测试.md"), DOC, "utf8");
+  indexStudyNotes();
+  assert.ok(ftsIds().length > 0, "首次索引：FTS 有本测试文档的段落");
+  assert.deepEqual(ftsIds().sort(), paraIds().sort(), "首次索引：FTS 与段落 id 一致");
+
+  // 重刷：改写内容后 mtime/size 变化 → 删旧插新
+  writeFileSync(path.join(notesDir, "孤儿行测试.md"), DOC + "\n## 新增段落\n这是一段新增的测试内容，确保段落数量发生变化。\n", "utf8");
+  indexStudyNotes();
+  assert.deepEqual(ftsIds().sort(), paraIds().sort(), "重刷后 id 集合一致（FTS 无孤儿、无漏删）");
+
+  // 删除文档：FTS 与段落同步清空
+  rmSync(path.join(notesDir, "孤儿行测试.md"), { force: true });
+  indexStudyNotes();
+  assert.equal(ftsIds().length, 0, "删除文档后本测试文档的 FTS 无残留");
+  assert.equal(paraIds().length, 0, "删除文档后本测试文档的段落无残留");
 });
 
 after(() => { cleanupTempDb(dbDir); });

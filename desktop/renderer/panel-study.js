@@ -220,7 +220,7 @@ async function startIvSession(cfg) {
       const end = await window.kanban.invEnd();
       if (end?.ok) r = await window.kanban.invStart(cfg); // 旧会话已清，重试
     }
-    if (r.error) { alert("启动失败: " + r.error); return; }
+    if (r.error) { window.__toast("启动失败: " + r.error); return; }
     showInterviewUi(r);
   } finally {
     $("iv-start").disabled = false;
@@ -478,7 +478,7 @@ async function submitAnswer() {
   addIvLog(`我的回答（${interviewState.roundSeconds}s）：${answer.slice(0, 60)}`, { play: true });
   try {
     const r = await window.kanban.invAnswer(answer);
-    if (r.error) { alert(r.error); return; }
+    if (r.error) { window.__toast(r.error); return; }
     // 评分展示：条形图 + 全场累计
     if (r.scores) {
       renderIvScores(r.scores, r.total);
@@ -503,7 +503,7 @@ async function submitAnswer() {
         const end = await window.kanban.invEnd();
         if (end?.ok && end.report) {
           renderIvSummary();
-          showIvReport(end.report); // 毛玻璃弹窗展示复盘报告
+          showIvReport(end.report, end.flow); // 毛玻璃弹窗展示复盘报告 + 回流卡
           $("iv-status").textContent = "✅ 面试结束，复盘已生成";
           addIvLog(end.hint || "");
           // 薄弱点覆盖统计（录音保留：复盘时可回听）
@@ -527,13 +527,95 @@ async function submitAnswer() {
   }
 }
 
+/**
+ * 技术可见化 · 回流卡：把"复盘 → 薄弱点 → 清单/复习卡"这条闭环显式展示出来。
+ * 数据来自 endInterview 的 flow（weakExposed/weakTopics/planAdded/cardsAdded）；
+ * 历史回看没有 flow → 不渲染（不编造数字）。
+ */
+function ivFlowHtml(flow) {
+  if (!flow || typeof flow !== "object") return "";
+  const exposed = Number(flow.weakExposed) || 0;
+  const planAdded = Number(flow.planAdded) || 0;
+  const cardsAdded = Number(flow.cardsAdded) || 0;
+  if (!exposed && !planAdded && !cardsAdded) return "";
+  const topics = Array.isArray(flow.weakTopics) ? flow.weakTopics.slice(0, 6) : [];
+  const topicsHtml = topics.length ? `<div class="iv-flow-sub">${topics.map((t) => esc(t)).join("、")}${flow.weakTopics.length > 6 ? " 等" : ""}</div>` : "";
+  const outs = [
+    planAdded > 0 ? `学习清单 <b>+${planAdded}</b> 条` : "",
+    cardsAdded > 0 ? `复习卡 <b>${cardsAdded}</b> 张` : "",
+  ].filter(Boolean).join(" · ");
+  // 定点复测入口：每个暴露的考点一行「看对应笔记 / 加入复测」——
+  // 复盘当场给出具体错因与练习入口（用户方案第 1 步）；单题入口比"启动一整场面试"更适合每天几分钟复练。
+  const retestRows = topics.map((t) => `
+    <div class="iv-retest-row" data-topic="${esc(t)}">
+      <span class="iv-retest-topic">${esc(t)}</span>
+      <button type="button" class="rd-btn iv-retest-note" data-retest-note="${esc(t)}" title="打开对应讲解笔记">看对应笔记</button>
+      <button type="button" class="rd-btn rd-btn-primary iv-retest-add" data-retest-add="${esc(t)}">加入复测</button>
+    </div>`).join("");
+  return `
+    <div class="iv-flow-card">
+      <div class="iv-flow-title">🔄 本场闭环</div>
+      <div class="iv-flow-line">暴露 <b>${exposed}</b> 个薄弱点${topicsHtml}</div>
+      ${outs ? `<div class="iv-flow-arrow">↓ 已自动回流</div><div class="iv-flow-out">${outs}</div>` : ""}
+      <div class="iv-flow-note">这些已进入你的今日行动与复习队列——下次出题会优先覆盖。</div>
+      ${retestRows ? `<div class="iv-retest-section"><div class="iv-retest-title">🎯 定点复测（隔天换问法闭卷答过才算真会）</div>${retestRows}</div>` : ""}
+    </div>`;
+}
+
 // 复盘报告弹窗（复用毛玻璃 sd-modal；renderMd 全转义 + href 净化，LLM 输出安全）
-function showIvReport(report) {
+function showIvReport(report, flow) {
   const overlay = $("iv-report-overlay");
-  $("iv-report-body").innerHTML = renderMd(report);
+  $("iv-report-body").innerHTML = ivFlowHtml(flow) + renderMd(report);
   overlay.classList.remove("hidden");
 }
 $("iv-report-close").addEventListener("click", () => $("iv-report-overlay").classList.add("hidden"));
+// 定点复测：复盘卡上的「看对应笔记 / 加入复测」（事件委托——复盘卡是动态 innerHTML）
+$("iv-report-body")?.addEventListener("click", async (e) => {
+  const t = e.target instanceof Element ? e.target : null;
+  if (!t) return;
+  const noteBtn = t.closest("[data-retest-note]");
+  if (noteBtn) {
+    const topic = String(noteBtn.dataset.retestNote || "");
+    // 走现有知识库检索（kb-input + kb-search-btn）——不新造讲解 UI，直接把考点预填到搜索框
+    switchTab("kb");
+    const q = $("kb-input");
+    if (q && topic) { q.value = topic; q.focus(); }
+    $("kb-search-btn")?.click();
+    return;
+  }
+  const addBtn = t.closest("[data-retest-add]");
+  if (addBtn) {
+    const topic = String(addBtn.dataset.retestAdd || "");
+    if (!topic) return;
+    addBtn.disabled = true;
+    addBtn.textContent = "加入中…";
+    try {
+      const r = await ivRetestFetch("/api/retest/ensure", "POST", {
+        point: topic, display: topic, reason: "模拟面试复盘暴露——待隔天换问法闭卷验证", source: "interview",
+      });
+      addBtn.textContent = r?.ok ? (r.reused ? "已在复测 ✓" : "已加入复测 ✓") : "加入失败（重试）";
+      addBtn.disabled = !!r?.ok;
+    } catch {
+      addBtn.textContent = "加入失败（重试）";
+      addBtn.disabled = false;
+    }
+  }
+});
+
+/** 复测 API fetch（与 panel-readiness 的 rdFetch 同口径：超时 + 中文错误） */
+async function ivRetestFetch(path, method = "GET", body) {
+  const ctl = typeof AbortController === "function" ? new AbortController() : null;
+  const timer = ctl ? setTimeout(() => ctl.abort(), 15000) : null;
+  try {
+    const res = await fetch(API_BASE + path, {
+      method, headers: { "Content-Type": "application/json" },
+      body: body === undefined ? undefined : JSON.stringify(body), signal: ctl?.signal,
+    });
+    const j = await res.json().catch(() => null);
+    if (!res.ok || j?.ok === false) throw new Error(j?.error || `HTTP ${res.status}`);
+    return j;
+  } finally { if (timer) clearTimeout(timer); }
+}
 $("iv-report-overlay").addEventListener("click", (e) => {
   if (e.target === $("iv-report-overlay")) $("iv-report-overlay").classList.add("hidden"); // 点遮罩关闭
 });
@@ -550,7 +632,7 @@ function fmtIvDate(iso) {
 // ② 删除后按真实结果反馈+刷新——后端 ok:false/异常会如实上报，不掩盖
 async function delIvHistory(id, label) {
   if (!id) return;
-  if (!confirm(`确定删除这场复盘「${String(label || "模拟面试")}」吗？将同时从数据库与记录列表移除，不可恢复。`)) return;
+  if (!(await window.__askConfirm(`确定删除这场复盘「${String(label || "模拟面试")}」吗？将同时从数据库与记录列表移除，不可恢复。`, { title: "删除复盘", okText: "删除", danger: true }))) return;
   try {
     const r = await fetch(API_BASE + "/api/interview/history/delete", {
       method: "POST", headers: { "Content-Type": "application/json" },
@@ -577,7 +659,7 @@ async function loadIvHistory() {
     if (countEl) countEl.textContent = String(list.length);
     if (!body) return;
     if (!list.length) {
-      body.innerHTML = '<div style="color:#7c7c7c;font-size:12px">暂无面试记录——开始一场模拟面试后，复盘报告会保存在这里，随时可回看</div>';
+      body.innerHTML = '<div style="color:#5f5e5a;font-size:12px">暂无面试记录——开始一场模拟面试后，复盘报告会保存在这里，随时可回看</div>';
       return;
     }
     body.innerHTML = list.map((it, i) => `
@@ -598,7 +680,7 @@ async function loadIvHistory() {
     body.querySelectorAll(".iv-hist-del").forEach((btn) => {
       btn.addEventListener("click", () => delIvHistory(btn.dataset.id, btn.dataset.label));
     });
-  } catch { body.innerHTML = '<div style="color:#7c7c7c;font-size:12px">历史加载失败（服务未就绪）</div>'; }
+  } catch { body.innerHTML = '<div style="color:#5f5e5a;font-size:12px">历史加载失败（服务未就绪）</div>'; }
 }
 $("iv-history-toggle").addEventListener("click", () => {
   const hidden = $("iv-history-body").classList.toggle("hidden");
@@ -684,7 +766,7 @@ $("iv-end").addEventListener("click", async () => {
     const end = await window.kanban.invEnd();
     if (end?.ok && end.report) {
       renderIvSummary();
-      showIvReport(end.report); // 毛玻璃弹窗展示复盘报告
+      showIvReport(end.report, end.flow); // 毛玻璃弹窗展示复盘报告 + 回流卡
       $("iv-status").textContent = "面试已结束";
       addIvLog(end.hint || "");
       if (end.weakTotal > 0) {
@@ -967,6 +1049,34 @@ async function loadIvWeakChips() {
 // ============ 复习（FSRS 间隔重复） ============
 let reviewQueue = [];
 let reviewIdx = 0;
+
+const reviewOpenSync = $("review-open-sync");
+if (reviewOpenSync && window.kanban?.openCardSync) {
+  reviewOpenSync.hidden = false;
+  reviewOpenSync.addEventListener("click", async () => {
+    const status = $("review-sync-status");
+    try {
+      const result = await window.kanban.openCardSync();
+      status.textContent = result?.ok ? "" : result?.error || "无法打开联机卡组";
+    } catch { status.textContent = "无法打开联机卡组"; }
+  });
+}
+const reviewPublishSync = $("rc-publish-sync");
+if (reviewPublishSync && window.kanban?.publishSyncCard) {
+  reviewPublishSync.hidden = false;
+  reviewPublishSync.addEventListener("click", async () => {
+    const card = reviewQueue[reviewIdx];
+    if (!card?.id) return;
+    const status = $("review-sync-status");
+    reviewPublishSync.disabled = true;
+    status.textContent = "正在发布…";
+    try {
+      const result = await window.kanban.publishSyncCard(String(card.id));
+      status.textContent = result?.ok ? "已发布到联机卡组" : result?.error || "发布失败";
+    } catch { status.textContent = "发布失败"; }
+    finally { reviewPublishSync.disabled = false; }
+  });
+}
 
 async function loadReview() {
   const r = await window.kanban.reviewDue();
@@ -1680,7 +1790,7 @@ async function loadStudyPlan() {
   };
   const filtered = items.filter(pass);
   if (!items.length) {
-    list.innerHTML = '<div style="color:#7c7c7c;font-size:12px">未生成，点「✨ 从产出生成清单」</div>';
+    list.innerHTML = '<div style="color:#5f5e5a;font-size:12px">未生成，点「✨ 从产出生成清单」</div>';
     const pw0 = $("study-progress-wrap");
     if (pw0) pw0.style.display = "none";
     doneToggle.style.display = "none";
@@ -2260,7 +2370,7 @@ $("sd-regenerate-btn").addEventListener("click", async () => {
   const id = studyDetailState.currentId;
   if (!id) return;
   const topic = studyDetailCache[id]?.topic || "该条目";
-  if (!confirm(`删除「${topic}」的本地讲解存档并重新生成？\n原讲解与全部追问记录删除后不可恢复。`)) return;
+  if (!(await window.__askConfirm(`删除「${topic}」的本地讲解存档并重新生成？\n原讲解与全部追问记录删除后不可恢复。`, { title: "重新生成", okText: "删除并重生成", danger: true }))) return;
   const btn = $("sd-regenerate-btn");
   btn.disabled = true;
   btn.textContent = "⏳ 重置中…";
@@ -2682,7 +2792,7 @@ $("iv-notes-input").addEventListener("keydown", (e) => { if (e.key === "Enter") 
 
 $("study-review").addEventListener("click", async () => {
   const r = await window.kanban.studyReview();
-  if (!r?.ok) { alert(r?.error || "无复盘内容"); return; }
+  if (!r?.ok) { window.__toast(r?.error || "无复盘内容"); return; }
   const box = $("review-box");
   box.classList.remove("hidden");
   $("review-questions").innerHTML = (r.questions || []).map((q, i) => `
@@ -2700,7 +2810,7 @@ $("review-submit").addEventListener("click", async () => {
     answers.push({ id: el.dataset.id, answer: el.querySelector("textarea").value });
   });
   const r = await window.kanban.studyAnswer(answers);
-  if (!r?.ok) { alert(r?.error || "判分失败"); return; }
+  if (!r?.ok) { window.__toast(r?.error || "判分失败"); return; }
   (r.results || []).forEach((res) => {
     // 匹配题目显示判分
     const el = [...$("review-questions").querySelectorAll(".rq")].find((x) =>

@@ -94,3 +94,21 @@ test("T1：initPlan 保留旧计划未完成步骤（同目标续跑）", () => 
   assert.equal(p.steps[0].title, "b");
   assert.equal(p.steps[1].title, "c");
 });
+
+// S1：多会话隔离——一个会话重置/重建计划不得影响另一个会话（原全局单键会互相清空）
+test("S1：plan 按 sessionId 隔离（A 清空/重建不影响 B）", () => {
+  todo.initPlan({ goal: "A 的目标", steps: ["a1"] }, "sess-A");
+  todo.initPlan({ goal: "B 的目标", steps: ["b1", "b2"] }, "sess-B");
+  assert.equal(todo.getPlan("sess-A")?.goal, "A 的目标");
+  assert.equal(todo.getPlan("sess-B")?.goal, "B 的目标");
+
+  // A 开新对话 → 只清 A
+  todo.clearPlan("sess-A");
+  assert.equal(todo.getPlan("sess-A"), null, "A 的计划已清空");
+  assert.equal(todo.getPlan("sess-B")?.goal, "B 的目标", "B 的计划不受影响（S1 核心）");
+
+  // A 重建计划也不影响 B
+  todo.initPlan({ goal: "A 新目标", steps: ["a2"] }, "sess-A");
+  assert.equal(todo.getPlan("sess-A")?.goal, "A 新目标");
+  assert.equal(todo.getPlan("sess-B")?.steps.length, 2, "B 步骤数不变");
+});

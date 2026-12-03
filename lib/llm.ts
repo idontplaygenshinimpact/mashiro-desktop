@@ -19,6 +19,8 @@ export interface LLMChatOpts {
   json?: boolean;
   role?: string;
   tag?: string;
+  /** S7：外部取消信号（用户断开 SSE / 关闭面板）——abort 时立即终止 fetch 与流读取 */
+  signal?: AbortSignal;
 }
 
 /** LLM 追踪/评测条目（trace.mjs 埋点 + 评测计数共用形状） */
@@ -235,6 +237,13 @@ async function llmFetch(messages: LLMMessage[], opts: LLMChatOpts = {}, stream =
     if (toolChoice) body.tool_choice = toolChoice;
     for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
       const controller = new AbortController();
+      // S7：外部取消（用户断开 SSE）→ 立刻中止当前 fetch；已 abort 时不再发起后续重试/端点
+      const external = opts.signal;
+      const onExternalAbort = () => controller.abort();
+      if (external) {
+        if (external.aborted) controller.abort();
+        else external.addEventListener("abort", onExternalAbort, { once: true });
+      }
       // 超时定时器存活到整个 body 读取完成（含 json()/流读取）：网关发完 headers 后挂起也能被中止
       const timer = setTimeout(() => controller.abort(), timeoutMs);
       let delivered = false; // 流式是否已通过 onChunk 交付过内容（交付过再出错就不能重试/切端点，否则 UI 重复）
@@ -359,6 +368,8 @@ async function llmFetch(messages: LLMMessage[], opts: LLMChatOpts = {}, stream =
       } catch (e) {
         lastErr = e;
         const err = e as RetryableError;
+        // S7：用户已断开 → 不重试、不切端点，直接抛出让上层收束（省 token/资源）
+        if (external?.aborted) throw e;
         // 流式已交付部分内容后再出错：不能重试/切端点（会重复交付已显示的内容），交给上层处理
         if (stream && delivered) throw e;
         const retryable = err.retryable || err.name === "AbortError" || err.name === "TypeError" || err.message.includes("fetch failed");
@@ -391,6 +402,7 @@ async function llmFetch(messages: LLMMessage[], opts: LLMChatOpts = {}, stream =
         throw e;
       } finally {
         clearTimeout(timer);
+        if (external && onExternalAbort) external.removeEventListener("abort", onExternalAbort);
       }
     }
   }

@@ -112,9 +112,11 @@ export async function compactMessages(messages: CompactMessage[]): Promise<Compa
   } else {
     // 降级：丢弃最旧 tool 结果，同时丢弃带 tool_calls 的 assistant 消息（悬空 tool_calls 会导致
     // 下轮 llmChat 发 assistant-with-tool_calls 却无对应 tool 响应 → provider 400 → 整轮对话 500）
+    // S4 修复：旧摘要必须保留——压缩 LLM 连续 3 次失败时，此前所有轮次的摘要被静默丢弃 →
+    // 历史信息永久归零、长对话质量断崖。旧摘要是已压缩的纯文本，无 tool_calls 悬空风险。
     const rest = toCompress.filter((m) => m.role !== "tool" && !(m.role === "assistant" && m.tool_calls?.length));
-    result = [...realHead, ...rest.slice(-6), ...keep];
-    console.log(`[compact] 降级：丢弃工具结果与悬空 tool_calls（压缩失败）`);
+    result = [...realHead, ...oldSummaries, ...rest.slice(-6), ...keep];
+    console.log(`[compact] 降级：丢弃工具结果与悬空 tool_calls（压缩失败），保留 ${oldSummaries.length} 条旧摘要`);
   }
 
   try {

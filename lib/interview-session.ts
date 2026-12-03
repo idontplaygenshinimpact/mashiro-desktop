@@ -89,6 +89,17 @@ export interface EndInterviewResult {
   weakTotal?: number;
   weakCoveredTopics?: string[];
   hint?: string;
+  /** 技术可见化：复盘回流明细（面板"回流卡"展示——让闭环最后一环被看见） */
+  flow?: {
+    /** 本场暴露的薄弱点数（total<60 且标了弱项，去重） */
+    weakExposed: number;
+    /** 具体暴露了哪些薄弱点 */
+    weakTopics: string[];
+    /** 新增进学习清单的条数 */
+    planAdded: number;
+    /** 建/更新的复习卡张数 */
+    cardsAdded: number;
+  };
 }
 /** getInterviewStatus 结果（面板"继续上一场"入口） */
 export interface InterviewStatusResult {
@@ -475,9 +486,17 @@ ${weakTotal ? `本场已知薄弱点覆盖：已考察 ${weakCovered.length}/${w
   // 此处不再重复 addWeakPoint——否则同一轮错题 failCount 双记（修复）
   // 复习卡 answer 回填：submit 时建的卡 answer 为空（当时无候选人回答），
   // end 时用候选人回答回填（addCard 对已有卡更新 answer，不重复建卡）
-  await backfillReviewCards(session);
+  const cardsAdded = await backfillReviewCards(session);
   // 闭环：复盘薄弱知识点 → 追加进学习清单（下次优先学）
   const planAdded = await addFailedToPlan(session);
+  // 技术可见化：统计本场暴露的薄弱点（total<60 即判弱，与 submitAnswer 的回流阈值同口径；去重）
+  const exposed = new Set<string>();
+  for (const r of rounds) {
+    if ((r.total ?? 0) < 60) {
+      const t = cleanWeakTopic(r.weak_topic);
+      if (t) exposed.add(t);
+    }
+  }
 
   memory.saveInterviewHistory({
     date: new Date().toISOString(),
@@ -498,6 +517,7 @@ ${weakTotal ? `本场已知薄弱点覆盖：已考察 ${weakCovered.length}/${w
   return {
     ok: true, avg, avgDims, report,
     weakCovered: weakCovered.length, weakTotal, weakCoveredTopics: weakCovered,
+    flow: { weakExposed: exposed.size, weakTopics: [...exposed], planAdded, cardsAdded },
     hint: `薄弱点已记录并回流学习清单（新增 ${planAdded} 项），下次生成清单会优先覆盖`,
   };
 }

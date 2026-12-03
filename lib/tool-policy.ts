@@ -35,10 +35,14 @@ export const DEFAULT_PROFILES: Readonly<Record<string, ToolLevelMap>> = Object.f
     search_posts: "allow",
     search_knowledge: "allow",
     // 输出 / 归档工具
-    solve_question: "allow",
+    // M4 修复：与运行时权限表（agent.ts TOOL_PERMISSIONS）对齐——solve_question 耗 2.4 万 token
+    // 且写文件，运行时是 confirm；策略层此前写 allow 造成"双层一致"注释与事实不符。
+    // confirm 在 filterTools 里仍保留 schema 可见（只是每次调用需审批），不改变行为。
+    solve_question: "confirm",
     detect_questions: "allow",
     read_tool_result: "allow",
     // 学习闭环
+    get_next_practice: "allow",
     get_study_plan: "allow",
     get_weak_points: "allow",
     get_memory: "allow",

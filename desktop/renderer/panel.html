@@ -13,11 +13,12 @@
   <header class="topbar">
     <div class="logo">🎀 真白</div>
     <div class="top-actions">
+      <button id="about-btn" title="关于 / 架构（这个产品是怎么工作的）">ⓘ</button>
       <button id="settings-gear" title="设置（方向/简历/邮箱/巡检/桌宠/数据维护）">⚙️</button>
       <button id="restart-btn" title="重启桌宠（后台服务一并重启，改代码后生效）">♻️</button>
       <button id="voice-btn" title="语音开关">🔊</button>
       <button id="refresh-btn" title="刷新">🔄</button>
-      <select id="renderer-switch" title="切换渲染层（原生面板 / React 模拟面试 / Vue 复习卡）" style="background:rgba(109,79,216,.10);color:#5d48b8;border:1px solid rgba(109,79,216,.25);border-radius:6px;font-size:11px;padding:2px 4px;cursor:pointer;">
+      <select id="renderer-switch" hidden title="切换渲染层（开发者选项：?devRenderer=1 或 localStorage mashiro.devRenderer=1 开启）" style="background:rgba(109,79,216,.10);color:#5d48b8;border:1px solid rgba(109,79,216,.25);border-radius:6px;font-size:11px;padding:2px 4px;cursor:pointer;">
         <option value="native">🎨 原生</option>
         <option value="react">⚛️ React 版</option>
         <option value="vue">🔁 Vue 版</option>
@@ -57,23 +58,33 @@
     <div class="approval-actions" id="ask-options" style="flex-wrap:wrap;"></div>
   </div>
 
-  <!-- Tab 导航 -->
-  <nav class="tabs">
-    <button class="tab active" data-tab="interview">🎤 面试</button>
-    <button class="tab" data-tab="review">🔁 复习</button>
-    <button class="tab" data-tab="study">📋 清单</button>
-    <button class="tab" data-tab="chat">💬 对话</button>
-    <button class="tab" data-tab="crawl">🔍 爬取</button>
-    <button class="tab" data-tab="jobs">🏢 校招</button>
-    <button class="tab" data-tab="practice">✍️ 专项练习</button>
-    <button class="tab" data-tab="readiness">🎯 就绪度</button>
-    <button class="tab" data-tab="dashboard">📊 驾驶舱</button>
-    <button class="tab" data-tab="kb">🧠 知识库</button>
+  <!-- 一级导航 · 功能域：按用户旅程组织（目标 → 今日 → 实战 → 助手 → 数据）。
+       产品重定位工单：原 10 个平级 Tab 让"从哪开始"不可见；域层把主线锚点（就绪度）提到首位。 -->
+  <nav class="domains" id="domain-nav" aria-label="功能分区">
+    <button class="domain active" data-domain="goal"><span class="domain-name">🎯 目标</span><span class="domain-hint">我还差什么</span></button>
+    <button class="domain" data-domain="today"><span class="domain-name">✅ 今日</span><span class="domain-hint">今天做什么</span></button>
+    <button class="domain" data-domain="combat"><span class="domain-name">🎤 实战</span><span class="domain-hint">练得怎么样</span></button>
+    <button class="domain" data-domain="assistant"><span class="domain-name">🤖 助手</span><span class="domain-hint">随时问</span></button>
+    <button class="domain" data-domain="data"><span class="domain-name">📊 数据</span><span class="domain-hint">成长轨迹</span></button>
+  </nav>
+
+  <!-- 二级导航 · 域内功能页（data-domain 与上方域按钮对应；一次只显示当前域） -->
+  <nav class="tabs" id="tab-nav" aria-label="功能页">
+    <button class="tab active" data-tab="readiness" data-domain="goal">🎯 就绪度</button>
+    <button class="tab" data-tab="jobs" data-domain="goal">🏢 校招</button>
+    <button class="tab" data-tab="study" data-domain="today">📋 清单</button>
+    <button class="tab" data-tab="practice" data-domain="today">✍️ 专项练习</button>
+    <button class="tab" data-tab="interview" data-domain="combat">🎤 面试</button>
+    <button class="tab" data-tab="review" data-domain="combat">🔁 复习</button>
+    <button class="tab" data-tab="chat" data-domain="assistant">💬 对话</button>
+    <button class="tab" data-tab="crawl" data-domain="assistant">🔍 爬取</button>
+    <button class="tab" data-tab="kb" data-domain="assistant">🧠 知识库</button>
+    <button class="tab" data-tab="dashboard" data-domain="data">📊 驾驶舱</button>
   </nav>
 
   <main>
     <!-- ========== 模拟面试 Tab ========== -->
-    <section id="tab-interview" class="tab-panel active">
+    <section id="tab-interview" class="tab-panel">
       <div class="renderer-switch-bar">
         <span class="renderer-switch-label">渲染层：</span>
         <button id="iv-renderer-switch" class="renderer-switch-btn" data-mode="native">🎨 原生</button>
@@ -165,6 +176,8 @@
         <button id="rv-renderer-switch" class="renderer-switch-btn" data-mode="native">🎨 原生</button>
         <button id="rv-renderer-vue" class="renderer-switch-btn" data-mode="vue">🔁 Vue 版</button>
       </div>
+      <button id="review-open-sync" type="button" class="secondary" hidden>打开联机卡组</button>
+      <span id="review-sync-status" role="status"></span>
       <div id="review-native">
       <div class="review-method-hint">🧠 复习采用 <b>FSRS 记忆算法</b>（艾宾浩斯遗忘曲线的自适应版）：答得越差间隔越短、答得好自动拉长，记忆强度实时可见</div>
       <div class="review-stats" id="review-stats"></div>
@@ -182,6 +195,7 @@
         <div id="rc-src" class="rc-src" style="display:none"></div>
         <div class="rc-topic" id="rc-topic"></div>
         <div class="rc-question" id="rc-question"></div>
+        <button id="rc-publish-sync" type="button" class="secondary" hidden>发布到联机卡组</button>
         <!-- 复习卡消费侧升级工单任务 2：简答模式（提取练习——输入简答→对照→自评→FSRS） -->
         <div id="rc-short" class="rc-short">
           <div class="rc-sa-label">✍️ 简答自测（先用自己的话作答，再对照答案）</div>
@@ -322,6 +336,34 @@
         <div class="sd-modal-body" id="iv-report-body" style="max-height:calc(82vh - 60px);overflow-y:auto;">加载中...</div>
       </div>
     </div>
+
+    <!-- 定点复测单题弹窗（春招迭代）：闭卷作答 → 提交后才展示评分依据与参考答案 -->
+    <div id="retest-overlay" class="sd-overlay hidden">
+      <div class="sd-modal" style="width:min(600px,92vw);height:auto;max-height:86vh;">
+        <div class="sd-modal-head">
+          <b>🎯 定点复测</b>
+          <span id="retest-badge" class="rd-muted" style="font-size:11px;"></span>
+          <button id="retest-close" class="sd-close" title="关闭">✕</button>
+        </div>
+        <div class="sd-modal-body" id="retest-body" style="max-height:calc(84vh - 60px);overflow-y:auto;"></div>
+      </div>
+    </div>
+
+    <!-- 到期复习抽查弹窗（服务型 P0）：首页直接抽问，不用先进「复习」Tab -->
+    <div id="rd-quiz-overlay" class="sd-overlay hidden">
+      <!-- height:auto：抽查只有一两句话，默认 height:100% 会把弹窗拉满整屏留大片空白 -->
+      <div class="sd-modal" style="width:min(560px,92vw);height:auto;max-height:86vh;">
+        <div class="sd-modal-head">
+          <b>🔁 抽查</b>
+          <span id="rd-quiz-progress" style="font-size:12px;color:#6a6790;"></span>
+          <button id="rd-quiz-close" class="sd-close" title="关闭">✕</button>
+        </div>
+        <div class="sd-modal-body" id="rd-quiz-body" style="max-height:calc(84vh - 60px);overflow-y:auto;"></div>
+      </div>
+    </div>
+
+    <!-- 关于 / 架构弹窗（技术可见化）：内容由 panel-core.js 注入（三张内联 SVG） -->
+    <div id="about-overlay" class="sd-overlay hidden"></div>
 
     <!-- 手动导入面经弹窗（别处获取的面经/文档 → 产出目录） -->
     <div id="import-overlay" class="sd-overlay hidden">
@@ -608,7 +650,7 @@
          注意：本 section 与 data-tab 按钮、panel-core 的 TAB_LABELS/rendererState 三者必须同步，
          否则 switchRenderer 会因找不到 #readiness-native 而**静默 return**（2026-09-16 踩过的真实事故）；
          护栏 tests/panel-tab-registration.test.mjs 会盯住这条。 -->
-    <section id="tab-readiness" class="tab-panel"></section>
+    <section id="tab-readiness" class="tab-panel active"></section>
 
     <!-- ========== 求职驾驶舱 Tab（本周总览 + 7 天活动 + 累计进度 + 周报建议） ========== -->
     <section id="tab-dashboard" class="tab-panel">
@@ -749,7 +791,7 @@
             </div>
             <div class="career-field">
               <span class="career-label">求职场景</span>
-              <input id="set-career-exam" type="text" placeholder="如：秋招" />
+              <input id="set-career-exam" type="text" placeholder="如：秋招 / 社招 / 实习" />
             </div>
             <div class="career-field" style="grid-column:1/3;">
               <span class="career-label">技术栈关键词（岗位 JD 考点提炼 + 巡检方向过滤，逗号分隔）</span>
@@ -923,7 +965,7 @@
       <!-- 🧩 插件管理（阶段 3：已装插件列表/启停/健康 + 插件市场安装） -->
       <div class="jobs-setup" style="margin-top:8px;">
         <div class="form-row">
-          <label>🧩 插件管理<span style="font-weight:normal;color:#6a6790;font-size:11px;">——插件是功能的载体（秋招助手 = 一个整体插件）。停用/安装后重启桌宠生效</span></label>
+          <label>🧩 插件管理<span style="font-weight:normal;color:#6a6790;font-size:11px;">——插件是功能的载体（面试陪练 = 一个整体插件）。停用/安装后重启桌宠生效</span></label>
         </div>
         <div id="plugin-admin-list" style="margin-top:6px;display:flex;flex-direction:column;gap:8px;"></div>
         <div class="form-row" style="margin-top:10px;">

@@ -2,7 +2,7 @@
 // 只迁"工具实现"；权限门禁/策略拦截/参数校验/审计/死循环检测等调度逻辑留在 agent.mjs executeTool 外层
 // 红线：不 import agent.mjs（避免循环依赖）；返回结构契约 {ok/error/hint} 与 switch 完全一致
 import { memory } from "../memory.mjs";
-import { wrapUntrusted } from "../prompt-guard.mjs";
+import { safeExternalBlock } from "../prompt-guard.mjs"; // S6：注入检测命中即隔离，不再只包裹
 import { searchWeb } from "../web-search.mjs";
 import { withRetry } from "./exec-utils.mjs";
 import * as interviewApi from "../interview.mjs";
@@ -16,7 +16,7 @@ export async function execSearchKnowledge(args: { query?: string; topK?: number 
     const { ragEnabled, searchKnowledge } = await import("../rag.ts");
     if (!ragEnabled()) return { error: "本地知识库未启用（可在设置中心开启）", hint: "改用 search_posts / web_search 联网获取" };
     const hits = await searchKnowledge(args.query, Math.min(args.topK || 3, 6));
-    const wrapped = hits.map((h) => ({ ...h, title: wrapUntrusted(h.title), content: wrapUntrusted(h.content) }));
+    const wrapped = hits.map((h) => ({ ...h, title: safeExternalBlock(h.title), content: safeExternalBlock(h.content) }));
     return { ok: true, hits: wrapped, message: hits.length ? `本地知识库命中 ${hits.length} 条，可引用其内容回答` : "本地知识库无命中，可改用 search_posts 抓取新内容" };
   } catch (e: any) {
     return { error: `知识库检索失败: ${e.message.slice(0, 80)}` };
@@ -42,9 +42,9 @@ export async function execWebSearch(args: { query?: string } = {}) {
     return { ok: true, results: [], message: "Bing 搜索无结果或网络失败，可改用 search_knowledge（本地知识库）或换关键词重试" };
   }
   const items = picked.map((r) => ({
-    title: wrapUntrusted(r.title),
+    title: safeExternalBlock(r.title),
     url: r.url,
-    snippet: wrapUntrusted(r.snippet),
+    snippet: safeExternalBlock(r.snippet),
   }));
   return { ok: true, results: items, message: `Bing 搜到 ${items.length} 条结果，可据此回答（引用最新信息，标注来源链接）` };
 }
@@ -95,7 +95,7 @@ export async function execSpawnSubagent(args: { name?: string; system?: string; 
   // 子任务 context 可能含外部内容（主 agent 抓的页面）——其结果按不可信数据包裹回填，
   // 防注入经 subagent 链路二次传播进主对话
   // （withRetry 降级分支是 {error,hint}，无 ok 字段；用 in 收窄后再包裹）
-  if ("ok" in r && r.ok && typeof r.result === "string") r.result = wrapUntrusted(r.result);
+  if ("ok" in r && r.ok && typeof r.result === "string") r.result = safeExternalBlock(r.result);
   return r;
 }
 
@@ -112,7 +112,7 @@ export async function execJobSearchPlatform(args: { platform?: string; keyword?:
     });
     // 结果里的标题来自外部平台，包裹为不可信数据
     if (r.ok && r.jobs?.length) {
-      r.jobs = r.jobs.map((j) => ({ ...j, title: wrapUntrusted(j.title), company: wrapUntrusted(j.company) }));
+      r.jobs = r.jobs.map((j) => ({ ...j, title: safeExternalBlock(j.title), company: safeExternalBlock(j.company) }));
     }
     return r;
   } catch (e: any) {

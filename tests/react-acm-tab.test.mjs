@@ -36,7 +36,7 @@ test("① 模式 chip 存在，且列表请求带 mode=acm 参数（两套题库
 test("② ACM 题在列表项里渲染 🖥️ACM 徽标", () => {
   assert.ok(/p\.mode\s*===\s*["']acm["']/.test(code), "按 topic.mode==='acm' 判断是否 ACM 题");
   assert.ok(code.includes("🖥️ACM"), "含 🖥️ACM 徽标文案");
-  assert.ok(code.includes("秋招笔试卷子形态"), "徽标 title 交代 ACM 形态（自己读输入、自己输出）");
+  assert.ok(code.includes("技术笔试卷子形态"), "徽标 title 交代 ACM 形态（自己读输入、自己输出）");
 });
 
 test("③ ACM 题展开时渲染可折叠「📥 测试用例」面板（逐组 输入/期望输出，换行可见）", () => {

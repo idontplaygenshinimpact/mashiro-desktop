@@ -299,7 +299,7 @@ export function PracticePanel() {
             ["core", "📐 核心代码"], ["acm", "🖥️ ACM 模式"],
           ].map(([v, lbl]) => (
             <button key={v} type="button" style={chipStyle(mode === v)}
-              title={v === "acm" ? "ACM 模式（秋招笔试卷子形态）：自己 readline() 读输入、print() 输出，按用例比对" : "LeetCode 核心代码模式：只写函数体，判题器调用你的函数断言"}
+              title={v === "acm" ? "ACM 模式（技术笔试卷子形态）：自己 readline() 读输入、print() 输出，按用例比对" : "LeetCode 核心代码模式：只写函数体，判题器调用你的函数断言"}
               onClick={() => { setMode(v); setExpandedId(null); }}>{lbl}</button>
           ))}
           <span style={{ width: 1, height: 14, background: "rgba(109,79,216,.18)", alignSelf: "center" }} />
@@ -352,7 +352,7 @@ export function PracticePanel() {
                 {/* ACM 题徽标：与原生 panel-rest.js 625 同款（蓝系），点开面板时提示读入/输出约定 */}
                 {p.mode === "acm" && (
                   <span className="job-badge" style={{ background: "rgba(13,102,201,.12)", color: "#0d66c9" }}
-                    title="ACM 模式：自己读输入、自己输出（秋招笔试卷子形态）">🖥️ACM</span>
+                    title="ACM 模式：自己读输入、自己输出（技术笔试卷子形态）">🖥️ACM</span>
                 )}
                 <span style={{ color: dc, fontSize: 11 }}>{dl}</span>
                 <span title="面试出现频率" style={{ fontSize: 11 }}>{freqStars(p.frequency)}</span>

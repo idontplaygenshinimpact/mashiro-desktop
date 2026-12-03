@@ -3,6 +3,7 @@
 // 全部收敛到本文件的事件形状；开发期开启 MIANSHI_SSE_STRICT=1 时 push 前校验，漂移即 console.error。
 // zod 仅在此模块被运行时 import（服务端生产 push / 测试）；renderer 侧用 import type 零运行时开销。
 import { z } from "zod";
+import { PracticeSuggestion } from "./practice.ts";
 
 /** 通用 SSE 事件（无 type 字段外的公共字段） */
 export const SSEStart = z.object({ type: z.literal("start") });
@@ -32,7 +33,7 @@ export const SSEDone = z.object({
 
 /** 工具调用事件（chat-stream 专用：start/done/error 三态） */
 export const SSEToolStart = z.object({ type: z.literal("tool_start"), name: z.string() });
-export const SSEToolDone = z.object({ type: z.literal("tool_done"), name: z.string(), output: z.string().optional() });
+export const SSEToolDone = z.object({ type: z.literal("tool_done"), name: z.string(), output: z.string().optional(), practice: PracticeSuggestion.optional() });
 export const SSEToolError = z.object({ type: z.literal("tool_error"), name: z.string(), error: z.string() });
 
 /** agent 完成事件（chat-stream 专用） */

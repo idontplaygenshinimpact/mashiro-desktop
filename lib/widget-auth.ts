@@ -6,7 +6,8 @@
 //     否则面板所有请求 401（loadWidgetToken / widgetFetch 一度零测试覆盖）。
 //  2. 健康探测必须用认证豁免端点 /api/health；探测需要鉴权的 /api/refresh 会被 401 误判
 //     widget 未启动 → 疯狂重复 spawn（无限重启循环事故）。
-import { readFileSync } from "node:fs";
+import { readFileSync, existsSync } from "node:fs";
+import path from "node:path";
 import { config } from "../config.mjs";
 
 /** widget 数据服务地址（技术债 L4：端口收编 config 单点——widget.mjs 监听同一端口） */
@@ -82,14 +83,44 @@ export async function loadTokenFromFile(
   }
 }
 
+/** 权威端口文件：widget 在 EADDRINUSE 时 +1/+2 重试并把真实端口写这里（main.ts resolveWidgetBase 同源）。
+ * 只接受正整数，损坏/缺失返回 null——回退到 config.widgetPort，不放宽匹配口径。 */
+export function readAuthorityPort(dataDir?: string): number | null {
+  try {
+    const dir = dataDir || process.env.MIANSHI_DATA_DIR || path.join(import.meta.dirname, "..", "data");
+    const p = path.join(dir, "widget-port.json");
+    if (!existsSync(p)) return null;
+    const j = JSON.parse(readFileSync(p, "utf8")) as { port?: unknown };
+    return j && Number.isInteger(j.port) && (j.port as number) > 0 ? (j.port as number) : null;
+  } catch { return null; }
+}
+
 /**
  * 判断是否应对某请求注入 Authorization 头。
- * 仅当 token 非空 且 url 指向 8899 的 widget 服务（127.0.0.1 或 localhost）时才注入。
+ * 仅当 token 非空 且 url 指向本机 widget 服务（127.0.0.1 或 localhost）时才注入。
+ *
+ * 技术债 L4 收尾：localhost 分支曾写死 8899（自定义 MIANSHI_PORT 失效）；更深一层的
+ * 事故（数据链路审计 S1）：端口运行时回退（8899 占用→8890）后，main.ts 的 widgetFetch
+ * 已用权威端口重写 URL，但 webRequest 注入仍按 config.widgetPort 判断 → 8890 请求
+ * 不注入 token → 面板全站 401。这里把权威端口纳入白名单，与 widgetFetch 取址口径对齐。
  */
 export function shouldInjectAuth(url: unknown, token: unknown): boolean {
+  const allowed = [config.widgetPort];
+  const authority = readAuthorityPort();
+  if (authority !== null && authority !== config.widgetPort) allowed.push(authority);
+  return isWidgetAuthTarget(url, token, allowed);
+}
+
+/**
+ * 纯函数版注入判断：端口显式传入，便于多端口场景直接验证（无需 mock config/fs）。
+ * 传单个端口兼容旧调用；传数组时任一命中即注入。
+ * 仅 127.0.0.1 / localhost 两个本机 host 注入，其他主机（含 example.com:8899）一律不注入。
+ */
+export function isWidgetAuthTarget(url: unknown, token: unknown, ports: number | string | Array<number | string>): boolean {
   if (!token) return false;
   const u = String(url || "");
-  return u.startsWith(WIDGET_URL) || u.startsWith("http://localhost:8899");
+  const list = Array.isArray(ports) ? ports : [ports];
+  return list.some((port) => u.startsWith(`http://127.0.0.1:${port}`) || u.startsWith(`http://localhost:${port}`));
 }
 
 /**

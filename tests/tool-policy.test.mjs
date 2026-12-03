@@ -142,8 +142,9 @@ test("未知工具 → confirm 兜底且不隐藏", () => {
 });
 
 // ---------- 附加：DEFAULT_PROFILES 预置符合规格 ----------
-test("DEFAULT_PROFILES 预置：solve_question allow / record_interview_topics confirm / focus 拒绝项 / interview 通配", () => {
-  assert.equal(DEFAULT_PROFILES.default.solve_question, "allow");
+test("DEFAULT_PROFILES 预置：solve_question confirm / record_interview_topics confirm / focus 拒绝项 / interview 通配", () => {
+  // M4 修复：与运行时权限表（agent.ts TOOL_PERMISSIONS）对齐——solve_question 耗 2.4 万 token 且写文件，运行时是 confirm
+  assert.equal(DEFAULT_PROFILES.default.solve_question, "confirm");
   assert.equal(DEFAULT_PROFILES.default.record_interview_topics, "confirm");
   const focusDenies = Object.entries(DEFAULT_PROFILES.focus)
     .filter(([, v]) => v === "deny")

@@ -26,8 +26,9 @@ import type { Router } from "./router.mjs";
 /** 错误信息提取（catch 变量在 strict 模式下是 unknown） */
 const eMsg = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
-/** agent 会话函数形状（只取本文件用到的两个入参位；实现在 lib/agent.ts） */
-type ChatWithAgent = (message: string, history: unknown[], onEvent: ((ev: { type: string; [k: string]: unknown }) => void) | null, sessionId: string) => Promise<{ reply: string; history?: unknown[] }>;
+/** agent 会话函数形状（只取本文件用到的入参位；实现在 lib/agent.ts）
+ *  第 5 位 signal：S7 客户端断开取消 */
+type ChatWithAgent = (message: string, history: unknown[], onEvent: ((ev: { type: string; [k: string]: unknown }) => void) | null, sessionId: string, signal?: AbortSignal) => Promise<{ reply: string; history?: unknown[] }>;
 
 /**
  * agent 图**懒加载**（本轮性能修复的核心）
@@ -187,15 +188,31 @@ export function registerCoreRoutes(router: Router, { laneSubmit = (fn: () => any
           Connection: "keep-alive",
         });
         res.on("error", () => {});
+        // S7：客户端断开即取消 Agent——此前无 close/abort 监听，用户关页后 Agent 继续跑
+        // 最长 180s（含 confirm 工具 60s 等待），可能执行投递等副作用。
+        const abortCtl = new AbortController();
+        let clientGone = false;
+        // 注意：req "close" 在请求体正常读完后也会触发（Node 语义，req.complete=true），
+        // 只有 complete=false 的 close 才是客户端真的断开——否则每次正常对话都会被误取消。
+        const onReqClose = () => {
+          if (req.complete) return;
+          clientGone = true;
+          abortCtl.abort();
+        };
+        req.on("close", onReqClose);
+        // 响应被客户端关闭（如面板关窗）同样取消；writableEnded 表示我们已正常结束，忽略
+        res.on("close", () => { if (!res.writableEnded) { clientGone = true; abortCtl.abort(); } });
         // 统一 SSE push（Phase 2 §3.4：ChatStreamEvent 契约，开发期 MIANSHI_SSE_STRICT=1 校验漂移）
         const { push } = createSSEPush(res, { eventSchema: ChatStreamEvent });
         push({ type: "start" });
         // 排入 lane 串行队列（与 /api/chat 同互斥，防并发竞争 memory 镜像）；事件实时透传
         // 注：agent 图懒加载（见 loadAgent 注释）——await 放在 laneSubmit 的回调内，队列语义不变
         const result = await laneSubmit(async () => {
+          if (clientGone) return { reply: "", voice: "", history: [] };
           const { chatWithAgent } = await loadAgent();
-          return chatWithAgent(message, history || [], (ev) => push({ ...ev, type: ev.type === "done" ? "agent_done" : ev.type }), sessionId || "default");
+          return chatWithAgent(message, history || [], (ev) => push({ ...ev, type: ev.type === "done" ? "agent_done" : ev.type }), sessionId || "default", abortCtl.signal);
         });
+        if (clientGone || res.destroyed || res.writableEnded) return; // 已断开：不再推送/写响应
         push({ type: "done", reply: result.reply, history: result.history || [] });
         res.end();
       } catch (e) {

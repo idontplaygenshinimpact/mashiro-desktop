@@ -55,6 +55,10 @@ export function useReview() {
   const retryQueue = ref([]);     // 错题重练队列（任务 2②）
   const lastRating = ref(null);   // 复习首刷不计 fail 工单任务 2：最近一次评分（答错 → 讲解按钮强引导）
   const lastIsFirst = ref(false); // 是否首刷（答错引导更强）
+  // 产品化 P0-2：当前展示的是否为内置演示卡（真实接口空/失败时的回退）。
+  // 回退机制保留（护栏 tests/vue-review.test.mjs 依赖，且 demo 卡绝不提交后端），
+  // 但必须显式暴露给 UI 标注——不能让用户误把示例卡当成自己的复习数据。
+  const isDemo = computed(() => cards.value.length > 0 && cards.value.every((c) => c.demo === true));
 
   async function load() {
     loading.value = true;
@@ -171,9 +175,14 @@ export function useReview() {
   }
 
   // ============ Vue 复习面板功能补全工单：选择题自测 / 答错即学 / 错题本 / 掌握度 / 趋势 / 统计 / 入清单 ============
-  // API 访问：Vue 独立窗口直接 fetch（getApiBase 动态端口；CSP 已放行 127.0.0.1:*）
+  // API 访问：Vue 独立窗口直接 fetch。
+  // M3 收敛：基址优先走主进程 getApiBase（权威端口），IPC 不可用时回退**统一 client 的 getApiBase**
+  // （同一动态解析逻辑，不再各自硬编码 8899）。保留本地 fetch 是因为本文件依赖"返回 json 而非抛错"
+  // 的语义（api-client 会在非 2xx 抛 ApiError，直接换会改变这里的错误处理分支）。
   async function api(pathname, { method = "GET", body = undefined } = {}) {
-    const base = window.kanban?.getApiBase ? (await window.kanban.getApiBase()).base : "http://127.0.0.1:8899";
+    const base = window.kanban?.getApiBase
+      ? (await window.kanban.getApiBase()).base
+      : (window.__apiBaseFallback || "http://127.0.0.1:8899");
     const res = await fetch(`${base}${pathname}`, {
       method,
       headers: { "Content-Type": "application/json" },
@@ -320,5 +329,5 @@ export function useReview() {
     explain, explainCard, closeExplain,
     wrongBook, loadWrongBook, mastery, loadMastery,
     stats, trend, captureStatsAndTrend, toPlanMsg, addWeakToPlan, clearedCount, loadClearedCount,
-    lastRating, lastIsFirst };
+    lastRating, lastIsFirst, isDemo };
 }

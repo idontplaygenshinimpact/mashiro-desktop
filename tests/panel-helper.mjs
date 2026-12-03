@@ -87,6 +87,12 @@ export function bootPanel(overrides = {}) {
     return { ok: true, json: async () => ({ ok: true, items: [], list: [], plan: SAMPLE_PLAN.plan }) };
   };
   window.eval(srcs.join("\n"));
+  // 产品化 P0-3/P0-4：panel-core 定义了应用内弹窗组件，覆盖掉上面的原生 mock。
+  // jsdom 里没有真实浮层交互——这里把 __askConfirm 固定为"自动确认"、__toast 转发到 alerts，
+  // 让既有的"应弹确认 / 应有错误提示"断言继续在应用内组件上生效（而不是依赖原生 confirm/alert）。
+  window.__askConfirm = async () => true;
+  window.__toast = (msg) => { alerts.push(String(msg)); };
+  window.confirm = () => true;
   return { dom, window, calls, kanban, alerts };
 }
 

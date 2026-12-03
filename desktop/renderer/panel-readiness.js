@@ -41,6 +41,10 @@ const _rdState = {
   summary: null,        // GET /gaps 的 summary
   today: [],            // GET /today 的 items
   generatedAt: "",      // GET /today 的 generatedAt
+  dueCount: 0,          // 今日到期复习卡数（/api/review/due）——服务型推送：首页直接告诉你"该复习了"
+  dueCards: [],         // 到期卡原文（抽查弹窗用；stats.due 只是计数，这里要 question/answer）
+  nextPractice: null,
+  retestTasks: [],      // 今日到期定点复测（隔天闭卷验证，首页最高优先级）
   showAllGaps: false,   // 缺口列表默认只展示前 N 条（长列表不淹没今日清单）
   busy: false,          // 提交中（新增岗位 / 解析考点 / 勾选完成）
   pending: {},          // 勾选完成的乐观锁：point → true 表示"提交中"
@@ -111,15 +115,18 @@ async function rdFetch(path, { method = "GET", body } = {}) {
     });
     let j = null;
     try { j = await res.json(); } catch { /* 非 JSON 响应（如网关 HTML 错误页）→ 下面按状态码报错 */ }
+    // P0-4：上屏前脱水——人话原样透传，英文代号/堆栈/SQL 片段转可读文案（原始错误仍在控制台）
+    const clean = (v, fb) => (typeof window.__toUserMessage === "function" ? window.__toUserMessage(rdText(v, ""), fb) : rdText(v, fb));
     if (!res.ok) {
-      return { ok: false, error: `${rdText(j?.error || j?.message, `HTTP ${res.status}`)}（${path}）` };
+      return { ok: false, error: `${clean(j?.error || j?.message, `HTTP ${res.status}`)}（${path}）` };
     }
     if (!j || typeof j !== "object") return { ok: false, error: `后端返回非 JSON 数据（${path}）` };
-    if (j.ok === false) return { ok: false, error: rdText(j.error || j.message, "后端返回 ok:false（未给出原因）") + `（${path}）` };
+    if (j.ok === false) return { ok: false, error: clean(j.error || j.message, "后端返回 ok:false（未给出原因）") + `（${path}）` };
     return { ok: true, json: j };
   } catch (e) {
     const aborted = e?.name === "AbortError";
-    return { ok: false, error: aborted ? `请求超时（>${RD_TIMEOUT_MS / 1000}s，后端可能未接线）：${path}` : `网络异常：${rdText(e?.message, String(e))}（${path}）` };
+    const netDetail = typeof window.__toUserMessage === "function" ? window.__toUserMessage(e?.message, "请求失败") : rdText(e?.message, String(e));
+    return { ok: false, error: aborted ? `请求超时（>${RD_TIMEOUT_MS / 1000}s，后端可能未接线）：${path}` : `网络异常：${netDetail}（${path}）` };
   } finally {
     if (timer) clearTimeout(timer); // 对称清理：任何路径都不留挂起的超时定时器
   }
@@ -197,6 +204,14 @@ function rdSkeletonHtml() {
         <button type="button" class="rd-btn" id="rd-refresh" title="重新拉取岗位/缺口/今日行动/就绪度">🔄 刷新</button>
         <span class="rd-muted" id="rd-updated"></span>
       </div>
+      <!-- 🎯 今天这 3 件事（服务型改造 P0）：用户打开面板第一眼看到"该做什么"，而不是"数据长什么样"。
+           每行一个「开始」直接深链到题目/复习/清单，不需要先进对应 Tab 自己找。 -->
+      <div class="rd-card rd-hero" id="rd-hero-card" style="margin-top:10px;">
+        <div class="rd-card-title">🎯 今天这 3 件事</div>
+        <div class="rd-muted" style="margin-top:2px;">不用挑，直接开始；做完自动回流到就绪度。</div>
+        <div id="rd-hero"></div>
+      </div>
+
       <!-- 推荐候选（/api/readiness/roles 出参的 candidates，兼容 recommended；缺失回落 /api/jobs/recommended）：
            点一下就把公司/岗位预填到下面表单——"从推荐里选一个设为目标"的入口，省一次手抄 -->
       <div id="rd-recommend" style="margin-top:8px;"></div>
@@ -215,11 +230,9 @@ function rdSkeletonHtml() {
 
     <div class="rd-card">
       <div class="rd-card-title">✅ 今日行动清单</div>
-      <!-- 诚实性说明（产品口径）：勾选**不是**"标记已掌握"——gaps.state 由证据推导（lib/readiness.ts 的
-           judgePoint：mastered→weak→learning→unknown），没有可写字段；勾选只是"今日待办打勾"，本地有效、
-           刷新/重启不保留。真进度靠真的去做题/复习自动回流——宁可让用户知道边界，
-           也不给一个让"79% 复习卡从未动过"看起来变好的假按钮。 -->
-      <div class="rd-muted" style="margin-top:4px;">勾选仅标记今日待办（本地，刷新/重启不保留）；真正完成请去做题或复习，就绪度会随证据自动更新。</div>
+      <!-- 口径说明：勾选是"今日待办打勾"，会落库（daily_action_log）并刷新后保留；
+           但**不是**"标记已掌握"——gaps.state 由证据推导（judgePoint），真进度靠做题/复习自动回流。 -->
+      <div class="rd-muted" style="margin-top:4px;">勾选会记录到今日行动（刷新后保留）；真正掌握仍以做题/复习的证据为准，就绪度随证据自动更新。</div>
       <div id="rd-today"></div>
     </div>
 
@@ -393,10 +406,33 @@ function rdRenderReadiness() {
   const history = hist.length < 2 ? "" : `<div class="rd-muted" style="margin-top:8px;">近 ${hist.length} 天：${
     hist.slice(-14).map((h) => `${rdEsc(String(h.date ?? "").slice(5))} ${Math.round(Number(h.score))}%`).join(" · ")}</div>`;
   const formula = rdText(rd.formula, "");
+  // 技术可见化 · 证据链：把"这个分数由哪些证据支撑"显式列出（数据来自 gaps.evidence，不新造）。
+  // 之前 evidence 只在缺口列表里出现，用户看到 62% 却不知道分从哪来——产品化最缺的一环。
+  const gapsAll = Array.isArray(_rdState.gaps) ? _rdState.gaps : [];
+  const STATE_RANK = { weak: 0, unknown: 1, learning: 2, mastered: 3 };
+  const pickFor = (pred, n = 3) => gapsAll.filter(pred)
+    .slice()
+    .sort((a, b) => (STATE_RANK[String(a?.state)] ?? 9) - (STATE_RANK[String(b?.state)] ?? 9))
+    .slice(0, n);
+  const evGroups = [
+    ["岗位要求考点（掌握度分子）", pickFor((g) => Number(g?.need) === 1)],
+    ["薄弱点（拉低分数的主因）", pickFor((g) => String(g?.state) === "weak")],
+  ].filter(([, list]) => list && list.length);
+  const evidenceHtml = evGroups.length ? `
+    <details class="rd-evidence">
+      <summary>📊 这分怎么来的（证据链）</summary>
+      ${evGroups.map(([title, list]) => `
+        <div class="rd-ev-group">
+          <div class="rd-ev-title">${rdEsc(title)}</div>
+          ${list.map((g) => `<div class="rd-ev-item">· ${rdEsc(rdText(g?.evidence, "无证据"))}</div>`).join("")}
+        </div>`).join("")}
+      <div class="rd-ev-foot">以上均来自题库/复习卡/知识库/薄弱点/面试记录的真实使用记录，非估算。</div>
+    </details>` : "";
   box.innerHTML = `
     <div class="rd-score-line">${headline}</div>
     ${bar}
     <div class="rd-split">${partCards}</div>
+    ${evidenceHtml}
     ${formula ? `<div class="rd-muted" style="margin-top:8px;">口径：${rdEsc(formula)}</div>` : ""}
     ${history}
     ${!hasParts ? `<div class="rd-muted" style="margin-top:4px;">三部分拆解缺失（后端未回传 parts，界面不自行编数）。</div>` : ""}`;
@@ -499,7 +535,7 @@ function rdRenderToday() {
       <span class="rd-check-label" style="align-self:flex-start;">
         <input type="checkbox" class="rd-check" id="${cid}" data-point="${rdEsc(key)}"${done ? " checked" : ""}${busy ? " disabled" : ""}
           aria-label="标记今日待办「${rdEsc(shown)}」"${busy ? ' aria-busy="true"' : ""} />
-        <label for="${cid}" class="rd-muted" style="cursor:pointer;">${busy ? "提交中…" : done ? "已打勾（本地）" : "打勾"}</label>
+        <label for="${cid}" class="rd-muted" style="cursor:pointer;">${busy ? "提交中…" : done ? "已完成" : "打勾"}</label>
       </span>
       <span class="rd-row-main">
         <span class="rd-point"${done ? ' style="text-decoration:line-through;color:#5a5678;"' : ""}>${rdEsc(shown)}</span>
@@ -515,6 +551,320 @@ function rdRenderToday() {
   }).join("");
   const at = rdTimeText(_rdState.generatedAt);
   box.innerHTML = `${at !== "—" ? `<div class="rd-muted">生成时间：${rdEsc(at)} · 共 ${items.length} 项</div>` : `<div class="rd-muted">共 ${items.length} 项</div>`}${rows}`;
+}
+
+// ============ 🎯 定点复测单题弹窗（春招迭代） ============
+// 用户路径：复盘加入复测 → 学 → 隔天首页只推一题 → 闭卷作答 → 提交后才出评分依据与参考答案 → 已验证/继续待复测
+const _rdRetest = { taskId: "", question: "" };
+
+async function rdRetestFetch(path, method = "GET", body) {
+  const ctl = typeof AbortController === "function" ? new AbortController() : null;
+  const timer = ctl ? setTimeout(() => ctl.abort(), 20000) : null;
+  try {
+    const res = await fetch(API_BASE + path, {
+      method, headers: { "Content-Type": "application/json" },
+      body: body === undefined ? undefined : JSON.stringify(body), signal: ctl?.signal,
+    });
+    const j = await res.json().catch(() => null);
+    if (!res.ok || j?.ok === false) throw new Error(j?.error || `HTTP ${res.status}`);
+    return j;
+  } finally { if (timer) clearTimeout(timer); }
+}
+
+/** 打开单题复测：题目来自 /api/retest/due（换问法版本），闭卷——不显示评分要点/参考答案 */
+async function rdOpenRetest(taskId) {
+  const ov = rdEl("retest-overlay");
+  const body = rdEl("retest-body");
+  if (!ov || !body || !taskId) return;
+  _rdRetest.taskId = taskId;
+  body.innerHTML = `<div class="rd-muted">加载复测题…</div>`;
+  ov.classList.remove("hidden");
+  try {
+    // 从 state 里找已拉取的题目（避免重复请求，且题目版本与首页一致）
+    const item = (_rdState.retestTasks || []).find((t) => String(t?.id) === String(taskId));
+    const q = rdText(item?._question, "") !== "—" ? rdText(item?._question, "") : "";
+    let question = q;
+    if (!question) {
+      const r = await rdRetestFetch("/api/retest/due?limit=20");
+      const found = (r.questions || []).find((x) => String(x.taskId) === String(taskId));
+      question = rdText(found?.question, `请回答：${rdText(item?.display, "该考点")}`);
+    }
+    _rdRetest.question = question;
+    const demoFlag = await rdRetestFetch("/api/retest/demo").catch(() => ({ demo: false }));
+    const badge = rdEl("retest-badge");
+    if (badge) badge.textContent = demoFlag.demo ? "⚠️ 演示数据：预置评分" : "闭卷作答 · 提交后才出结果";
+    body.innerHTML = `
+      <div class="rd-quiz-topic">${rdEsc(rdText(item?.display, "定点复测"))}</div>
+      <div class="rd-quiz-q">${rdEsc(question)}</div>
+      <div class="rd-muted" style="margin-top:10px;">凭记忆作答——提交前不会显示评分依据和参考答案。</div>
+      <textarea class="rd-textarea" id="retest-answer" rows="6" placeholder="写下你的回答（要点式即可）…"></textarea>
+      <div class="rd-quiz-actions" style="margin-top:10px;">
+        <button type="button" class="rd-btn" id="retest-cancel">稍后再答</button>
+        <button type="button" class="rd-btn rd-btn-primary" id="retest-submit">提交复测</button>
+      </div>
+      <div id="retest-result"></div>`;
+  } catch (e) {
+    body.innerHTML = `<div class="rd-alert rd-alert-warn">加载失败：${rdEsc(String(e?.message || e))}</div>`;
+  }
+}
+
+/** 提交复测答案：生成 submission_id（幂等键）→ 后端判分 → 只在提交后展示依据与参考答案 */
+async function rdSubmitRetest() {
+  const answer = String(rdEl("retest-answer")?.value || "").trim();
+  if (!answer) { rdFormMsg("warn", "先写点答案再提交——闭卷复测要的是你自己的表述。"); return; }
+  // 防重复提交：只在评分中拦（结果已出后允许重评——新 submissionId 走新一次判定）
+  if (rdEl("retest-submit")?.disabled) return;
+  const btn = rdEl("retest-submit");
+  if (btn) { btn.disabled = true; btn.textContent = "评分中…"; }
+  const resultBox = rdEl("retest-result");
+  if (resultBox) resultBox.innerHTML = `<div class="rd-muted" style="margin-top:10px;">正在逐条核对要点（超时保留答案，可重评）…</div>`;
+  const submissionId = `rt_${_rdRetest.taskId}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+  try {
+    const r = await rdRetestFetch("/api/retest/answer", "POST", {
+      taskId: _rdRetest.taskId, submissionId, answer,
+    });
+    const res = r.result || {};
+    const passed = !!res.passed;
+    if (resultBox) resultBox.innerHTML = `
+      <div class="rd-retest-result ${passed ? "pass" : "fail"}">
+        <div class="rd-retest-verdict">${passed ? "✅ 已通过 · 记入已验证" : "❌ 仍有遗漏 · 安排下次复测"}</div>
+        ${res.demo ? `<div class="rd-retest-demo">⚠️ 演示数据：以下为预置评分，未调用模型</div>` : ""}
+        <div class="rd-retest-hits"><b>命中：</b>${rdEsc((res.hits || []).join("、") || "（无）")}</div>
+        <div class="rd-retest-misses"><b>遗漏：</b>${rdEsc((res.misses || []).join("、") || "（无）")}</div>
+        <div class="rd-retest-basis"><b>判定依据：</b>${rdEsc(rdText(res.basis, "—"))}</div>
+        <div class="rd-retest-note">参考答案要点已随判定呈现——先对照自己的表述，再决定是否重评。</div>
+      </div>`;
+    // 结果已出：按钮恢复可用（幂等：重复提交会返回已有结果），文案改"再答一次"便于重评
+    if (btn) { btn.disabled = false; btn.textContent = "再答一次"; }
+    _rdState.loaded = false; // 状态变了 → 首页重绘
+    loadReadiness(true);
+  } catch (e) {
+    // 漏字段/超时：答案已落库，允许用相同 submissionId 重评
+    if (btn) { btn.disabled = false; btn.textContent = "重新提交"; }
+    if (resultBox) resultBox.innerHTML = `<div class="rd-alert rd-alert-warn">评分未完成（${rdEsc(String(e?.message || e))}）。答案已保留，点「重新提交」重评。</div>`;
+  }
+}
+
+// ============ 🔁 到期抽查弹窗（服务型 P0-2） ============
+// 旧形态：到期了要用户自己进「复习」Tab、自己点开、自己翻卡——223 张卡只复习了 50 次（22%）。
+// 新形态：打开面板就告诉你有几张到期，点「现在抽查」直接弹窗问，答完自动 FSRS 排期。
+const RD_QUIZ_BATCH = 5;                 // 一次抽查最多几张（超过就该分批，不制造压力）
+const _rdQuiz = { cards: [], idx: 0, revealed: false, done: 0 };
+
+/** 打开抽查（无到期卡时给可读提示，不静默无反应） */
+function rdOpenQuiz() {
+  const all = Array.isArray(_rdState.dueCards) ? _rdState.dueCards : [];
+  if (!all.length) { rdFormMsg("warn", "今天没有到期的复习卡——到点了会自动提醒。"); return; }
+  _rdQuiz.cards = all.slice(0, RD_QUIZ_BATCH);
+  _rdQuiz.idx = 0; _rdQuiz.revealed = false; _rdQuiz.done = 0;
+  rdRenderQuiz();
+  rdEl("rd-quiz-overlay")?.classList.remove("hidden");
+}
+
+function rdCloseQuiz() {
+  rdEl("rd-quiz-overlay")?.classList.add("hidden");
+  // 抽查后到期数变了 → 刷新一次首页（用户能看到"今天还剩几件"）
+  if (_rdQuiz.done > 0) loadReadiness(true);
+}
+
+/** 渲染当前这张卡：先问、再看答案、再自评（FSRS 0-3） */
+function rdRenderQuiz() {
+  const body = rdEl("rd-quiz-body");
+  const prog = rdEl("rd-quiz-progress");
+  if (!body) return;
+  const c = _rdQuiz.cards[_rdQuiz.idx];
+  if (!c) {
+    const n = _rdQuiz.done;
+    body.innerHTML = `<div class="rd-quiz-done">
+      <div style="font-size:28px;">✅</div>
+      <div style="margin-top:6px;font-weight:700;color:#2f2b4a;">抽查完成</div>
+      <div class="rd-muted" style="margin-top:4px;">本次过了 ${n} 张，已按记忆强度排好下次时间。</div>
+      <button type="button" class="rd-btn rd-btn-primary" id="rd-quiz-finish" style="margin-top:14px;">完成</button>
+    </div>`;
+    if (prog) prog.textContent = `已抽 ${n} 张`;
+    return;
+  }
+  const topic = rdText(c?.topic, "") !== "—" ? rdText(c.topic) : "复习卡";
+  const q = rdText(c?.question, "");
+  const a = rdText(c?.answer, "");
+  if (prog) prog.textContent = `第 ${_rdQuiz.idx + 1}/${_rdQuiz.cards.length} 张`;
+  body.innerHTML = `
+    <div class="rd-quiz-topic">${rdEsc(topic)}</div>
+    <div class="rd-quiz-q">${rdEsc(q || "（这张卡没有存问题——先回忆「" + topic + "」的核心结论）")}</div>
+    ${_rdQuiz.revealed
+      ? `<div class="rd-quiz-a">${rdEsc(a || "（这张卡没有存答案——以你自己能讲清为准）")}</div>
+         <div class="rd-muted" style="margin-top:10px;">刚才回忆得怎么样？</div>
+         <div class="rd-quiz-actions">
+           <button type="button" class="rd-btn" data-rd-grade="0">忘了</button>
+           <button type="button" class="rd-btn" data-rd-grade="2">有点模糊</button>
+           <button type="button" class="rd-btn rd-btn-primary" data-rd-grade="3">想起来了</button>
+         </div>`
+      : `<div class="rd-quiz-actions" style="margin-top:14px;">
+           <button type="button" class="rd-btn rd-btn-primary" id="rd-quiz-reveal">看答案</button>
+         </div>`}`;
+}
+
+/** 提交一张的自评（0=忘了 / 2=模糊 / 3=记得）→ FSRS 排期 → 下一张 */
+async function rdGradeQuiz(rating) {
+  const c = _rdQuiz.cards[_rdQuiz.idx];
+  if (!c) return;
+  const id = rdText(c?.id, "");
+  try {
+    if (id && id !== "—" && window.kanban?.reviewSubmit) await window.kanban.reviewSubmit(id, Number(rating));
+  } catch { /* 提交失败不阻断抽查（下次还会到期） */ }
+  _rdQuiz.done += 1;
+  _rdQuiz.idx += 1;
+  _rdQuiz.revealed = false;
+  rdRenderQuiz();
+}
+
+/** 从 /api/review/due 响应里提取到期数（stats.due 优先，兼容裸数组）；失败/异常一律 0 */
+function rdDueOf(resp) {
+  try {
+    if (!resp || !resp.ok) return 0;
+    const j = resp.json || {};
+    const n = Number(j?.stats?.due ?? (Array.isArray(j?.due) ? j.due.length : 0));
+    return Number.isFinite(n) && n > 0 ? n : 0;
+  } catch { return 0; }
+}
+/** 单独同步到期复习（空库分支用——那里不进 Promise.all） */
+async function rdSyncDue() {
+  try {
+    const r = await rdFetch("/api/review/due");
+    _rdState.dueCount = rdDueOf(r);
+    _rdState.dueCards = r.ok && Array.isArray(r.json?.due) ? r.json.due : [];
+  } catch { _rdState.dueCount = 0; _rdState.dueCards = []; }
+}
+
+/**
+ * 到点自动抽查（每天最多一次）。
+ * 只在真的挂载了抽查弹窗时才自动弹；localStorage 不可用（隐私模式）就不弹——宁可不打扰，也不每次打开都弹。
+ */
+function rdMaybeAutoQuiz() {
+  if (!rdEl("rd-quiz-overlay")) return;
+  if ((Number(_rdState.dueCount) || 0) <= 0) return;
+  try {
+    const key = "mashiro.quizShown." + new Date().toLocaleDateString("zh-CN");
+    if (localStorage.getItem(key) === "1") return;
+    localStorage.setItem(key, "1");
+  } catch { return; } // 隐私模式等拿不到 localStorage → 不自动弹（避免每次打开都弹）
+  rdOpenQuiz();
+}
+
+// ============ 🎯 今天这 3 件事（服务型主视觉） ============
+// 设计依据见 docs/功能审计-真实使用数据.md：管理型功能（清单/卡片/题库）全部 2-3 个月未使用，
+// 因为都要求用户"进入功能 → 自己找"。这里改成"打开即 3 件事 + 一键开始"，把摩擦降到一次点击。
+const RD_HERO_LIMIT = 3;
+
+/**
+ * 渲染首屏主视觉：到期复习（若有）+ 今日行动前 3 条。
+ * 只读 _rdState，不发请求；点击走 #rd-wrap 的委托（data-rd-start）。
+ */
+function rdRenderHero() {
+  const box = rdEl("rd-hero");
+  if (!box) return;
+  const items = Array.isArray(_rdState.today) ? _rdState.today.slice(0, RD_HERO_LIMIT) : [];
+  const due = Number(_rdState.dueCount) || 0;
+  const blocks = [];
+
+  // 定点复测排最前：隔天换问法闭卷答过才记已验证——这是"真会了吗"的唯一证据
+  const retest = Array.isArray(_rdState.retestTasks) ? _rdState.retestTasks.slice(0, 1) : [];
+  for (const t of retest) {
+    const title = rdText(t?.display, "") !== "—" ? rdText(t.display) : rdText(t?.point, "定点复测");
+    blocks.push(`<div class="rd-hero-row rd-hero-retest">
+      <span class="rd-hero-no">🎯</span>
+      <span class="rd-hero-main">
+        <span class="rd-hero-title">复测：${rdEsc(title)}</span>
+        <span class="rd-hero-sub">昨天说学的这个——换个问法闭卷答一次（${rdEsc(rdText(t?.due_day, "今天到期"))}）</span>
+      </span>
+      <button type="button" class="rd-btn rd-btn-primary rd-hero-go" data-rd-start="retest:${rdEsc(rdText(t?.id, ""))}">开始复测 ▸</button>
+    </div>`);
+  }
+
+  // 到期复习永远排第一：遗忘曲线不复习就白学，且这是**唯一有明确时间压力**的动作
+  if (due > 0) {
+    blocks.push(`<div class="rd-hero-row rd-hero-due">
+      <span class="rd-hero-no">🔁</span>
+      <span class="rd-hero-main">
+        <span class="rd-hero-title">复习 ${due} 张到期卡</span>
+        <span class="rd-hero-sub">到期不复习会忘 · 约 ${Math.max(1, Math.round(due / 2))} 分钟</span>
+      </span>
+      <button type="button" class="rd-btn rd-btn-primary rd-hero-go" data-rd-start="review">现在抽查 ▸</button>
+    </div>`);
+  }
+
+  const practice = _rdState.nextPractice;
+  if (practice?.challengeId) {
+    blocks.push(`<div class="rd-hero-row">
+      <span class="rd-hero-main">
+        <span class="rd-hero-title">${rdEsc(practice.title)}</span>
+        <span class="rd-hero-sub">${rdEsc(practice.reason)} · 约 ${rdEsc(String(practice.minutes))} 分钟</span>
+      </span>
+      <button type="button" class="rd-btn rd-btn-primary rd-hero-go" data-rd-start="practice">开始练习</button>
+    </div>`);
+  }
+
+  items.forEach((it, i) => {
+    const point = rdText(it?.point, "");
+    const shown = rdText(it?.display, "") !== "—" ? rdText(it?.display) : rdText(point, `第 ${i + 1} 项`);
+    const res = it?.resource && typeof it.resource === "object" ? it.resource : null;
+    const target = rdResourceTab(res);
+    const reason = rdText(it?.reason, "");
+    // 无可用资源时按钮仍可点：落到「专项练习」让用户自己挑，比 disabled 的"点了没反应"好
+    const goHint = target ? `打开「${rdEsc(target.tab)}」` : "去专项练习挑一题";
+    blocks.push(`<div class="rd-hero-row">
+      <span class="rd-hero-no">${i + 1}</span>
+      <span class="rd-hero-main">
+        <span class="rd-hero-title">${rdEsc(shown)}</span>
+        <span class="rd-hero-sub">${rdEsc(reason.length > 64 ? reason.slice(0, 64) + "…" : reason) || "岗位要求考点"}</span>
+      </span>
+      <button type="button" class="rd-btn rd-btn-primary rd-hero-go" data-rd-start="${i}" title="${goHint}">开始 ▸</button>
+    </div>`);
+  });
+
+  if (!blocks.length) {
+    box.innerHTML = `<div class="rd-empty">还没有可执行的行动——先选/建一个目标岗位并解析 JD，这里会自动出现今天该做的事。</div>`;
+    return;
+  }
+  box.innerHTML = blocks.join("");
+}
+
+/**
+ * 开始一件事（data-rd-start 的值：'review' 或今日行动下标）。
+ * 深链能力复用现有实现：题目走 gotoChallenge（切 Tab + 加载 + 滚动 + 自动开编辑器），
+ * 其余资源走 rdGoto（按 type 切 Tab）。都没有才落到专项练习。
+ */
+function rdStartItem(v) {
+  const val = String(v);
+  if (val === "practice") {
+    const practice = _rdState.nextPractice;
+    if (practice?.challengeId) void gotoChallenge(practice.challengeId, practice.mode);
+    return;
+  }
+  if (val.startsWith("retest:")) {
+    rdOpenRetest(val.slice(7));
+    return;
+  }
+  if (val === "review") {
+    // 服务型 P0：直接在首页弹窗抽查（不要求用户切到「复习」Tab 再自己找卡）
+    rdOpenQuiz();
+    return;
+  }
+  const idx = Number(v);
+  const it = Number.isInteger(idx) && idx >= 0 ? _rdState.today[idx] : null;
+  if (!it) return;
+  const res = it?.resource && typeof it.resource === "object" ? it.resource : null;
+  const type = String(res?.type ?? "").trim().toLowerCase();
+  const resId = rdText(res?.id, "");
+  if (type === "challenge" && resId && resId !== "—" && typeof gotoChallenge === "function") {
+    // 题库题：直接打开该题的判题编辑器（最深的一跳）
+    Promise.resolve(gotoChallenge(resId, res?.mode)).catch(() => { /* 打开失败不阻断，下面兜底 */ });
+    return;
+  }
+  const target = rdResourceTab(res);
+  if (target && typeof switchTab === "function") { switchTab(target.tab); return; }
+  // 无资源/资源不可跳：去专项练习自己挑（给一条路，而不是死按钮）
+  if (typeof switchTab === "function") switchTab("practice");
 }
 
 // ============ 数据加载 ============
@@ -572,27 +922,38 @@ function rdExtractHint(text) {
  *   - 用户点「🔄 刷新」或写入成功后缓存被置失效 → 传 force=true 强制重拉。
  * @param {boolean} force 跳过"已加载"缓存，强制重新请求
  */
+let practiceRevision = 0;
+window.addEventListener("practice-attempt-recorded", () => {
+  practiceRevision += 1;
+  _rdState.loaded = false;
+});
+
 async function loadReadiness(force = false) {
   if (!rdHasMount()) return;                 // 面板不在页面上（Lead 未接线）→ 静默不做
   if (_rdState.loading) return;              // 去重：switchTab 与 tabchange 两个入口同时进来也只发一轮
   if (_rdState.loaded && !force) {           // 已加载且未失效 → 只重渲染，不重复请求
-    rdRenderRoles(); rdRenderRecommend(); rdRenderReadiness(); rdRenderGaps(); rdRenderToday();
+    rdRenderRoles(); rdRenderRecommend(); rdRenderReadiness(); rdRenderGaps(); rdRenderToday(); rdRenderHero();
     return;
   }
   _rdState.loading = true;
   _rdState.gen += 1;
   const gen = _rdState.gen;
+  const startedAtPracticeRevision = practiceRevision;
   rdRenderError("");
   try {
-    const rolesR = await rdFetch("/api/readiness/roles");
-    if (gen !== _rdState.gen) return;        // 过期响应丢弃（用户已切岗位/又刷新了一次）
+    const [rolesR, practiceR] = await Promise.all([
+      rdFetch("/api/readiness/roles"),
+      rdFetch("/api/practice/next"),
+    ]);
+    if (gen !== _rdState.gen) return;
+    _rdState.nextPractice = practiceR.ok ? practiceR.json?.practice ?? null : null;        // 过期响应丢弃（用户已切岗位/又刷新了一次）
     if (!rolesR.ok) {
       _rdState.roles = [];
       _rdState.recommended = [];
       rdRenderRoles();
       rdRenderRecommend();
       rdRenderError(rolesR.error);
-      rdRenderReadiness(); rdRenderGaps(); rdRenderToday(); // 空态也要渲染（不留"加载中…"）
+      rdRenderReadiness(); rdRenderGaps(); rdRenderToday(); rdRenderHero(); // 空态也要渲染（不留"加载中…"）
       return;
     }
     const roles = Array.isArray(rolesR.json.roles) ? rolesR.json.roles : [];
@@ -616,18 +977,26 @@ async function loadReadiness(force = false) {
     if (!roles.length) {
       // 空库：无目标岗位——不是错误，明确引导新增（AC8 的"可渲染"分支）
       _rdState.readiness = null; _rdState.history = []; _rdState.gaps = []; _rdState.summary = null; _rdState.today = [];
-      rdRenderReadiness(); rdRenderGaps(); rdRenderToday();
+      // 复习卡是全局的（不依赖目标岗位）——即使还没设岗位，"今天该复习"也成立
+      await rdSyncDue();
+      rdRenderReadiness(); rdRenderGaps(); rdRenderToday(); rdRenderHero();
       const at = rdEl("rd-updated"); if (at) at.textContent = new Date().toLocaleTimeString("zh-CN") + " 更新";
       return;
     }
     const q = rdQuery();
     const errors = [];
-    const [readyR, gapsR, todayR] = await Promise.all([
+    const [readyR, gapsR, todayR, dueR, retestR] = await Promise.all([
       rdFetch("/api/readiness/readiness" + q),
       rdFetch("/api/readiness/gaps" + q),
       rdFetch("/api/readiness/today" + q + (q ? "&" : "?") + "limit=20"),
+      // 到期复习数（服务型推送）：失败不影响就绪度主流程，静默降级为 0
+      rdFetch("/api/review/due"),
+      rdFetch("/api/retest/due?limit=1"),
     ]);
     if (gen !== _rdState.gen) return;
+    _rdState.dueCount = rdDueOf(dueR);
+    _rdState.dueCards = dueR.ok && Array.isArray(dueR.json?.due) ? dueR.json.due : [];
+    _rdState.retestTasks = retestR.ok && Array.isArray(retestR.json?.tasks) ? retestR.json.tasks : [];
     if (readyR.ok) {
       _rdState.readiness = readyR.json.readiness || null;
       _rdState.history = Array.isArray(readyR.json.history) ? readyR.json.history : [];
@@ -640,11 +1009,12 @@ async function loadReadiness(force = false) {
       _rdState.today = Array.isArray(todayR.json.items) ? todayR.json.items : [];
       _rdState.generatedAt = todayR.json.generatedAt || "";
     } else { _rdState.today = []; _rdState.generatedAt = ""; errors.push(todayR.error); }
-    rdRenderReadiness(); rdRenderGaps(); rdRenderToday();
+    rdRenderReadiness(); rdRenderGaps(); rdRenderToday(); rdRenderHero();
     rdRenderError(errors.join("；"));
     const at = rdEl("rd-updated");
     if (at) at.textContent = new Date().toLocaleTimeString("zh-CN") + " 更新";
-    _rdState.loaded = errors.length === 0;
+    _rdState.loaded = errors.length === 0 && practiceRevision === startedAtPracticeRevision;
+    rdMaybeAutoQuiz(); // 到点抽查：每天首次进入就绪度页、且有到期卡时主动弹一次
   } catch (e) {
     // 兜底：上面的 rdFetch 已吞掉错误，这里只防"渲染期异常"（绝不冒泡成未捕获错误 → 面板弹错误通知）
     if (gen === _rdState.gen) rdRenderError("加载就绪度失败：" + rdText(e?.message, String(e)));
@@ -710,10 +1080,10 @@ async function rdExtract() {
 }
 /**
  * 勾选今日待办（乐观更新；失败回滚，绝不假装成功）。
- * 口径（Lead 裁决）：勾选是**纯本地**的"今日待办打勾"，不是"标记已掌握"——
- * `readiness_gaps.state` 由证据推导（judgePoint），没有可写字段，写它会造出"没做也显示掌握"的假进度。
- * 这里仍然尝试 POST /api/readiness/today/complete：本轮后端未提供该路由，会返回可读错误并回滚；
- * 将来若补上该路由（做每日归档），这里的乐观更新/回滚逻辑无需改动即可生效。
+ * 口径：勾选是"今日待办打勾"，不是"标记已掌握"——
+ * `readiness_gaps.state` 由证据推导（judgePoint），不写它以免造出"没做也显示掌握"的假进度。
+ * 数据链路审计 S2：后端已补 /api/readiness/today/complete（daily_action_log 按 role+point+day 落库），
+ * 勾选真实持久化并纳入 gaps 缓存指纹；乐观更新/回滚逻辑保持，失败如实提示。
  */
 async function rdToggleDone(point, checked, inputEl) {
   if (!point) return;
@@ -721,18 +1091,18 @@ async function rdToggleDone(point, checked, inputEl) {
   // 先做本地乐观更新：点击立即有反馈，失败再回滚
   const it = _rdState.today.find((x) => rdText(x?.point, "") === point);
   if (it) it.done = checked;
-  rdRenderToday();
+  rdRenderToday(); rdRenderHero();
   try {
     const r = await rdFetch("/api/readiness/today/complete", { method: "POST", body: { point, done: checked, roleId: _rdState.roleId || undefined } });
     if (!r.ok) {
       if (it) it.done = !checked;                                 // 回滚
-      rdFormMsg("err", "打勾未写入后端：" + r.error + "（界面已回滚——本轮后端未提供该路由，勾选只在本地有效）");
+      rdFormMsg("err", "打勾未写入后端：" + r.error + "（界面已回滚，请重试）");
     } else {
-      rdFormMsg("ok", checked ? `已打勾（本地）：${point}` : `已取消打勾：${point}`);
+      rdFormMsg("ok", checked ? `已记录今日行动：${point}` : `已取消今日行动：${point}`);
     }
   } finally {
     delete _rdState.pending[point];
-    rdRenderToday();
+    rdRenderToday(); rdRenderHero();
     if (inputEl && inputEl.isConnected && inputEl.disabled) inputEl.disabled = false;
   }
 }
@@ -763,6 +1133,8 @@ function rdBind() {
   wrap.addEventListener("click", (e) => {
     const t = e.target instanceof Element ? e.target : null;
     if (!t) return;
+    const start = t.closest("[data-rd-start]");
+    if (start) { rdStartItem(start.dataset.rdStart); return; }
     const goto = t.closest("[data-rd-goto]");
     if (goto) { rdGoto(goto.dataset.rdGoto); return; }
     const rec = t.closest("[data-rd-rec]");
@@ -772,6 +1144,31 @@ function rdBind() {
     if (t.closest("#rd-extract")) { rdExtract(); return; }
     if (t.closest("#rd-gaps-toggle")) { _rdState.showAllGaps = !_rdState.showAllGaps; rdRenderGaps(); return; }
   });
+  // 定点复测弹窗事件（body 层，独立委托）
+  const retestOv = rdEl("retest-overlay");
+  if (retestOv && retestOv.dataset.bound !== "1") {
+    retestOv.dataset.bound = "1";
+    retestOv.addEventListener("click", (e) => {
+      const t = e.target instanceof Element ? e.target : null;
+      if (!t) return;
+      if (t === retestOv || t.closest("#retest-close") || t.closest("#retest-cancel")) { retestOv.classList.add("hidden"); return; }
+      if (t.closest("#retest-submit")) { rdSubmitRetest(); return; }
+    });
+  }
+  // 抽查弹窗事件（弹窗在 body 层、不在 wrap 内，所以不能靠上面的委托）。幂等：只绑一次。
+  const quizOv = rdEl("rd-quiz-overlay");
+  if (quizOv && quizOv.dataset.bound !== "1") {
+    quizOv.dataset.bound = "1";
+    quizOv.addEventListener("click", (e) => {
+      const t = e.target instanceof Element ? e.target : null;
+      if (!t) return;
+      if (t === quizOv || t.closest("#rd-quiz-close")) { rdCloseQuiz(); return; }
+      if (t.closest("#rd-quiz-reveal")) { _rdQuiz.revealed = true; rdRenderQuiz(); return; }
+      if (t.closest("#rd-quiz-finish")) { rdCloseQuiz(); return; }
+      const grade = t.closest("[data-rd-grade]");
+      if (grade) { rdGradeQuiz(grade.dataset.rdGrade); return; }
+    });
+  }
   wrap.addEventListener("change", (e) => {
     const t = e.target instanceof Element ? e.target : null;
     if (!t) return;
@@ -816,7 +1213,7 @@ window.addEventListener("mianshi:tabchange", (e) => {
   _rdState.active = true;
   if (!rdUp()) return;
   if (!_rdState.loaded) loadReadiness();
-  else { rdRenderRoles(); rdRenderRecommend(); rdRenderReadiness(); rdRenderGaps(); rdRenderToday(); } // 已有数据：重新渲染（不重复打后端）
+  else { rdRenderRoles(); rdRenderRecommend(); rdRenderReadiness(); rdRenderGaps(); rdRenderToday(); rdRenderHero(); } // 已有数据：重新渲染（不重复打后端）
 });
 
 // ============ 对外入口（Lead 接线用；经典脚本共享全局，不导出模块） ============

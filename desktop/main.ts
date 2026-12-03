@@ -610,6 +610,45 @@ safeHandle("interview:end", () => widgetPost("/api/interview/end", {}));
         safeHandle("review:retry", () => widgetGet("/api/review/retry"));
         safeHandle("widget:mastery", () => widgetGet("/api/mastery"));
 
+function cardSyncOrigin(): string {
+  const url = new URL(process.env.MIANSHI_CARD_SYNC_URL || "http://127.0.0.1:8911");
+  const loopback = ["127.0.0.1", "localhost", "[::1]"].includes(url.hostname);
+  if (url.username || url.password || (url.protocol !== "https:" && !(loopback && url.protocol === "http:"))) {
+    throw new Error("联机复习需要 HTTPS 服务地址，或本机 HTTP 服务");
+  }
+  return url.origin;
+}
+
+safeHandle("card-sync:open", async () => {
+  try {
+    await shell.openExternal(cardSyncOrigin());
+    return { ok: true };
+  } catch { return { ok: false, error: "无法打开联机卡组，请检查服务地址" }; }
+});
+
+safeHandle("card-sync:publish", async (_e, { id }: { id?: unknown } = {}) => {
+  if (typeof id !== "string" || !id) return { ok: false, error: "缺少复习卡 ID" };
+  const token = process.env.MIANSHI_CARD_SYNC_TOKEN;
+  if (!token || token.length < 32) return { ok: false, error: "桌面端尚未设置联机复习凭据" };
+  try {
+    const origin = cardSyncOrigin();
+    const result = await widgetGet("/api/review/publishable-card?id=" + encodeURIComponent(id));
+    if (!result?.ok || !result.card) return { ok: false, error: "无法读取本地复习卡" };
+    const response = await fetch(new URL("/api/sync/cards", origin), {
+      method: "POST",
+      headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+      body: JSON.stringify(result.card),
+      redirect: "error",
+      signal: AbortSignal.timeout(8000),
+    });
+    if (response.ok) return { ok: true };
+    if (response.status === 400) return { ok: false, error: "题目或答案超出联机卡片长度限制" };
+    if (response.status === 401) return { ok: false, error: "联机复习凭据无效" };
+    if (response.status === 409) return { ok: false, error: "联机卡组已保存这张卡的旧内容" };
+    return { ok: false, error: "联机卡组暂时无法保存" };
+  } catch { return { ok: false, error: "无法连接联机复习服务，请检查地址和服务状态" }; }
+});
+
 safeHandle("widget:notify", async (_e, { title, message }: { title?: unknown; message?: unknown }) => {
   // 系统通知（复用 node-notifier 同款 toast）
   // 安全：参数经 base64 + -EncodedCommand 传递（旧实现直接拼 PS 字符串有注入面）

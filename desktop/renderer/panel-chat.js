@@ -45,9 +45,9 @@ async function switchChatSession(sid) {
   loadChatSessions();
 }
 
-$("chat-new-session").addEventListener("click", () => {
+$("chat-new-session").addEventListener("click", async () => {
   if ($("chat-input").value.trim()) { // 有输入先保护（新建会丢弃未发送内容）
-    if (!confirm("切换到新对话？当前输入框内容将保留（不会丢失已发送的聊天记录）。")) return;
+    if (!(await window.__askConfirm("切换到新对话？当前输入框内容将保留（不会丢失已发送的聊天记录）。", { title: "新建对话" }))) return;
   }
   curSession = newSessionId();
   chatHistory = [];
@@ -62,7 +62,7 @@ $("chat-new-session").addEventListener("click", () => {
 
 $("chat-del-session").addEventListener("click", async () => {
   if (!sessions.some((s) => s.id === curSession)) return;
-  if (!confirm("删除当前会话？该会话的聊天记录将从本地删除（不可恢复）。")) return;
+  if (!(await window.__askConfirm("删除当前会话？该会话的聊天记录将从本地删除（不可恢复）。", { title: "删除会话", okText: "删除", danger: true }))) return;
   try {
     await window.kanban.chatSessionDelete(curSession);
     chatHistory = [];
@@ -144,6 +144,7 @@ async function sendChat() {
   const TOOL_LABEL = {
     web_search: "🔍 联网搜索", search_posts: "📡 搜面经", search_knowledge: "📚 查知识库",
     fetch_page: "📄 抓取网页", plan_task: "📋 拆解计划", start_interview: "🎤 模拟面试",
+    get_next_practice: "推荐一题",
     get_study_plan: "📖 查学习清单", get_recent_outputs: "🗂️ 查最近产出",
     search_questions: "❓ 搜题目", solve_question: "✍️ 解题讲解",
     ask_user: "❔ 问你", confirm: "🔐 权限确认", run_discover: "🤖 运行 agent",
@@ -165,6 +166,16 @@ async function sendChat() {
         const label = `${friendly(ev.name)}${ev.args?.query ? `「${ev.args.query}」` : ev.args?.topic ? `「${ev.args.topic}」` : ev.args?.url ? "" : ""}`;
         addToolChip(ev.name, label + "…", "running");
       } else if (ev.type === "tool_done") {
+        const practice = ev.name === "get_next_practice" ? ev.practice : null;
+        if (practice?.challengeId && !toolsBox.querySelector(".chat-practice")) {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "job-btn chat-practice";
+          button.textContent = `开始练习 · ${practice.title}`;
+          button.title = String(practice.reason || "");
+          button.addEventListener("click", () => { void gotoChallenge(practice.challengeId, practice.mode); });
+          toolsBox.appendChild(button);
+        }
         const t = toolChips.get(ev.name);
         if (t) { t.el.classList.remove("running"); t.el.classList.add("ok"); t.el.textContent = t.el.textContent.replace(/…$/, " ✅"); }
       } else if (ev.type === "tool_error") {
@@ -285,7 +296,7 @@ async function loadCrawlData() {
         <span class="t">${esc(f.title || "")}</span>
         <span style="color:#6c6c7c;font-size:10px">${esc(f.dir || "")}</span>
       </div>`).join("")
-    : '<div style="color:#7c7c7c;font-size:12px">暂无产出</div>';
+    : '<div style="color:#5f5e5a;font-size:12px">暂无产出</div>';
   // 今日推荐（笔试/面经轮转建议；点击用系统默认程序打开）
   const reco = r.plan || {};
   const recoItems = [...(reco.bishi || []).map((f) => ({ ...f, tag: "笔试" })), ...(reco.mianshi || []).map((f) => ({ ...f, tag: "面经" }))];
@@ -339,7 +350,7 @@ async function loadCrawlData() {
           <span class="tag ${r2.ok ? "" : "tag-fail"}">${r2.ok ? "✅" : "❌"} ${esc(r2.role)}</span>
           <span class="t">${esc(String(r2.model || "").slice(0, 22))}${r2.stream ? " ⤳" : ""}</span>
           <span style="color:#6c6c7c;font-size:10px">${r2.durationMs}ms ${r2.input_tokens ? "· " + r2.input_tokens + "→" + (r2.output_tokens || 0) + "tok" : ""}</span>
-        </div>`).join("") || '<div style="color:#7c7c7c;font-size:12px">暂无调用记录</div>';
+        </div>`).join("") || '<div style="color:#5f5e5a;font-size:12px">暂无调用记录</div>';
     }
   } catch { /* ignore */ }
   // 上下文计量（当前对话用量，防上下文盲区）
@@ -396,7 +407,7 @@ async function loadIhInChat() {
           </div>
         </div>`;
         }).join("")
-      : '<div style="color:#7c7c7c;font-size:12px">暂无面试记录，去「🎤 模拟面试」来一场吧</div>';
+      : '<div style="color:#5f5e5a;font-size:12px">暂无面试记录，去「🎤 模拟面试」来一场吧</div>';
     // 展开/收起 + 雷达图（dims 已存在 item.dataset 上）
     box.querySelectorAll(".iv-hist-item").forEach((item) => {
       const btn = item.querySelector(".iv-hist-expand");
@@ -418,7 +429,7 @@ async function loadIhInChat() {
     box.querySelectorAll(".iv-hist-del").forEach((btn) => {
       btn.addEventListener("click", async () => {
         const { id, label } = btn.dataset;
-        if (!id || !confirm(`确定删除这场复盘「${String(label || "模拟面试")}」吗？不可恢复。`)) return;
+        if (!id || !(await window.__askConfirm(`确定删除这场复盘「${String(label || "模拟面试")}」吗？不可恢复。`, { title: "删除复盘", okText: "删除", danger: true }))) return;
         try {
           const r = await fetch(API_BASE + "/api/interview/history/delete", {
             method: "POST", headers: { "Content-Type": "application/json" },
@@ -461,7 +472,7 @@ async function loadStudyNotes() {
           <span style="color:#6c6c7c;font-size:10px">${(n.size / 1024).toFixed(1)}KB</span>
           ${n.inPlan ? "" : `<button class="job-btn notes-learn-one" data-file="${esc(n.file)}" style="font-size:10px;padding:1px 6px;">转学习</button>`}
         </div>`).join("")
-      : '<div style="color:#7c7c7c;font-size:12px">暂无讲解存档（清单条目点「讲解」后生成）</div>';
+      : '<div style="color:#5f5e5a;font-size:12px">暂无讲解存档（清单条目点「讲解」后生成）</div>';
     box.querySelectorAll(".notes-learn-one").forEach((b) => {
       b.addEventListener("click", async () => {
         try {
@@ -861,7 +872,7 @@ async function sendAskAnswer(label) {
 
 // ============ 一键重启（改代码后点它即生效：自动检测并重建前端 bundle + 重启桌宠/后台服务） ============
 document.getElementById("restart-btn")?.addEventListener("click", async () => {
-  if (!confirm("确定重启桌宠吗？\n后台服务会一并重启（约 3-5 秒）。改过前端代码会自动重新构建，点这个就能生效。")) return;
+  if (!(await window.__askConfirm("确定重启桌宠吗？\n后台服务会一并重启（约 3-5 秒）。改过前端代码会自动重新构建，点这个就能生效。", { title: "重启桌宠", okText: "重启" }))) return;
   const btn = document.getElementById("restart-btn");
   btn.disabled = true;
   btn.textContent = "⏳";

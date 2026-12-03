@@ -342,9 +342,9 @@ async function loadZhenti() {
             body: JSON.stringify({ paperTestId: btn.dataset.id }),
           });
           const j = await res.json();
-          alert(j.ok ? `✅ 已加入学习清单：${j.topic}\n（练习后做错的题点「❌ 记错题」回流）` : "⚠️ " + (j.error || "失败"));
+          window.__toast(j.ok ? `✅ 已加入学习清单：${j.topic}\n（练习后做错的题点「❌ 记错题」回流）` : "⚠️ " + (j.error || "失败"));
           loadStudyPlan();
-        } catch (e) { alert("⚠️ " + e.message); }
+        } catch (e) { window.__toast("⚠️ " + e.message); }
       });
     });
     // 抓题目（保留能力：同会话扫码可用）
@@ -358,9 +358,9 @@ async function loadZhenti() {
             body: JSON.stringify({ paperTestId: btn.dataset.id }),
           });
           const j = await res.json();
-          if (!j.ok) { alert("⚠️ " + (j.error || "抓取失败")); }
-          else { alert(`✅ 抓到 ${j.questions.length} 道题（已缓存；完整题目在牛客答题页可回看）`); }
-        } catch (e) { alert("⚠️ " + e.message); }
+          if (!j.ok) { window.__toast("⚠️ " + (j.error || "抓取失败")); }
+          else { window.__toast(`✅ 抓到 ${j.questions.length} 道题（已缓存；完整题目在牛客答题页可回看）`); }
+        } catch (e) { window.__toast("⚠️ " + e.message); }
         finally { btn.disabled = false; btn.textContent = "📖 抓题目"; }
       });
     });
@@ -391,8 +391,8 @@ async function loadZhenti() {
             body: JSON.stringify({ paperId: btn.dataset.id, company: btn.dataset.company, paperTitle: btn.dataset.title, question, answer }),
           });
           const j = await res.json();
-          alert(j.ok ? `✅ 已入学习清单 + 复习卡：${j.topic}` : "⚠️ " + (j.error || "失败"));
-        } catch (e) { alert("⚠️ " + e.message); }
+          window.__toast(j.ok ? `✅ 已入学习清单 + 复习卡：${j.topic}` : "⚠️ " + (j.error || "失败"));
+        } catch (e) { window.__toast("⚠️ " + e.message); }
       });
     });
   } catch (e) {
@@ -504,7 +504,7 @@ async function toggleOjDetail(item, btn) {
   try {
     const res = await fetch(API_BASE + "/api/oj/detail?url=" + encodeURIComponent(btn.dataset.url));
     const j = await res.json();
-    if (!j.ok) { alert("⚠️ " + (j.error || "抓取失败")); return; }
+    if (!j.ok) { window.__toast("⚠️ " + (j.error || "抓取失败")); return; }
     const samples = (() => { try { return JSON.parse(j.samples || "[]"); } catch { return []; } })();
     const div = document.createElement("div");
     div.className = "oj-body";
@@ -525,7 +525,7 @@ async function toggleOjDetail(item, btn) {
     html += `<div style="margin-top:8px;color:#6a6790;font-size:11px;">看题不消耗牛客额度；去牛客在线答题可自测运行。</div>`;
     div.innerHTML = html;
     item.appendChild(div);
-  } catch (e) { alert("⚠️ " + e.message); }
+  } catch (e) { window.__toast("⚠️ " + e.message); }
   finally { btn.disabled = false; btn.textContent = "📖 看题"; }
 }
 
@@ -534,6 +534,7 @@ let challengeCat = "";
 let challengeDiff = 0;
 let chSearch = "";   // 搜索关键词（前端过滤：标题/描述/ID）
 let chDone = 0;      // 0 全部 / 1 未做 / 2 已做（前端过滤）
+const pendingChallengeRuns = new Map();
 let chMode = "core"; // 判题模式：core=LeetCode 核心代码（骨架函数判题）/ acm=标准输入输出（readline/print 用例比对）
 let chVisible = 60;  // 懒加载：每批条数（448 道全渲染太卡且难找）
 let chAll = [];      // 当前完整排序列表（过滤前）
@@ -546,7 +547,7 @@ async function loadChallenges() {
     const qs = new URLSearchParams();
     if (challengeCat) qs.set("category", challengeCat);
     if (challengeDiff) qs.set("difficulty", String(challengeDiff));
-    qs.set("mode", chMode); // 核心代码 / ACM 两种模式各自成集（秋招笔试卷子形态）
+    qs.set("mode", chMode); // 核心代码 / ACM 两种模式各自成集（技术笔试卷子形态）
     const res = await fetch(API_BASE + "/api/challenges?" + qs.toString());
     const j = await res.json();
     const statusEl = $("challenge-status");
@@ -586,7 +587,7 @@ function renderChallenges() {
   // 筛选 chips：判题模式 + 完成状态 + 分类 + 难度（搜索/状态前端过滤，模式/分类/难度走后端）
   cats.innerHTML =
     `<button class="oj-cat-chip" data-mode="core" style="${chMode === "core" ? activeChip : ""}" title="LeetCode 核心代码模式：只写函数体，判题器调用你的函数断言">📐 核心代码</button>` +
-    `<button class="oj-cat-chip" data-mode="acm" style="${chMode === "acm" ? activeChip : ""}" title="ACM 模式（秋招笔试卷子形态）：自己 readline() 读输入、print() 输出，按用例比对">🖥️ ACM 模式</button>` +
+    `<button class="oj-cat-chip" data-mode="acm" style="${chMode === "acm" ? activeChip : ""}" title="ACM 模式（技术笔试卷子形态）：自己 readline() 读输入、print() 输出，按用例比对">🖥️ ACM 模式</button>` +
     `<span style="width:1px;height:14px;background:rgba(109,79,216,.18);margin:0 2px;align-self:center;"></span>` +
     `<button class="oj-cat-chip" data-done="0" style="${!chDone ? activeChip : ""}">📋 全部</button>` +
     `<button class="oj-cat-chip" data-done="1" style="${chDone === 1 ? activeChip : ""}">🆕 未做</button>` +
@@ -623,7 +624,7 @@ function renderChallenges() {
     <div class="job-item" id="ch-${esc(p.id)}" title="点击展开/收起题干" style="cursor:pointer;">
       <div class="job-head">
         <span class="job-badge" style="background:${p.category === "handwrite" ? "rgba(58,141,90,.12)" : "rgba(109,79,216,.12)"};color:${p.category === "handwrite" ? "#1f6b3f" : "#5d48b8"};">${p.category === "handwrite" ? "✍️手写" : "🧮算法"}</span>
-        ${p.mode === "acm" ? '<span class="job-badge" style="background:rgba(13,102,201,.12);color:#0d66c9;" title="ACM 模式：自己读输入、自己输出（秋招笔试卷子形态）">🖥️ACM</span>' : ""}
+        ${p.mode === "acm" ? '<span class="job-badge" style="background:rgba(13,102,201,.12);color:#0d66c9;" title="ACM 模式：自己读输入、自己输出（技术笔试卷子形态）">🖥️ACM</span>' : ""}
         <span style="color:${dc};font-size:11px;">${dl}</span>
         <span style="font-size:11px;" title="面试出现频率">${freqStars(p.frequency)}</span>
         <span class="job-title">${esc(p.title)}</span>
@@ -776,7 +777,7 @@ function bindChPractice() {
         try {
           const res = await fetch(API_BASE + "/api/challenges/detail?id=" + encodeURIComponent(btn.dataset.id));
           const j = await res.json();
-          if (!j.ok) { alert("⚠️ " + (j.error || "加载失败")); return; }
+          if (!j.ok) { window.__toast("⚠️ " + (j.error || "加载失败")); return; }
           const c = j.detail;
           const div = document.createElement("div");
           div.className = "ch-editor";
@@ -838,9 +839,18 @@ function bindChPractice() {
           const resultEl = div.querySelector(".ch-editor-result");
           const runBtn = div.querySelector(".ch-editor-run");
           const markBtn = div.querySelector(".ch-editor-mark");
+          const previousRun = pendingChallengeRuns.get(btn.dataset.id);
+          if (previousRun) ed.setValue(previousRun.code);
           const run = async () => {
+            if (runBtn.disabled) return;
             const code = ed.getValue();
             if (!code.trim()) { stateEl.textContent = "⚠️ 先写代码"; return; }
+            const challengeId = btn.dataset.id;
+            const pending = pendingChallengeRuns.get(challengeId);
+            const submissionId = pending?.code === code
+              ? pending.submissionId
+              : (window.crypto?.randomUUID?.() || `p-${Date.now()}-${Math.random().toString(36).slice(2)}`);
+            pendingChallengeRuns.set(challengeId, { code, submissionId });
             runBtn.disabled = true;
             runBtn.textContent = "⏳ 判题中…";
             resultEl.style.display = "none";
@@ -848,10 +858,18 @@ function bindChPractice() {
             try {
               const r = await fetch(API_BASE + "/api/challenges/run", {
                 method: "POST", headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ id: btn.dataset.id, userCode: code }),
+                body: JSON.stringify({ id: challengeId, userCode: code, submissionId }),
               });
               const j = await r.json();
-              const pass = j.ok && j.success;
+              if (!r.ok || !j.ok) {
+                if (r.status === 409 && pendingChallengeRuns.get(challengeId)?.submissionId === submissionId) pendingChallengeRuns.delete(challengeId);
+                stateEl.textContent = j.error || "判题未完成，请重试";
+                return;
+              }
+              if (pendingChallengeRuns.get(challengeId)?.submissionId === submissionId) pendingChallengeRuns.delete(challengeId);
+              if (j.attempt?.recorded) window.dispatchEvent(new Event("practice-attempt-recorded"));
+              if (!div.isConnected) return;
+              const pass = j.success;
               const lines = [];
               lines.push(pass ? "🎉 全部通过 ✅" : "❌ 有测试未通过");
               lines.push(`⏱ ${j.durationMs} ms · ${(j.tests || []).length} 个测试`);
@@ -875,7 +893,7 @@ function bindChPractice() {
               const rf = j.reflow || {};
               if (rf.error) lines.push("⚠️ 回流失败：" + String(rf.error).slice(0, 80));
               if (rf.done) lines.push("♻️ 已自动标记完成（题库进度 + 学习进度回流）");
-              if (rf.wrong) lines.push("♻️ 已记入错题：wrong_count+1 + 薄弱点 + 复习卡（到期会提醒复习）");
+              if (rf.wrong) lines.push("♻️ 已记入错题，下次推荐会参考这个结果");
               resultEl.textContent = lines.join("\n");
               resultEl.style.display = "block";
               if (pass) {
@@ -885,7 +903,7 @@ function bindChPractice() {
                 markBtn.style.display = "inline-block";
               } else {
                 stateEl.textContent = rf.wrong
-                  ? "❌ 未通过——已自动记入错题/复习卡，可继续改代码重跑"
+                  ? "❌ 未通过——已记录错题，可继续改代码重跑"
                   : "❌ 未通过——可继续改代码重跑，或点列表里的「❌ 不会」记入薄弱点";
               }
             } catch (e) {
@@ -911,7 +929,7 @@ function bindChPractice() {
               loadChallenges();
             } catch (e) { stateEl.textContent = "⚠️ " + e.message; }
           });
-        } catch (e) { alert("⚠️ " + e.message); }
+        } catch (e) { window.__toast("⚠️ " + e.message); }
         finally { btn.disabled = false; btn.textContent = "✍️ 做题"; }
       });
     });
@@ -991,6 +1009,10 @@ async function gotoChallenge(challengeId, mode) {
   const id = String(challengeId || "");
   if (!id) return;
   if (typeof switchTab === "function") switchTab("practice");
+  // 深链定位的是原生编辑器，先确保它可见。
+  if (document.getElementById("practice-native")?.style.display === "none") {
+    await window.switchRenderer?.("practice", "native");
+  }
   // 模式未知（复习卡只存题目 id）→ 先试 core，找不到再试 acm；给了 mode 就只用那个模式
   const wanted = String(mode || "") === "acm" ? "acm" : String(mode || "") === "core" ? "core" : "";
   const modes = wanted ? [wanted] : ["core", "acm"];
@@ -1163,15 +1185,15 @@ $("zhenti-details-btn")?.addEventListener("click", async () => {
 // 保存牛客 Cookie
 $("zhenti-cookie-btn")?.addEventListener("click", async () => {
   const cookie = $("zhenti-cookie").value.trim();
-  if (!cookie) { alert("请先粘贴 Cookie"); return; }
+  if (!cookie) { window.__toast("请先粘贴 Cookie"); return; }
   try {
     const res = await fetch(API_BASE + "/api/zhenti/cookie", {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ cookie }),
     });
     const j = await res.json();
-    alert(j.ok ? `✅ Cookie 已保存（${j.count} 个字段）——真题项点「📖 抓题目」抓完整题干` : "⚠️ " + (j.error || "保存失败"));
-  } catch (e) { alert("⚠️ " + e.message); }
+    window.__toast(j.ok ? `✅ Cookie 已保存（${j.count} 个字段）——真题项点「📖 抓题目」抓完整题干` : "⚠️ " + (j.error || "保存失败"));
+  } catch (e) { window.__toast("⚠️ " + e.message); }
 });
 
 // ============ 语音输入（🎤）：本地 ASR 转写 → 回填输入框 ============
@@ -1621,7 +1643,7 @@ async function loadSchedule() {
     list.querySelectorAll(".sched-del").forEach((btn) => {
       btn.addEventListener("click", async () => {
         const id = btn.dataset.id;
-        if (!window.confirm("删除这条日程？删除后不再提醒（邮箱里的原始邮件不受影响）。")) return;
+        if (!(await window.__askConfirm("删除这条日程？删除后不再提醒（邮箱里的原始邮件不受影响）。", { title: "删除日程", okText: "删除", danger: true }))) return;
         btn.disabled = true;
         try {
           const r = await fetch(API_BASE + "/api/schedule/delete", {

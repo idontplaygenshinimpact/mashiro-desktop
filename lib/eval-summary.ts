@@ -31,15 +31,41 @@ export function appendEvalSummary(fields: readonly (string | number)[]): boolean
   }
 }
 
+/**
+ * 解析一行 CSV，正确处理引号包裹（含逗号/换行/转义引号）——与 appendEvalSummary 的写入口径对称。
+ * M8 修复：原实现直接 l.split(",")，但写入端对含逗号字段做了引号转义 →
+ * 含逗号的模型名/错误信息会被拆错列，导致 bench:gate 读错 pass1/failCount。
+ */
+function parseCsvLine(line: string): string[] {
+  const out: string[] = [];
+  let cur = "";
+  let inQuotes = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (inQuotes) {
+      if (ch === '"') {
+        if (line[i + 1] === '"') { cur += '"'; i++; } // 转义引号 ""
+        else inQuotes = false;
+      } else cur += ch;
+    } else if (ch === '"') {
+      inQuotes = true;
+    } else if (ch === ",") {
+      out.push(cur); cur = "";
+    } else cur += ch;
+  }
+  out.push(cur);
+  return out;
+}
+
 /** 读全部行（bench-compare 用）；返回对象数组或 [] */
 export function readEvalSummary() {
   try {
     if (!existsSync(SUMMARY_FILE)) return [];
     const lines = readFileSync(SUMMARY_FILE, "utf8").split(/\r?\n/).filter(Boolean);
     if (lines.length < 2) return [];
-    const keys = lines[0].split(",");
+    const keys = parseCsvLine(lines[0]);
     return lines.slice(1).map((l) => {
-      const vals = l.split(",");
+      const vals = parseCsvLine(l);
       const o: Record<string, string> = {}; // .ts 里 JSDoc @type 断言不生效——必须用 TS 语法
       keys.forEach((k, i) => { o[k] = vals[i] ?? ""; });
       return o;

@@ -358,7 +358,7 @@ test("getCuratedMemory limit 生效", () => {
 });
 
 test("injectCuratedIntoPrompt 追加长期记忆章节 + 空记忆不追加", () => {
-  const base = "你是前端秋招助手。";
+  const base = "你是前端面试陪练。";
   assert.equal(memory.injectCuratedIntoPrompt(base), base, "无长期记忆时原样返回");
   db.prepare("INSERT INTO curated_memory (id, topic, content, source_ref, importance, origin, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?)")
     .run("cm_i", "事件循环", "宏任务先于微任务", "weak:事件循环", 4, "agent", 1000, 1000);

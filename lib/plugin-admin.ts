@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import { db } from "./db.mjs";
 import { discoverPlugins, loadPlugin, type LoadedPlugin, type PluginApi, type PluginEntry } from "./plugin-loader.ts";
 import { readJsonSafe } from "./atomic-json.ts";
+import { errMsg } from "./text-utils.ts"; // 技术债 L3 同类收敛：错误转字符串单点
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DISABLED_PREFIX = "plg_disabled_"; // 停用标记：settings key（值为 "1"）
@@ -36,8 +37,6 @@ export interface InstallPluginOptions {
   pluginsDir?: string;
   market?: MarketEntry[];
 }
-
-const errMsg = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
 function defaultPluginsDir(): string {
   return process.env.MIANSHI_PLUGINS_DIR || path.join(ROOT, "plugins");

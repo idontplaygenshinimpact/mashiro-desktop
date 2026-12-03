@@ -141,7 +141,11 @@ scenario("上下文压缩：长对话触发 compaction 且回答正常", async (
     longHistory.push({ role: "assistant", content: `回答${i}` + "宏任务微任务详解".repeat(60) });
   }
   const r = await chatWithAgent("新问题", longHistory);
-  return { ok: r.reply === "压缩后正常回答。", detail: `回复:${r.reply.slice(0, 12)}` };
+  // S5：不能只断言回复文本——否则把压缩实现整个删掉，本场景仍会通过（假阳性）。
+  // 断言 trace_tools 里确有 compact_messages 记录，证明压缩真的被触发执行。
+  const compacted = db.prepare("SELECT COUNT(*) n FROM trace_tools WHERE tool_name='compact_messages'").get().n;
+  const ok = r.reply === "压缩后正常回答。" && Number(compacted) > 0;
+  return { ok, detail: `回复:${r.reply.slice(0, 12)} 压缩记录:${compacted}` };
 });
 
 scenario("语音稿分离：【语音】标记从回复中剥离（voice 恒空）", async () => {
@@ -545,6 +549,9 @@ if (CHILD_ID) {
       if (!r.ok) taxonomy[r.taxonomy || "state_mismatch"] = (taxonomy[r.taxonomy || "state_mismatch"] || 0) + 1;
     }
   }
+  // M8 修复：原 CSV 写 taxonomy.failCount ?? 0，但 taxonomy 无该字段 → 失败数恒写 0。
+  // 用实际失败运行总数（所有场景 × REPEAT 中未通过的次数）。
+  const failCount = agg.reduce((sum, a) => sum + a.runs.filter((r) => !r.ok).length, 0);
 
   console.log("[场景]");
   for (const a of agg) {
@@ -593,7 +600,7 @@ if (CHILD_ID) {
     appendEvalSummary([
       new Date().toISOString(), "B", "agent", "mock", "mock-llm",
       Math.round((pass1Total / total) * 100), 0, 0, 0, 0, 0, 0,
-      0, 0, 0, 0, Math.round((pass1Total / total) * 100), taxonomy.failCount ?? 0, pass1Total === total ? 0 : 1,
+      0, 0, 0, 0, Math.round((pass1Total / total) * 100), failCount, pass1Total === total ? 0 : 1,
     ]);
   }
   process.exit(pass1Total === total ? 0 : 1);

@@ -302,6 +302,7 @@ test("ACM：做题展示测试用例（输入/期望），判题失败给逐用�
     assert.match(result, /实际：0/, "应显示实际输出");
     assert.match(result, /已记入错题/, "回流结果应如实展示");
     assert.equal(ctx.window.__seen.runBody.id, "acm-sum-n", "判题请求应带题目 id（服务端按题目 mode 走 ACM 分支）");
+    assert.match(ctx.window.__seen.runBody.submissionId, /^[A-Za-z0-9_-]+$/, "判题请求包含可重试的提交 ID");
   } finally {
     ctx.window.clearAllTimers();
     ctx.dom.window.close();

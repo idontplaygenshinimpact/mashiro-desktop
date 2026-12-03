@@ -51,6 +51,13 @@ export function registerReviewRoutes(router: Router, ctx: ReviewRoutesCtx = {}):
     { output: ReviewRetryOutput }
   ));
 
+  router.route("/api/review/publishable-card", "GET", (req: IncomingMessage, res: ServerResponse, url?: URL) => {
+    const id = (url ?? new URL(req.url || "/", "http://localhost")).searchParams.get("id") || "";
+    const card = reviewApi.review.getPublishableCard(id);
+    res.writeHead(card ? 200 : 404, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+    res.end(JSON.stringify(card ? { ok: true, card } : { ok: false, error: "找不到本地复习卡" }));
+  });
+
   router.route("/api/review/wrong", (req: IncomingMessage, res: ServerResponse) => {
     // 错题本：答错 >=2 次的卡（错题自动讲解闭环）
     try {

@@ -1,4 +1,4 @@
-// plugins/job-hunter/server.ts —— 秋招助手插件入口
+// plugins/job-hunter/server.ts —— 面试陪练插件入口
 // 协议：导出 register(api)，api = { router, db, getCorsOrigin, laneSubmit, ... }
 // 聚合 12 个业务路由域（面试/清单/复习/题库/真题/校招/邮件/知识库/专注/爬取产出/通知），
 // 业务域共享 lib/ 底层模块（单一数据源，闭环依赖不拆散）
@@ -18,6 +18,7 @@ import { registerFocusRoutes } from "./routes/focus.mjs";
 import { registerMailRoutes } from "./routes/mail.mjs";
 import { registerRssRoutes } from "./routes/rss.mjs";
 import { registerReadinessRoutes } from "./routes/readiness.mjs";
+import { registerRetestRoutes } from "./routes/retest.mjs";
 import type { Router } from "#lib/routes/router.mjs";
 
 /** 插件元信息（manifest 同源：id/name/version） */
@@ -41,7 +42,7 @@ export interface PluginApi {
   laneSubmit?: (...args: any[]) => any;
 }
 
-export const meta: PluginMeta = { id: "job-hunter", name: "秋招助手", version: "0.1.0" };
+export const meta: PluginMeta = { id: "job-hunter", name: "面试陪练", version: "0.1.0" };
 
 export function register(api: PluginApi): { ok: boolean } {
   const { router, getCorsOrigin, laneSubmit } = api;
@@ -62,5 +63,7 @@ export function register(api: PluginApi): { ok: boolean } {
   registerRssRoutes(router);
   // 目标岗位就绪度闭环（2026-10-17：目标岗位 → 考点缺口 → 今日行动 + 就绪度）
   registerReadinessRoutes(router);
+  // Spring 迭代：定点复测（复盘错因 → 隔天换问法闭卷复测 → 通过才清薄弱点）
+  registerRetestRoutes(router);
   return { ok: true };
 }

@@ -105,6 +105,8 @@ contextBridge.exposeInMainWorld("kanban", /** @type {import("./kanban-api").Kanb
   invStatus: () => ipcRenderer.invoke("interview:status"),
   // 复习
   reviewDue: () => ipcRenderer.invoke("review:due"),
+  openCardSync: () => ipcRenderer.invoke("card-sync:open"),
+  publishSyncCard: (id) => ipcRenderer.invoke("card-sync:publish", { id }),
   reviewSubmit: (id, rating) => ipcRenderer.invoke("review:submit", { id, rating }),
   reviewFeedback: () => ipcRenderer.invoke("review:feedback"),
   reviewRetry: () => ipcRenderer.invoke("review:retry"),
