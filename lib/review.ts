@@ -295,7 +295,12 @@ export const review = {
         const xTokens = asciiTokens(xTitle + " " + xc);
         return [...tokens].some((t) => xTokens.has(t));
       });
-      if (q?.referenceAnswer) answer = q.referenceAnswer;
+      // 题面用题库里的独立问答题（比"请完整实现并讲清原理…"更像单独复习时的问题）
+      if (q?.referenceAnswer) {
+        answer = q.referenceAnswer;
+        const vq = q.variants?.[0]?.question;
+        if (vq) question = vq;
+      }
     } catch { /* 复测题库不可用 → 走下面的兜底 */ }
 
     // ② 有原题 id → 补齐来源与题面。原题 description **不再当答案**（它是题目，不是答案）

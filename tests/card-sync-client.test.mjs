@@ -88,15 +88,21 @@ test("手机复习页断网重开后补传评分，桌面读回结果并处理�
   async function connect(context) {
     const page = await context.newPage();
     await page.goto(base);
+    // 新版首屏是「今日」；未连接时被引导到设置页填凭据
     await page.locator("#token").fill(token);
     await page.getByRole("button", { name: "连接", exact: true }).click();
-    await page.getByText("同步完成", { exact: true }).waitFor();
+    // 连接成功回到今日，出现「开始复习」才算真的读到卡
+    const start = page.getByRole("button", { name: "开始复习" });
+    await start.waitFor({ timeout: 12000 });
+    await start.click();
     await page.getByRole("heading", { name: "LRU 如何淘汰旧键？" }).waitFor();
     return page;
   }
 
   const desktop = await connect(await browser.newContext());
   const phoneContext = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true });
+  // 老版 Android WebView 有 AbortController，但没有 AbortSignal.timeout。
+  await phoneContext.addInitScript(() => { delete AbortSignal.timeout; });
   const phone = await connect(phoneContext);
   const failures = [];
   phone.on("requestfailed", (req) => failures.push(req.method() + " " + new URL(req.url()).pathname + " " + req.failure()?.errorText));
@@ -105,29 +111,124 @@ test("手机复习页断网重开后补传评分，桌面读回结果并处理�
   await phone.getByRole("button", { name: "显示答案" }).click();
   await phone.getByText("删除双向链表尾部的节点。").waitFor();
   await phone.getByRole("button", { name: "记得", exact: true }).click();
-  await phone.getByText("有评分待同步").waitFor();
+  // 单卡一轮：评分后立刻进小结，待同步数为 1（先写本机，不等网络）
+  await phone.getByText("本轮完成").waitFor();
+  assert.equal(await phone.locator("#summary-pending").textContent(), "1");
   assert.equal(store.changes(0, 100).cards.length, 1);
 
   await phone.reload();
-  await phone.getByText("有评分待同步").waitFor();
+  // 强制停止/刷新后：待同步队列仍在，记录页可见
+  await phone.getByRole("button", { name: "记录" }).first().click();
+  await phone.getByText("待同步（1）").waitFor();
   await phoneContext.setOffline(false);
+  // 同步状态在设置页可见（今日页只有徽标）；切过去确认补传完成
+  await phone.getByRole("button", { name: "设置" }).click();
   try {
     await phone.getByText("同步完成", { exact: true }).waitFor({ timeout: 12000 });
   } catch (error) {
-    throw new Error("恢复联网后状态：" + await phone.locator("#status").textContent() + " " + failures.join(", "), { cause: error });
+    throw new Error("恢复联网后状态：" + await phone.locator("#settings-status").textContent() + " " + failures.join(", "), { cause: error });
   }
-  await phone.getByText("上次评分 · 记得").waitFor();
   const [update] = store.changes(published.sequence, 100).cards;
   assert.equal(update.lastRating, 2);
   assert.equal(update.version, 2);
   assert.ok(update.nextDueAt > update.lastReviewedAt);
 
+  // 记录页能看到刚才这次评分（评分档位 + 下次复习时间）
+  // 注意：复习页里也有同名评分按钮（隐藏态），所以按记录列表内定位，避免 getByText 撞名。
+  await phone.getByRole("button", { name: "记录" }).first().click();
+  try {
+    await phone.locator("#history .pill", { hasText: "记得" }).first().waitFor({ timeout: 8000 });
+  } catch (error) {
+    const dump = await phone.evaluate(() => ({
+      history: document.getElementById("history")?.textContent,
+      pending: document.getElementById("pending")?.textContent,
+      badge: document.getElementById("sync-badge")?.textContent,
+      status: document.getElementById("settings-status")?.textContent,
+    }));
+    throw new Error("记录页未出现评分：" + JSON.stringify(dump) + " " + failures.join(","), { cause: error });
+  }
+
+  // 桌面端基于旧版本评分 → 冲突提示 + 可撤下恢复
   await desktop.getByRole("button", { name: "显示答案" }).click();
   await desktop.getByRole("button", { name: "模糊", exact: true }).click();
+  await desktop.getByRole("button", { name: "记录" }).first().click();
   await desktop.getByText("另一台设备已更新此卡", { exact: false }).waitFor();
   await desktop.getByRole("button", { name: "撤下待同步评分" }).click();
-  await desktop.getByText("有评分待同步").waitFor({ state: "hidden" });
-  assert.equal(await desktop.locator("#due").textContent(), await phone.locator("#due").textContent());
-  await desktop.getByText("上次评分 · 记得").waitFor();
+  await desktop.getByText("另一台设备已更新此卡", { exact: false }).waitFor({ state: "hidden" });
+  await desktop.locator("#history .pill", { hasText: "记得" }).first().waitFor();
   assert.deepEqual(store.changes(published.sequence, 100).cards, [update]);
+});
+
+test("移动端空态：空卡组给出发布引导，今日零到期给出下次时间", { timeout: 30000 }, async (t) => {
+  if (!existsSync(chromium.executablePath())) return t.skip("没有安装 Playwright Chromium");
+  const browser = await chromium.launch();
+  const store = new CardSyncStore(":memory:");
+  const token = "test-fixture-secret-for-empty-state";
+  const server = createCardSyncServer(store, token);
+  t.after(async () => {
+    await browser.close();
+    await new Promise((resolve) => server.close(resolve));
+    store.close();
+  });
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  const base = "http://127.0.0.1:" + server.address().port;
+
+  const page = await (await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true })).newPage();
+  await page.goto(base);
+  // 未连接 → 被引导到设置页
+  await page.locator("#token").fill(token);
+  await page.getByRole("button", { name: "连接", exact: true }).click();
+  // 空卡组：给出"还没有复习卡"与去桌面发布的下一步
+  await page.getByText("还没有复习卡").waitFor({ timeout: 12000 });
+  await page.getByRole("button", { name: "立即同步" }).waitFor();
+
+  // 发布一张但让它"未到期"（nextDueAt 很远）→ 今日零到期，显示下次时间
+  store.publish({ id: "future", question: "未来才到期的卡", answer: "答案", sourceId: "practice:future" });
+  // 直接评到未来（rating 3 = 很熟悉，FSRS 排到数天后）
+  const [card] = store.changes(0, 10).cards;
+  store.applyReview({ operationId: "seed-future", cardId: card.id, baseVersion: card.version, rating: 3, occurredAt: Date.now() });
+  await page.getByRole("button", { name: "设置" }).click();
+  await page.getByRole("button", { name: "立即同步" }).click();
+  await page.getByRole("button", { name: "今日" }).click();
+  await page.getByText("今天没有到期卡").waitFor({ timeout: 12000 });
+  assert.match(await page.locator("#empty-desc").textContent(), /下一张/, "应告知下次到期时间");
+});
+
+test("移动端同步失败：状态可见且不影响继续复习", { timeout: 30000 }, async (t) => {
+  if (!existsSync(chromium.executablePath())) return t.skip("没有安装 Playwright Chromium");
+  const browser = await chromium.launch();
+  const store = new CardSyncStore(":memory:");
+  const token = "test-fixture-secret-for-sync-failure";
+  const server = createCardSyncServer(store, token);
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  const port = server.address().port;
+  const base = "http://127.0.0.1:" + port;
+  store.publish({ id: "keep", question: "断网也能复习的卡", answer: "答案在这里", sourceId: "practice:keep" });
+  t.after(async () => { await browser.close(); });
+
+  const page = await (await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true })).newPage();
+  await page.goto(base);
+  await page.locator("#token").fill(token);
+  await page.getByRole("button", { name: "连接", exact: true }).click();
+  const start = page.getByRole("button", { name: "开始复习" });
+  await start.waitFor({ timeout: 12000 });
+
+  // 服务端挂掉 + 断网：同步失败，但已下载的卡仍能刷
+  await new Promise((resolve) => server.close(resolve));
+  await page.context().setOffline(true);
+  await page.getByRole("button", { name: "设置" }).click();
+  await page.getByRole("button", { name: "立即同步" }).click();
+  await page.getByText("离线", { exact: false }).first().waitFor({ timeout: 10000 });
+
+  await page.getByRole("button", { name: "今日" }).click();
+  await start.click();
+  await page.getByRole("button", { name: "显示答案" }).click();
+  await page.getByText("答案在这里").waitFor();
+  await page.getByRole("button", { name: "记得", exact: true }).click();
+  // 断网也能完成本轮，评分落本机待补传
+  await page.getByText("本轮完成").waitFor();
+  assert.equal(await page.locator("#summary-pending").textContent(), "1");
+  store.close();
 });

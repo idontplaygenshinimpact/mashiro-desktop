@@ -2,56 +2,118 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#f7f5fb">
-  <title>Mashiro 联机复习</title>
+  <title>Mashiro 复习</title>
   <link rel="stylesheet" href="./style.css">
   <script type="module" src="./app.js"></script>
 </head>
 <body>
   <header class="topbar">
-    <div><strong>Mashiro</strong> <span>联机复习</span></div>
-    <button id="refresh" type="button">同步</button>
+    <div class="brand"><strong>Mashiro</strong> <span>复习</span></div>
+    <!-- 状态徽标：离线/待同步/同步失败一眼可见（点开跳记录页处理） -->
+    <button id="sync-badge" class="badge" type="button" hidden></button>
   </header>
+
   <main>
-    <aside>
-      <details id="connection">
-        <summary>连接学习服务</summary>
-        <form id="connect">
-          <label id="endpoint-label" hidden>服务地址
-            <input id="endpoint" type="url" placeholder="https://你的服务地址">
-          </label>
-          <label>访问凭据
-            <input id="token" type="password" autocomplete="off" required>
-          </label>
-          <button type="submit">连接</button>
-        </form>
-      </details>
-      <nav aria-label="复习卡">
-        <h2>联机卡组</h2>
-        <p id="today"></p>
-        <ul id="cards"></ul>
-      </nav>
-    </aside>
-    <section class="workspace" aria-label="复习">
-      <p id="status" role="status">正在读取本地卡片…</p>
+    <!-- ============ 今日 ============ -->
+    <section id="tab-today" class="tab" aria-label="今日">
+      <div id="today-hero" class="hero">
+        <p class="hero-label">今天到期</p>
+        <p class="hero-count"><span id="due-count">0</span><span class="hero-unit">张</span></p>
+        <p id="due-hint" class="hero-hint"></p>
+        <button id="start-review" class="btn-primary btn-xl" type="button">开始复习</button>
+      </div>
+      <!-- 三种空态：首次连接 / 已连接无卡 / 今日零到期（由 render 选择展示） -->
+      <div id="today-empty" class="empty" hidden>
+        <p id="empty-title" class="empty-title"></p>
+        <p id="empty-desc" class="empty-desc"></p>
+        <button id="empty-action" class="btn-ghost btn-xl" type="button" hidden></button>
+      </div>
+      <p id="status" class="sr-only" role="status" aria-live="polite"></p>
+    </section>
+
+    <!-- ============ 复习卡 ============ -->
+    <section id="tab-review" class="tab" aria-label="复习卡" hidden>
+      <div class="review-head">
+        <span id="review-progress" class="progress-text">第 0/0 张</span>
+        <button id="exit-review" class="btn-link" type="button">退出</button>
+      </div>
+      <div class="progress-track" aria-hidden="true"><div id="review-progress-bar" class="progress-fill"></div></div>
+
       <article id="card" hidden>
-        <p id="source"></p>
-        <h1 id="question"></h1>
-        <button id="flip" class="primary" type="button">显示答案</button>
-        <p id="answer" hidden></p>
-        <div id="ratings" class="ratings" hidden>
-          <button type="button" data-rating="0">忘记了</button>
-          <button type="button" data-rating="1">模糊</button>
-          <button type="button" data-rating="2">记得</button>
-          <button type="button" data-rating="3">很熟悉</button>
+        <p id="source" class="card-source"></p>
+        <h1 id="question" class="card-question"></h1>
+        <button id="flip" class="btn-primary btn-xl btn-flip" type="button">显示答案</button>
+        <div id="answer-wrap" class="answer-wrap" hidden>
+          <p class="answer-label">参考答案</p>
+          <p id="answer" class="card-answer"></p>
         </div>
-        <p id="due"></p>
-        <p id="last-rating" hidden></p>
-        <button id="next" type="button" hidden>下一张到期卡</button>
+        <div id="ratings" class="ratings" hidden>
+          <button type="button" class="rate r0" data-rating="0">忘记了</button>
+          <button type="button" class="rate r1" data-rating="1">模糊</button>
+          <button type="button" class="rate r2" data-rating="2">记得</button>
+          <button type="button" class="rate r3" data-rating="3">很熟悉</button>
+        </div>
+        <p id="due" class="card-due"></p>
+        <p id="last-rating" class="card-last" hidden></p>
       </article>
-      <section id="pending" aria-label="待同步记录"></section>
+
+      <!-- 本轮小结 -->
+      <div id="summary" class="summary" hidden>
+        <p class="summary-eyebrow">本轮完成</p>
+        <p class="summary-count"><span id="summary-total">0</span><span class="hero-unit">张</span></p>
+        <ul class="summary-list">
+          <li><span>已同步</span><b id="summary-synced">0</b></li>
+          <li><span>待同步</span><b id="summary-pending">0</b></li>
+          <li id="summary-next-row"><span>下次复习</span><b id="summary-next">—</b></li>
+        </ul>
+        <button id="summary-back" class="btn-primary btn-xl" type="button">回到今日</button>
+        <button id="summary-log" class="btn-ghost" type="button">查看记录</button>
+      </div>
+    </section>
+
+    <!-- ============ 记录 ============ -->
+    <section id="tab-log" class="tab" aria-label="记录" hidden>
+      <h2 class="section-title">待同步</h2>
+      <div id="pending" class="pending-list"></div>
+      <h2 class="section-title">最近复习</h2>
+      <ul id="history" class="history-list"></ul>
+      <p id="history-empty" class="empty-desc" hidden>还没有复习记录。刷完一轮就会出现在这里。</p>
+    </section>
+
+    <!-- ============ 设置 ============ -->
+    <section id="tab-settings" class="tab" aria-label="设置" hidden>
+      <h2 class="section-title">连接学习服务</h2>
+      <form id="connect" class="connect-form">
+        <label id="endpoint-label" hidden>服务地址
+          <input id="endpoint" type="url" inputmode="url" autocomplete="off" placeholder="https://192.168.1.10:8911">
+        </label>
+        <label>访问凭据
+          <input id="token" type="password" autocomplete="off" placeholder="至少 32 位凭据" required>
+        </label>
+        <button type="submit" class="btn-primary btn-lg">连接</button>
+      </form>
+      <button id="refresh" class="btn-ghost btn-lg" type="button">立即同步</button>
+      <p id="settings-status" class="settings-status"></p>
+      <p class="settings-note">凭据与地址保存在本机；离线时已下载的卡仍可复习，评分会在联网后自动补传。</p>
     </section>
   </main>
+
+  <!-- 底部导航：拇指可达区，安全区内边距 -->
+  <nav class="tabbar" aria-label="主导航">
+    <button type="button" data-tab="today" class="tab-btn" aria-current="page">
+      <span class="tab-icon" aria-hidden="true">◉</span><span>今日</span>
+    </button>
+    <button type="button" data-tab="review" class="tab-btn">
+      <span class="tab-icon" aria-hidden="true">▤</span><span>复习卡</span>
+    </button>
+    <button type="button" data-tab="log" class="tab-btn">
+      <span class="tab-icon" aria-hidden="true">☰</span><span>记录</span>
+    </button>
+    <button type="button" data-tab="settings" class="tab-btn">
+      <span class="tab-icon" aria-hidden="true">⚙</span><span>设置</span>
+    </button>
+  </nav>
 </body>
 </html>
