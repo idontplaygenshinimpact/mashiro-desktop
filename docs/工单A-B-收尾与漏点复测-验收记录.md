@@ -39,9 +39,12 @@
 
 | 项 | 值 |
 | --- | --- |
-| APK | 见下方"构建结果"（CI 产物） |
-| commit | 见下方"构建结果" |
-| SHA-256 | 见下方"构建结果" |
+| APK | `dist/apk/mashiro-debug.apk`（4,141,535 字节） |
+| commit | `b7797ae` |
+| CI | [run 47353467694](https://github.com/idontplaygenshinimpact/mashiro-desktop/actions/runs/47353467694) · JDK 21 / SDK 36 |
+| SHA-256 | `dba6f429d6d0730d8ab4077329f0fff34d64fd863a3255b4b715aff9edbb9d30` |
+
+包内核对（解包 `assets/public`）：`index.html` 含「加入定点复测」，`app.js` 含 `siAddRetest` 与「已加入定点复测」，确认新界面确实进了包，不是只改了源码。
 
 > 本机无 Android SDK / JDK 21 / adb（`java -version` 为 1.8，`ANDROID_HOME` 为空），走仓库既有手动工作流 `Android Debug APK` 出包。
 

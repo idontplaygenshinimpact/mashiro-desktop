@@ -156,8 +156,8 @@
   <table>
     <tr><th style="width:28%">项</th><th>实际值 / 结果</th></tr>
     <tr><td>产品首版 APK</td><td><code>dist/apk/mashiro-debug.apk</code> · 4,138,151 字节 · 包名 <code>app.mashiro.review</code></td></tr>
-    <tr><td>SHA-256</td><td><code>0e26f9640c8a7251f0e01b31aa706e3a74cb4be1f521c112a792aab2853f5abc</code></td></tr>
-    <tr><td>构建</td><td>commit <code>64bb5a1</code> · <a href="https://github.com/idontplaygenshinimpact/mashiro-desktop/actions/runs/47318764619" target="_blank" rel="noopener">CI run 47318764619</a> · JDK 21 / SDK 36</td></tr>
+    <tr><td>SHA-256</td><td><code>dba6f429d6d0730d8ab4077329f0fff34d64fd863a3255b4b715aff9edbb9d30</code></td></tr>
+    <tr><td>构建</td><td>commit <code>b7797ae</code> · <a href="https://github.com/idontplaygenshinimpact/mashiro-desktop/actions/runs/47353467694" target="_blank" rel="noopener">CI run 47353467694</a> · JDK 21 / SDK 36</td></tr>
     <tr><td>版本差</td><td>本轮修复了短面试续接竞态（源码与浏览器回归已更新），<strong>该修复未包含在上述 APK 中</strong>；重新出包后需更新 SHA-256</td></tr>
     <tr><td>同一张卡跨端接口闭环</td><td>样卡 <code>cmx7f2zt715bb78d9</code>：判错 → 发布 200 → 手机拉 1 张 → 补传 sequence=2 → 查询同步接口读回 version=2 / rating=2 / nextDueAt 一致（非桌面今日推荐 UI 变化）</td></tr>
     <tr><td>跨域预检</td><td><code>OPTIONS</code> 返回 204，<code>Access-Control-Allow-Origin: capacitor://localhost</code>；陌生源 403，无凭据业务请求 401</td></tr>
