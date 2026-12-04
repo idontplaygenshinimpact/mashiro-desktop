@@ -7,6 +7,7 @@
 import { db, withTx } from "./db.ts";
 import { recordLearningEvent } from "./learning-plan.ts";
 import { readCardSyncCa, certCoverageHint, createCaFetch } from "./card-sync-tls.ts";
+import { challengeIdFromSource } from "./card-source.ts";
 import type { SyncedCard, SyncChangeEntry } from "./card-sync.ts";
 
 const CURSOR_KEY = "sync_reflow_cursor";
@@ -76,8 +77,8 @@ export function consumedReviewStats(): { count: number; lastConsumedAt: number; 
 function localTopic(card: SyncedCard): { topic: string; linked: boolean } {
   const byId = db.prepare("SELECT topic FROM review_cards WHERE id=?").get(card.id) as { topic?: unknown } | undefined;
   if (byId?.topic) return { topic: String(byId.topic), linked: true };
-  if (card.sourceId.startsWith("practice:")) {
-    const challengeId = card.sourceId.slice("practice:".length);
+  const challengeId = challengeIdFromSource(card.sourceId);
+  if (challengeId) {
     const byChallenge = db.prepare("SELECT title FROM challenges WHERE id=?").get(challengeId) as { title?: unknown } | undefined;
     if (byChallenge?.title) return { topic: String(byChallenge.title), linked: true };
   }

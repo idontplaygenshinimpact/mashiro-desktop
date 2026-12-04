@@ -85,10 +85,14 @@ test("手机结果页加入复测：重复点击/重试只留一条请求，桌�
     const pulled = await pullRetestRequests();
     assert.equal(pulled.ok, true, JSON.stringify(pulled));
     assert.equal(pulled.applied, 1, "三条请求只落一条任务");
-    const tasks = db.prepare("SELECT * FROM retest_tasks WHERE point=?").all(point);
-    assert.equal(tasks.length, 1, `同考点只能有一条任务，实得 ${tasks.length}`);
-    assert.equal(tasks[0].source, "quiz");
-    assert.match(tasks[0].reason, /手机短面试漏答/);
+    const pulledTask = retest.getTask(pulled.tasks[0]);
+    assert.ok(pulledTask, "应落成一条任务");
+    // 考点存题库规范名（手机叫「Promise.all 的失败语义」，题库规范名是下面这个），
+    // 这样后续从任何入口带别名来都能按统一考点 ID 找到同一条。
+    assert.equal(pulledTask.point, "异步状态机与并发提交控制");
+    assert.equal(db.prepare("SELECT COUNT(*) n FROM retest_tasks WHERE state IN ('learning','due')").get().n, 1, "同考点只能有一条未完成任务");
+    assert.equal(pulledTask.source, "quiz");
+    assert.match(pulledTask.reason, /手机短面试漏答/);
     assert.equal(consumedRetestRequestStats().tasks, 1);
 
     // 再消费一次：不新增任务（游标 + request_id 双保险）
@@ -104,7 +108,7 @@ test("手机结果页加入复测：重复点击/重试只留一条请求，桌�
     memory.addWeakPoint(point, "面试复盘", "agent", { question: "Promise.all 失败语义" });
     assert.equal(buildTodayBrief().weakCount, 1, "前置：桌面有一条薄弱点");
 
-    const taskId = tasks[0].id;
+    const taskId = pulledTask.id;
     // ① 看完笔记标记已学 → 隔天 due，题目换成另一种问法
     const learned = retest.markLearned(taskId);
     assert.equal(learned.ok, true);
@@ -214,4 +218,82 @@ test("跨来源复用：桌面已有 interview 任务时，手机漏点接到同
   assert.equal(fromQuiz.reused, true, "应复用同一考点未关闭任务");
   assert.equal(fromQuiz.task.id, existing.task.id);
   assert.equal(db.prepare("SELECT COUNT(*) n FROM retest_tasks WHERE point=?").get("HTTP强缓存与协商缓存").n, 1);
+});
+
+test("考点别名归并：桌面「异步状态机与并发提交控制」复用给手机「Promise.all 失败语义」", async () => {
+  // 用户实际遇到的两条任务名：桌面来自复盘，「Promise.all 失败语义」来自手机卡片主题。
+  // 它们指向题库同一条（q_promise_all），必须落到同一条任务上。
+  const desktopPoint = "异步状态机与并发提交控制";
+  const mobilePoint = "Promise.all 失败语义";
+  const desktop = retest.ensureTask({
+    point: desktopPoint, display: desktopPoint, source: "interview", reason: "面试复盘漏答",
+  });
+  assert.equal(desktop.ok, true);
+  const taskId = desktop.task.id;
+
+  const cardId = "retest-card-merge";
+  const ts = Date.now();
+  db.prepare("INSERT INTO review_cards (id, topic, question, answer, source, fsrs, fsrs_due, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?)")
+    .run(cardId, mobilePoint, "Promise.all 中某个 Promise 提前 reject，其余已启动的任务会怎样？", "参考答案", "practice", "{}", ts, ts, ts);
+
+  const store = new CardSyncStore(":memory:");
+  store.publish({
+    id: cardId,
+    question: "Promise.all 中某个 Promise 提前 reject，其余已启动的任务会怎样？",
+    answer: "【参考答案】fail-fast……",
+    sourceId: "practice:ch_merge · 牛客 TOP101",
+    keyPoints: ["提前 reject", "其余任务继续执行", "Promise.allSettled", "不会自动取消"],
+  }, ts);
+  const token = "retest-token-0123456789abcdef-long";
+  const server = createCardSyncServer(store, token);
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const H = { Authorization: "Bearer " + token, "Content-Type": "application/json" };
+
+  try {
+    // 新同步库的 rowid 从 1 开始：把桌面消费游标归零，模拟"换了一台同步服务/重新开始"
+    db.prepare("INSERT OR REPLACE INTO settings (key, value, updated_at) VALUES (?,?,?)").run("sync_retest_cursor", "0", ts);
+
+    const started = await (await fetch(`${base}/api/short-interview/start`, { method: "POST", headers: H, body: "{}" })).json();
+    const sessionId = started.session.id;
+    const answered = await (await fetch(`${base}/api/short-interview/answer`, {
+      method: "POST", headers: H,
+      body: JSON.stringify({
+        sessionId, cardId, submissionId: "merge-sub-1",
+        answer: "一个先失败就整体失败，其余没提。",
+      }),
+    })).json();
+    assert.equal(answered.result.state, "partial", "只答一半才应出现复测入口");
+
+    const request = await (await fetch(`${base}/api/short-interview/retest`, {
+      method: "POST", headers: H, body: JSON.stringify({ sessionId, cardId, requestId: "merge-req-1" }),
+    })).json();
+    assert.equal(request.ok, true);
+
+    process.env.MIANSHI_CARD_SYNC_URL = base;
+    const pulled = await pullRetestRequests();
+    assert.equal(pulled.ok, true, JSON.stringify(pulled));
+    assert.equal(pulled.applied, 1);
+    assert.deepEqual(pulled.tasks, [taskId], "手机漏点必须落到桌面原任务上");
+
+    const task = retest.getTask(taskId);
+    assert.equal(task.id, taskId, "任务 ID 不变");
+    assert.equal(task.point, desktopPoint, "任务考点保持桌面规范名");
+    assert.equal(task.source, "interview", "原任务来源不被改写");
+    assert.match(task.reason, /手机短面试漏答/, "复用时要刷新错因");
+
+    const open = db.prepare(
+      "SELECT COUNT(*) n FROM retest_tasks WHERE state IN ('learning','due') AND point IN (?,?)",
+    ).get(desktopPoint, mobilePoint);
+    assert.equal(open.n, 1, `同一考点只能有一条未完成任务，实得 ${open.n}`);
+
+    // 从任一别名查都指向同一条：清单勾选/复习自评的守卫不会因叫法不同而失效
+    assert.equal(retest.hasOpenTask(desktopPoint), true);
+    assert.equal(retest.hasOpenTask(mobilePoint), true);
+  } finally {
+    server.closeAllConnections?.();
+    await new Promise((r) => server.close(() => r(undefined)));
+    store.close();
+  }
 });

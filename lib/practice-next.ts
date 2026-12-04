@@ -4,6 +4,7 @@ import { db, withTx } from "./db.ts";
 import { applyChallengeFeedback, getChallenges, runChallengeCode } from "./ai-career.ts";
 import type { ChallengeDetail, ChallengeRunResult } from "./ai-career.ts";
 import { buildFeedbackTip, recordLearningEvent } from "./learning-plan.ts";
+import { challengeIdFromSource } from "./card-source.ts";
 
 const DEFAULT_MINUTES = 15;
 const taskIdFor = (challengeId: string) => `practice:${challengeId}`;
@@ -28,7 +29,10 @@ export function nextPractice(minutes = DEFAULT_MINUTES): PracticeSuggestion | nu
   ).all() as Array<{ source_id: string; rating: number; version: number }>;
   const phone = new Map<string, { rating: number; version: number }>();
   for (const row of synced) {
-    const id = row.source_id.slice("practice:".length);
+    // 按稳定题目 ID 关联：sourceId 可能带 " · 牛客 TOP101" 来源后缀，
+    // 后缀不是题目 ID（直接切片会让手机评分匹配不到任何题，推荐看起来"没变化"）。
+    const id = challengeIdFromSource(row.source_id);
+    if (!id) continue;
     const prev = phone.get(id);
     if (!prev || row.version >= prev.version) phone.set(id, { rating: Number(row.rating), version: Number(row.version) });
   }

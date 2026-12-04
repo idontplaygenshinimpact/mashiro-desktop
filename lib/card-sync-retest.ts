@@ -158,7 +158,7 @@ export async function pullRetestRequests(fetcher?: RetestFetcher): Promise<Retes
           });
           if (!ensured.ok || !ensured.task) throw new Error(ensured.error || "复测任务创建失败");
           db.prepare("INSERT OR IGNORE INTO sync_consumed_retest_requests (request_id, task_id, point, consumed_at) VALUES (?,?,?,?)")
-            .run(req.requestId, ensured.task.id, target.point, Date.now());
+            .run(req.requestId, ensured.task.id, ensured.task.point, Date.now());
           applied += 1;
           tasks.push(ensured.task.id);
         }

@@ -145,10 +145,32 @@ export function cleanPoint(topic: unknown): string | null {
 }
 
 /**
+ * 统一考点 ID：同一个考点的不同叫法折成同一个 key。
+ *
+ * 为什么需要：手机短面试的考点来自卡片主题（如「Promise.all 失败语义」），
+ * 桌面复测任务的考点来自复盘/薄弱点（如「异步状态机与并发提交控制」）——
+ * 两者指向题库里的同一条（q_promise_all），但字符串完全不同。
+ * 只按考点名精确匹配会各建一条任务，两次答案分家，串不成前后变化。
+ *
+ * 口径：能对上题库（point/title/id/技术词）→ 用题库题号；对不上 → 归一化文本兜底。
+ * 已有任务不需要回填：每次匹配时按同一函数折算。
+ */
+export function pointKey(point: unknown): string {
+  const clean = cleanPoint(point);
+  if (!clean) return "";
+  const q = findQuestionForPoint(clean);
+  if (q) return `q:${q.id}`;
+  return `t:${clean.toLowerCase().replace(/[\s·・|｜/\\（）()【】{}<>《》\-—_]+/g, "")}`;
+}
+
+/**
  * 创建/复用复测任务：同考点同来源有未关闭任务则复用（刷新错因与到期日），否则新建。
  * reuseAcrossSources=true：同考点**任何来源**的未关闭任务都复用——
  * 手机短面试（quiz）漏的考点，若桌面已有一条 interview 任务，应接到同一条上，
  * 否则同一个考点会出现两张任务、两次答案分家，没法串成前后变化。
+ *
+ * 匹配按 pointKey（统一考点 ID），不再比字符串：桌面「异步状态机与并发提交控制」
+ * 与手机「Promise.all 失败语义」是同一条题库题，必须落到同一条任务。
  */
 export function ensureTask(input: {
   point: string; display?: string; reason?: string; source?: RetestSource; noteId?: string; reuseAcrossSources?: boolean;
@@ -156,13 +178,14 @@ export function ensureTask(input: {
   const point = cleanPoint(input.point);
   if (!point) return { ok: false, error: "考点为空或过长" };
   const source = input.source || "interview";
-  const existing = input.reuseAcrossSources
-    ? db.prepare(
-      "SELECT * FROM retest_tasks WHERE point=? AND state IN ('learning','due') ORDER BY updated_at DESC LIMIT 1",
-    ).get(point) as unknown as RetestTask | undefined
-    : db.prepare(
-      "SELECT * FROM retest_tasks WHERE point=? AND source=? AND state IN ('learning','due') ORDER BY updated_at DESC LIMIT 1",
-    ).get(point, source) as unknown as RetestTask | undefined;
+  const key = pointKey(point);
+  // 候选集按来源过滤后取最近更新的；数量很少（未关闭任务本就该是个位数），
+  // 在 JS 里折算 key 比在 SQL 里拼字符串可靠（考点别名规则会演进，不想写死进 SQL）。
+  const open = (input.reuseAcrossSources
+    ? db.prepare("SELECT * FROM retest_tasks WHERE state IN ('learning','due') ORDER BY updated_at DESC").all()
+    : db.prepare("SELECT * FROM retest_tasks WHERE source=? AND state IN ('learning','due') ORDER BY updated_at DESC").all(source)
+  ) as unknown as RetestTask[];
+  const existing = open.find((t) => pointKey(t.point) === key);
   if (existing) {
     // 复用：刷新错因（可能更具体）、笔记、到期日（学完后才重排，这里不动 due_day）
     db.prepare("UPDATE retest_tasks SET reason=?, note_id=?, display=?, updated_at=? WHERE id=?")
@@ -170,8 +193,10 @@ export function ensureTask(input: {
         String(input.display ?? existing.display).slice(0, 100), nowTs(), existing.id);
     return { ok: true, task: db.prepare("SELECT * FROM retest_tasks WHERE id=?").get(existing.id) as unknown as RetestTask, reused: true };
   }
+  // 新建：能对上题库时存题库的规范名——下一次不管从哪个入口带着别名来，都能按 pointKey 找回同一条。
+  const canonical = findQuestionForPoint(point)?.point ?? point;
   const task: RetestTask = {
-    id: genId("rt"), point, display: String(input.display ?? point).slice(0, 100), source,
+    id: genId("rt"), point: canonical, display: String(input.display ?? point).slice(0, 100), source,
     reason: String(input.reason ?? "").slice(0, 500), note_id: String(input.noteId ?? "").slice(0, 200),
     state: "learning", due_day: "", round: 0, created_at: nowTs(), updated_at: nowTs(),
   };
@@ -194,10 +219,11 @@ export function markLearned(taskId: string): { ok: boolean; error?: string; task
 export function hasOpenTask(point: unknown, source?: RetestSource): boolean {
   const clean = cleanPoint(point);
   if (!clean) return false;
-  if (source) {
-    return !!db.prepare("SELECT 1 FROM retest_tasks WHERE point=? AND source=? AND state IN ('learning','due') LIMIT 1").get(clean, source);
-  }
-  return !!db.prepare("SELECT 1 FROM retest_tasks WHERE point=? AND state IN ('learning','due') LIMIT 1").get(clean);
+  const key = pointKey(clean);
+  const rows = (source
+    ? db.prepare("SELECT point FROM retest_tasks WHERE source=? AND state IN ('learning','due')").all(source)
+    : db.prepare("SELECT point FROM retest_tasks WHERE state IN ('learning','due')").all()) as Array<{ point?: unknown }>;
+  return rows.some((r) => pointKey(r.point) === key);
 }
 
 /** 今日到期（≤今天）的待复测任务，按到期日升序 */
@@ -348,9 +374,15 @@ export function gradeAttempt(input: {
     db.prepare("UPDATE retest_attempts SET verdict=?, passed=?, graded_at=? WHERE id=?")
       .run(verdict, input.passed ? 1 : 0, nowTs(), a.id);
     if (input.passed) {
-      // 独立复测通过才清薄弱点（清单勾选/复习自评都只记学习行为，不动这里）
-      if (memory.getWeakPoints().some((w: { topic?: unknown }) => cleanPoint(w.topic) === cleanPoint(task.point))) {
-        memory.clearWeakPoint(task.point);
+      // 独立复测通过才清薄弱点（清单勾选/复习自评都只记学习行为，不动这里）。
+      // 按统一考点 ID 找薄弱点：任务考点可能是题库规范名，薄弱点可能是卡片主题别名，
+      // 精确字符串比较会漏清（"换正确说法答过，桌面还挂着薄弱"）。
+      const key = pointKey(task.point);
+      const matched = (memory.getWeakPoints() as Array<{ topic?: unknown }>)
+        .filter((w) => pointKey(w.topic) === key)
+        .map((w) => String(w.topic));
+      if (matched.length) {
+        for (const topic of matched) memory.clearWeakPoint(topic);
         clearedWeak = task.display || task.point;
       }
       db.prepare("UPDATE retest_tasks SET state='verified', round=round+1, updated_at=? WHERE id=?").run(nowTs(), task.id);

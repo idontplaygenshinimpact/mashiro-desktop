@@ -18,6 +18,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { config } from "../config.mjs";
 import { sanitizeFilename } from "./study-files.ts";
 import { smartSlice } from "./text-utils.ts";
+import { sourceIdForChallenge } from "./card-source.ts";
 
 const scheduler = fsrs();
 
@@ -274,7 +275,7 @@ export const review = {
     let question = String(row.question ?? "").trim() || String(row.topic);
     let answer = String(row.answer ?? "").trim();
     let keyPoints: string[] = [];
-    let sourceId = challengeId ? "practice:" + challengeId : "review:" + id;
+    let sourceId = challengeId ? sourceIdForChallenge(challengeId) : "review:" + id;
 
     // ① 人工参考答案优先：复测题库的 5 道样题带真人撰写的 referenceAnswer——
     //    它能让用户判断"我答对了什么"，而原题 description 只是题干复述（M3a 验收明确要求）。
@@ -317,7 +318,7 @@ export const review = {
           // 只在没有人工答案时才用原题描述，并明确标注它是"原题"而非参考答案
           if (!answer && desc) answer = `【原题描述（非参考答案）】${title}\n${desc.slice(0, 800)}\n\n⚠️ 这张卡还没有人工参考答案——请回专项练习重做或查看讲解后补充。`;
           const src = String(ch.source ?? "").trim();
-          if (src) sourceId = `practice:${challengeId} · ${src.slice(0, 80)}`;
+          if (src) sourceId = sourceIdForChallenge(challengeId, src);
           else if (title && !question.includes(title)) question = `${question}（原题：${title}）`;
         }
       } catch { /* 题库不可用 → 保留卡面信息 */ }

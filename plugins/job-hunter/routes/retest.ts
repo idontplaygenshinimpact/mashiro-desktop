@@ -37,7 +37,7 @@ export function registerRetestRoutes(router: Router): void {
       });
       return { ok: true as const, tasks, questions };
     }),
-    { input: RetestDueInput, output: RetestDueOutput }
+    { input: RetestDueInput, output: RetestDueOutput, src: "query" }
   ));
 
   router.route("/api/retest/answer", "POST", withContract(
@@ -86,7 +86,7 @@ export function registerRetestRoutes(router: Router): void {
       const d = retest.getTaskDetail(input.taskId);
       return { ok: !!d.task, task: d.task, attempts: d.attempts, reason: d.task?.reason };
     }),
-    { input: RetestDetailInput, output: RetestDetailOutput }
+    { input: RetestDetailInput, output: RetestDetailOutput, src: "query" }
   ));
 
   router.route("/api/retest/close", "POST", withContract(
