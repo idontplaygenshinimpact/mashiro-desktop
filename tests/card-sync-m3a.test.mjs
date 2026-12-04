@@ -99,9 +99,9 @@ test("M3a-3：无讲解存档且无原题描述时，如实标注待补（不编
   assert.ok(p.answer.includes("待补参考答案"), "缺答案时必须如实标注，不能编造");
 });
 
-test("M3a-4：5 道样题的人工参考答案都带可对照的判分要点（不是题干复述）", async () => {
+test("M3a-4：8 道样题的人工参考答案都带可对照的判分要点（不是题干复述）", async () => {
   const { RETEST_QUESTIONS } = await import("../lib/retest.mjs");
-  assert.equal(RETEST_QUESTIONS.length, 5);
+  assert.equal(RETEST_QUESTIONS.length, 8);
   for (const q of RETEST_QUESTIONS) {
     assert.ok(q.referenceAnswer?.startsWith("【参考答案】"), `${q.id} 应有人工参考答案标记`);
     assert.ok(q.referenceAnswer.includes("答对标准"), `${q.id} 应带可对照的判分要点`);

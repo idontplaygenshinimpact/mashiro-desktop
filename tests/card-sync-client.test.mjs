@@ -232,3 +232,64 @@ test("移动端同步失败：状态可见且不影响继续复习", { timeout: 
   assert.equal(await page.locator("#summary-pending").textContent(), "1");
   store.close();
 });
+
+test("移动端短面试：三题作答、中途退出后重开续接、漏答可去复习", { timeout: 45000 }, async (t) => {
+  if (!existsSync(chromium.executablePath())) return t.skip("没有安装 Playwright Chromium");
+  const browser = await chromium.launch();
+  const store = new CardSyncStore(":memory:");
+  const token = "test-fixture-secret-for-short-interview";
+  const server = createCardSyncServer(store, token);
+  t.after(async () => {
+    await browser.close();
+    await new Promise((resolve) => server.close(resolve));
+    store.close();
+  });
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  const base = "http://127.0.0.1:" + server.address().port;
+  store.publish({
+    id: "si1", question: "Promise.all 失败语义？", answer: "答对标准：fail-fast、其余任务不取消、allSettled。",
+    sourceId: "practice:si1 · 牛客 TOP101", keyPoints: ["fail-fast", "其余任务不取消", "allSettled"],
+  });
+  store.publish({
+    id: "si2", question: "事件循环 tick 顺序？", answer: "答对标准：同步先、微任务全清、每轮一个宏任务。",
+    sourceId: "practice:si2 · 力扣", keyPoints: ["同步先", "微任务全清", "每轮一个宏任务"],
+  });
+  store.publish({
+    id: "si3", question: "强弱缓存响应头？", answer: "答对标准：Cache-Control、ETag、304。",
+    sourceId: "practice:si3 · 掘金", keyPoints: ["Cache-Control", "ETag", "304"],
+  });
+
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true });
+  await ctx.addInitScript(() => { delete AbortSignal.timeout; });
+  const page = await ctx.newPage();
+  await page.goto(base);
+  await page.locator("#token").fill(token);
+  await page.getByRole("button", { name: "连接", exact: true }).click();
+  await page.getByRole("button", { name: "开始复习" }).waitFor({ timeout: 12000 });
+
+  // 开一轮短面试
+  await page.getByRole("button", { name: /开始短面试/ }).click();
+  await page.getByText("第 1/3 题").waitFor({ timeout: 10000 });
+
+  // 第一题只答一半 → 应有遗漏 + 复习建议
+  await page.locator("#si-answer").fill("fail-fast，其他任务不会取消");
+  await page.getByRole("button", { name: "提交本题" }).click();
+  await page.getByText("有遗漏", { exact: false }).waitFor({ timeout: 10000 });
+  await page.getByText("下一步复习").waitFor();
+  const misses = await page.locator("#si-misses").textContent();
+  assert.match(misses, /allSettled/, "应指出遗漏的要点");
+
+  // 中途退出 → 刷新（模拟强杀）→ 会话仍在
+  await page.getByRole("button", { name: "退出" }).click();
+  const sessionId = await page.evaluate(() => localStorage.getItem("mashiro-si-session"));
+  assert.ok(sessionId, "退出后应保留会话 id 以便续接");
+  await page.reload();
+  await page.waitForTimeout(1500);
+  const resumed = await page.evaluate(() => localStorage.getItem("mashiro-si-session"));
+  assert.equal(resumed, sessionId, "重开后仍指向同一会话");
+
+  // 从今日进入短面试应回到原会话（已答 1 题，进度停在 2/3）
+  await page.getByRole("button", { name: /开始短面试/ }).click();
+  await page.getByText("第 2/3 题").waitFor({ timeout: 10000 });
+});

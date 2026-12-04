@@ -76,8 +76,8 @@ test("R5：独立复测通过 → 事务写回 + 清薄弱点；未通过 → �
   assert.equal(s2.attempt.id === saved.attempt.id, false, "不同提交是不同 attempt");
 });
 
-test("R6：5 道内置题都配变体与人工要点（换问法 + 可判定）", () => {
-  assert.equal(retest.RETEST_QUESTIONS.length, 5);
+test("R6：8 道内置题都配变体与人工要点（换问法 + 可判定）", () => {
+  assert.equal(retest.RETEST_QUESTIONS.length, 8);
   for (const q of retest.RETEST_QUESTIONS) {
     assert.ok(q.variants.length >= 2, `${q.id} 至少两个问法`);
     assert.ok(q.variants.every((v) => v.keyPoints.length >= 2), `${q.id} 每个变体至少两条要点`);

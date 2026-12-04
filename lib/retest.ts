@@ -97,6 +97,31 @@ export const RETEST_QUESTIONS: RetestQuestion[] = [
       { question: "为什么常说「先解析 DOM 再加载资源」不准确？script 标签会怎样影响解析？", keyPoints: ["HTML 解析与资源下载并行", "预加载扫描器", "同步 script 阻塞解析", "defer/async 区别"] },
     ],
   },
+  // ---- 算法错题（手写/ACM 判错也走同一套卡与要点，移动端短面试可覆盖） ----
+  {
+    id: "q_two_sum", point: "两数之和", title: "两数之和（哈希表）", note: "study_notes/两数之和.md",
+    referenceAnswer: "【参考答案】用哈希表存「值 → 下标」，遍历一次：对每个 nums[i]，先查 target - nums[i] 是否已在表里，命中直接返回两个下标；否则把 nums[i] 和 i 存进表。时间复杂度 O(n)，空间 O(n)。注意两点：先查后存（避免同一个元素用两次）；返回的是下标不是值。暴力双循环 O(n²) 能过但会被追问优化。答对标准：哈希表、O(n)、先查后存、返回下标。",
+    variants: [
+      { question: "给定整数数组和目标值，返回和为目标值的两个数的下标（保证唯一解）。说说最优解法与复杂度。", keyPoints: ["哈希表", "先查后存", "O(n) 时间", "返回下标"] },
+      { question: "两数之和如果用双重循环会怎样？为什么哈希表能降到 O(n)？", keyPoints: ["双重循环 O(n²)", "空间换时间", "一次遍历", "哈希查找 O(1)"] },
+    ],
+  },
+  {
+    id: "q_reverse_list", point: "反转链表", title: "反转单链表", note: "study_notes/反转链表.md",
+    referenceAnswer: "【参考答案】迭代法：维护 prev=null、cur=head，每步先用 next 暂存 cur.next，再把 cur.next 指向 prev，然后 prev=cur、cur=next；循环结束返回 prev（新的头）。时间 O(n)，空间 O(1)。递归法：先反转 head.next 之后的链表，再把 head.next.next 指向 head、head.next 置空，返回新的头；递归栈空间 O(n)。边界：空链表和单节点要直接返回。答对标准：三指针迭代、暂存 next、返回 prev、O(n)/O(1)。",
+    variants: [
+      { question: "反转一个单链表，要求空间复杂度 O(1)。说说你的做法和边界处理。", keyPoints: ["三指针 prev/cur/next", "先暂存 next", "cur.next 指向 prev", "返回 prev", "空链表和单节点边界"] },
+      { question: "反转链表的递归写法怎么写？它和迭代法在空间上有什么区别？", keyPoints: ["递归到表尾", "head.next.next = head", "head.next 置空", "递归栈 O(n)"] },
+    ],
+  },
+  {
+    id: "q_debounce", point: "手写防抖 debounce", title: "手写 debounce 与 throttle 区别", note: "study_notes/防抖节流.md",
+    referenceAnswer: "【参考答案】debounce：每次触发都清掉上一个定时器，重新计时，只有停止触发 delay 毫秒后才真正执行；适合搜索联想、窗口 resize。实现要点：用闭包保存 timer，返回的函数里 clearTimeout(timer) 再 setTimeout；支持 immediate 时首次立即执行、后续冷却期内不执行；要用 apply/剩余参数把 this 和参数透传给原函数。throttle：固定间隔内最多执行一次（首次立即或末次补发），适合滚动、拖拽。区别一句话：debounce 看「停止后」，throttle 看「间隔内」。答对标准：闭包 timer、clearTimeout 重置、this/参数透传、与 throttle 的区别。",
+    variants: [
+      { question: "手写一个 debounce，说明它和 throttle 的区别和各自适用场景。", keyPoints: ["闭包保存 timer", "clearTimeout 重置", "this/参数透传", "debounce 停止后执行", "throttle 固定间隔", "搜索联想用防抖"] },
+      { question: "debounce 的 immediate 参数怎么实现？为什么要注意 this 指向？", keyPoints: ["首次立即执行", "冷却期内不重复", "apply 透传 this", "剩余参数透传"] },
+    ],
+  },
 ];
 
 /** 本地日期 YYYY-MM-DD（不用 toISOString——UTC 会让"隔天"错一天） */

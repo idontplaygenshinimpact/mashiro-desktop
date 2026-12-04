@@ -4,6 +4,7 @@ import path from "node:path";
 import { createHash, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import { CardSyncStore, type ReviewOperation } from "./card-sync.ts";
+import { ShortInterviewStore } from "./short-interview.ts";
 import { readBodyJson } from "./routes/contract.ts";
 
 const key = z.string().min(1).max(160).regex(/^[A-Za-z0-9._:-]+$/);
@@ -12,6 +13,9 @@ const PublishedCard = z.object({
   question: z.string().trim().min(1).max(1000),
   answer: z.string().max(5000),
   sourceId: z.string().trim().min(1).max(200),
+  // 评分要点（短面试逐条判定用）。可选：旧客户端/旧卡没有也能发布，
+  // 缺省时服务端从参考答案里的"答对标准"解析，仍能给出依据。
+  keyPoints: z.array(z.string().trim().min(1).max(120)).max(12).optional(),
 });
 const Review = z.object({
   operationId: key,
@@ -35,12 +39,30 @@ const syncMethods = new Map([
   ["/api/sync/cards", ["GET", "POST"]],
   ["/api/sync/reviews", ["POST"]],
 ]);
+/** 短面试端点：CORS 预检按路径前缀放行（含 /api/short-interview/{id} 这类参数化路径） */
+const siPath = /^\/api\/short-interview(\/[^/]+)?$/;
+const isSiPath = (pathname: string) => siPath.test(pathname);
+const siMethods = (pathname: string): string[] | undefined => {
+  if (pathname === "/api/short-interview/start") return ["POST"];
+  if (pathname === "/api/short-interview/answer") return ["POST"];
+  if (siPath.test(pathname)) return ["GET"];
+  return undefined;
+};
 const corsHeaders = ["authorization", "content-type"];
+
+const SiAnswerInput = z.object({
+  sessionId: z.string().trim().min(1).max(80),
+  cardId: z.string().trim().min(1).max(160),
+  submissionId: z.string().trim().min(1).max(120),
+  answer: z.string().max(8000),
+});
 
 /** 独立复习 API，部署时在私有 HTTPS 入口后运行。 */
 export function createCardSyncServer(store: CardSyncStore, token: string, extraOrigin?: string) {
   if (token.length < 32) throw new Error("请设置至少 32 字符的联机复习凭据");
   const expected = digest("Bearer " + token);
+  // 短面试与卡组同库：会话/答案与卡版本一起备份，避免两套数据漂移
+  const interviews = new ShortInterviewStore(store.connection, store);
   const allowedOrigins = new Set(["capacitor://localhost", "http://localhost", "https://localhost"]);
   if (extraOrigin) {
     const url = new URL(extraOrigin);
@@ -58,7 +80,7 @@ export function createCardSyncServer(store: CardSyncStore, token: string, extraO
 
     try {
       const url = new URL(req.url || "/", "http://localhost");
-      const methods = syncMethods.get(url.pathname);
+      const methods = syncMethods.get(url.pathname) || siMethods(url.pathname);
       if (methods) {
         const origin = req.headers.origin;
         const allowed = origin && allowedOrigins.has(origin);
@@ -99,6 +121,34 @@ export function createCardSyncServer(store: CardSyncStore, token: string, extraO
         if (!parsed.success) return reply(400, { ok: false, error: "INVALID_CURSOR" });
         return reply(200, { ok: true, ...store.changes(parsed.data.after, parsed.data.limit) });
       }
+      // ---------- 短面试（三题文字轮）：续接 / 提交幂等 / 漏答转复习 ----------
+      if (req.method === "GET" && isSiPath(url.pathname)) {
+        const id = url.pathname.split("/")[3] || "";
+        if (!id) return reply(400, { ok: false, error: "INVALID_SESSION" });
+        if (id === "start" || id === "answer") return reply(405, { ok: false, error: "METHOD_NOT_ALLOWED" });
+        const session = interviews.get(id);
+        if (!session) return reply(404, { ok: false, error: "SESSION_NOT_FOUND" });
+        return reply(200, { ok: true, session, summary: interviews.summary(id) });
+      }
+      if (req.method === "POST" && url.pathname === "/api/short-interview/start") {
+        const started = interviews.start();
+        if (started.ok === false) return reply(404, { ok: false, error: started.error });
+        return reply(200, { ok: true, session: started.session });
+      }
+      if (req.method === "POST" && url.pathname === "/api/short-interview/answer") {
+        req.setEncoding("utf8");
+        const input = await readBodyJson(req, res);
+        if (input.ok === false) return reply(input.status, { ok: false, error: input.error });
+        const parsed = SiAnswerInput.safeParse(input.body);
+        if (!parsed.success) return reply(400, { ok: false, error: "INVALID_ANSWER" });
+        const out = interviews.answer(parsed.data);
+        if (out.ok === false) return reply(404, { ok: false, error: out.error });
+        return reply(200, {
+          ok: true, replayed: out.replayed, session: out.session, result: out.result,
+          summary: interviews.summary(out.session.id),
+        });
+      }
+
       const isPublish = req.method === "POST" && url.pathname === "/api/sync/cards";
       const isReview = req.method === "POST" && url.pathname === "/api/sync/reviews";
       if (!isPublish && !isReview) return reply(404, { ok: false, error: "NOT_FOUND" });

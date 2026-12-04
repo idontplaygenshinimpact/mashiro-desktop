@@ -273,6 +273,7 @@ export const review = {
     const challengeId = row.challenge_id ? String(row.challenge_id) : "";
     let question = String(row.question ?? "").trim() || String(row.topic);
     let answer = String(row.answer ?? "").trim();
+    let keyPoints: string[] = [];
     let sourceId = challengeId ? "practice:" + challengeId : "review:" + id;
 
     // ① 人工参考答案优先：复测题库的 5 道样题带真人撰写的 referenceAnswer——
@@ -300,6 +301,8 @@ export const review = {
         answer = q.referenceAnswer;
         const vq = q.variants?.[0]?.question;
         if (vq) question = vq;
+        // 评分要点随卡发布：手机短面试逐条判定用，不必再猜答案结构
+        keyPoints = (q.variants?.[0]?.keyPoints || []).slice(0, 12);
       }
     } catch { /* 复测题库不可用 → 走下面的兜底 */ }
 
@@ -327,7 +330,10 @@ export const review = {
       } catch { /* 无存档 → 下面如实标注 */ }
     }
     if (!answer) answer = "待补参考答案——这张卡来自真实判错，请回「专项练习」重做该题或查看讲解后补充。";
-    return { id, question: question.slice(0, 1000), answer: answer.slice(0, 5000), sourceId: sourceId.slice(0, 200) };
+    return {
+      id, question: question.slice(0, 1000), answer: answer.slice(0, 5000), sourceId: sourceId.slice(0, 200),
+      ...(keyPoints.length ? { keyPoints } : {}),
+    };
   },
 
   // 删除复习卡（勾选取消/清单条目移除时清理；card_reviews 由外键 CASCADE 级联删除）

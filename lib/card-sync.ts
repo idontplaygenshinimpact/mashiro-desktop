@@ -6,6 +6,8 @@ export interface CardContent {
   question: string;
   answer: string;
   sourceId: string;
+  /** 评分要点（短面试逐条判定用）；可选，缺省时从答案的"答对标准"解析 */
+  keyPoints?: string[];
 }
 
 export interface SyncedCard extends CardContent {
@@ -45,6 +47,9 @@ const scheduler = fsrs();
 
 export class CardSyncStore {
   private readonly db: DatabaseSync;
+
+  /** 供同库的其它域（短面试）建表：同一份数据、同一处备份 */
+  get connection(): DatabaseSync { return this.db; }
 
   constructor(filename: string) {
     this.db = new DatabaseSync(filename);
@@ -109,7 +114,9 @@ export class CardSyncStore {
         .get(content.id) as unknown as ChangeRow | undefined;
       if (saved) {
         const card = JSON.parse(saved.snapshot) as SyncedCard;
-        const same = card.question === content.question && card.answer === content.answer && card.sourceId === content.sourceId;
+        const samePoints = JSON.stringify(card.keyPoints ?? []) === JSON.stringify(content.keyPoints ?? []);
+        const same = card.question === content.question && card.answer === content.answer
+          && card.sourceId === content.sourceId && samePoints;
         return same ? { status: 200, card, sequence: saved.seq } : { status: 409, error: "CARD_ALREADY_PUBLISHED", card };
       }
 

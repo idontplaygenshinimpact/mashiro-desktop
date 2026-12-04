@@ -22,13 +22,18 @@ try {
   const { markChallengeWrong } = await import("../lib/ai-career.mjs");
   const { CardSyncStore } = await import("../lib/card-sync.ts");
 
-  // 5 道真实错题：标题与复测题库对齐（决定参考答案），来源写真实站点
+  // 8 道真实错题：8 股 + 算法，标题与复测题库对齐（决定参考答案与要点），来源写真实站点
   const seeds = [
+    // 八股 5 道
     { id: "demo_promise_all", title: "Promise.all 失败语义", category: "手写题", source: "牛客 TOP101", desc: "Promise.all 中某 Promise reject 后其余任务怎样？如何全部收集结果？" },
     { id: "demo_eventloop", title: "微任务与宏任务的执行顺序", category: "概念题", source: "牛客 TOP101", desc: "一次事件循环 tick 中，同步代码、微任务、宏任务谁先谁后？" },
     { id: "demo_scope", title: "var/let 提升与暂时性死区", category: "概念题", source: "力扣", desc: "var 与 let 在提升行为上的区别？什么是 TDZ？" },
     { id: "demo_http_cache", title: "强缓存与协商缓存", category: "概念题", source: "掘金", desc: "强缓存与协商缓存分别由哪些响应头控制？命中后状态码有何不同？" },
     { id: "demo_url", title: "从输入 URL 到页面渲染", category: "概念题", source: "牛客 TOP101", desc: "从地址栏输入 URL 到页面显示，中间经历哪些关键阶段？" },
+    // 算法 3 道（判错后同样出卡，短面试可覆盖）
+    { id: "demo_two_sum", title: "两数之和", category: "算法题", source: "力扣", desc: "给定整数数组和目标值，返回和为目标值的两个数的下标。" },
+    { id: "demo_reverse_list", title: "反转链表", category: "算法题", source: "力扣", desc: "反转一个单链表，要求空间复杂度 O(1)。" },
+    { id: "demo_debounce", title: "手写防抖 debounce", category: "手写题", source: "牛客 TOP101", desc: "手写 debounce，说明与 throttle 的区别和适用场景。" },
   ];
 
   const insert = db.prepare(`INSERT INTO challenges

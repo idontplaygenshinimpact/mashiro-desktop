@@ -23,6 +23,8 @@
         <p class="hero-count"><span id="due-count">0</span><span class="hero-unit">张</span></p>
         <p id="due-hint" class="hero-hint"></p>
         <button id="start-review" class="btn-primary btn-xl" type="button">开始复习</button>
+        <button id="continue-review" class="btn-ghost btn-lg" type="button" hidden>继续复习</button>
+        <button id="start-interview" class="btn-ghost btn-lg" type="button">开始短面试（3 题）</button>
       </div>
       <!-- 三种空态：首次连接 / 已连接无卡 / 今日零到期（由 render 选择展示） -->
       <div id="today-empty" class="empty" hidden>
@@ -70,6 +72,51 @@
         </ul>
         <button id="summary-back" class="btn-primary btn-xl" type="button">回到今日</button>
         <button id="summary-log" class="btn-ghost" type="button">查看记录</button>
+      </div>
+    </section>
+
+    <!-- ============ 短面试（三题文字轮） ============ -->
+    <section id="tab-interview" class="tab" aria-label="短面试" hidden>
+      <div class="review-head">
+        <span id="si-progress" class="progress-text">第 0/3 题</span>
+        <button id="si-exit" class="btn-link" type="button">退出</button>
+      </div>
+      <div class="progress-track" aria-hidden="true"><div id="si-progress-bar" class="progress-fill"></div></div>
+
+      <article id="si-card">
+        <p id="si-source" class="card-source"></p>
+        <h1 id="si-question" class="card-question"></h1>
+        <p class="si-tip">先自己答一遍——提交后会告诉你漏了哪条要点。</p>
+        <textarea id="si-answer" class="si-input" rows="6" placeholder="写下你的回答（要点式即可）…"></textarea>
+        <button id="si-submit" class="btn-primary btn-xl" type="button">提交本题</button>
+        <p id="si-status" class="settings-status" role="status"></p>
+      </article>
+
+      <!-- 单题结果 -->
+      <div id="si-result" class="si-result" hidden>
+        <p id="si-result-verdict" class="si-verdict"></p>
+        <div class="si-points">
+          <p class="si-points-label">命中</p>
+          <ul id="si-hits" class="si-point-list"></ul>
+          <p class="si-points-label">遗漏</p>
+          <ul id="si-misses" class="si-point-list is-miss"></ul>
+        </div>
+        <p id="si-basis" class="si-basis"></p>
+        <div id="si-review-hint" class="si-review-hint" hidden>
+          <p class="si-hint-title">下一步复习</p>
+          <p id="si-hint-text" class="si-hint-text"></p>
+          <button id="si-goto-review" class="btn-ghost btn-lg" type="button">去复习这张卡</button>
+        </div>
+        <button id="si-next" class="btn-primary btn-xl" type="button" hidden>下一题</button>
+        <button id="si-finish" class="btn-primary btn-xl" type="button" hidden>查看本轮结果</button>
+      </div>
+
+      <!-- 本轮总结 -->
+      <div id="si-summary" class="summary" hidden>
+        <p class="summary-eyebrow">短面试完成</p>
+        <p class="summary-count"><span id="si-passed">0</span><span class="hero-unit">/3 通过</span></p>
+        <ul id="si-task-list" class="si-task-list"></ul>
+        <button id="si-back" class="btn-primary btn-xl" type="button">回到今日</button>
       </div>
     </section>
 
