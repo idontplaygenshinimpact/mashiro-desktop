@@ -82,6 +82,8 @@
         <button id="si-exit" class="btn-link" type="button">退出</button>
       </div>
       <div class="progress-track" aria-hidden="true"><div id="si-progress-bar" class="progress-fill"></div></div>
+      <p id="si-resume-status" class="settings-status" role="status"></p>
+      <button id="si-retry-resume" class="btn-ghost btn-lg" type="button" hidden>重试恢复</button>
 
       <article id="si-card">
         <p id="si-source" class="card-source"></p>
@@ -95,17 +97,23 @@
       <!-- 单题结果 -->
       <div id="si-result" class="si-result" hidden>
         <p id="si-result-verdict" class="si-verdict"></p>
+        <div class="si-quote">
+          <p class="si-points-label">你的原话</p>
+          <p id="si-your-answer" class="si-quote-text"></p>
+        </div>
         <div class="si-points">
-          <p class="si-points-label">命中</p>
-          <ul id="si-hits" class="si-point-list"></ul>
-          <p class="si-points-label">遗漏</p>
-          <ul id="si-misses" class="si-point-list is-miss"></ul>
+          <p class="si-points-label">逐条判据</p>
+          <ul id="si-points" class="si-point-list is-points"></ul>
         </div>
         <p id="si-basis" class="si-basis"></p>
         <div id="si-review-hint" class="si-review-hint" hidden>
           <p class="si-hint-title">下一步复习</p>
           <p id="si-hint-text" class="si-hint-text"></p>
           <button id="si-goto-review" class="btn-ghost btn-lg" type="button">去复习这张卡</button>
+        </div>
+        <div id="si-retest-box" class="si-retest-box" hidden>
+          <p id="si-retest-note" class="si-hint-text"></p>
+          <button id="si-add-retest" class="btn-ghost btn-lg" type="button">加入定点复测</button>
         </div>
         <button id="si-next" class="btn-primary btn-xl" type="button" hidden>下一题</button>
         <button id="si-finish" class="btn-primary btn-xl" type="button" hidden>查看本轮结果</button>

@@ -33,10 +33,19 @@ interface CardRow {
 interface ChangeRow {
   seq: number;
   snapshot: string;
+  operation_id: string | null;
 }
 
 interface ReviewRow extends ChangeRow {
   request: string;
+}
+
+/** 桌面回流用：变更流显式区分发布与评分，seq + operationId 是稳定去重凭据 */
+export interface SyncChangeEntry {
+  seq: number;
+  kind: "publish" | "review";
+  operationId: string | null;
+  card: SyncedCard;
 }
 
 type WriteResult =
@@ -95,15 +104,22 @@ export class CardSyncStore {
       .get(id) as unknown as CardRow | undefined;
   }
 
-  /** 游标由服务端分配，按同一序列读取历史快照，分页可以安全继续。 */
-  changes(after: number, limit: number): { cursor: number; hasMore: boolean; cards: SyncedCard[] } {
-    const rows = this.db.prepare("SELECT seq, snapshot FROM sync_changes WHERE seq > ? ORDER BY seq LIMIT ?")
+  /** 游标由服务端分配，按同一序列读取历史快照，分页可以安全继续。cards 保持旧契约，entries 供桌面区分发布/评分。 */
+  changes(after: number, limit: number): { cursor: number; hasMore: boolean; cards: SyncedCard[]; entries: SyncChangeEntry[] } {
+    const rows = this.db.prepare("SELECT seq, snapshot, operation_id FROM sync_changes WHERE seq > ? ORDER BY seq LIMIT ?")
       .all(after, limit + 1) as unknown as ChangeRow[];
     const page = rows.slice(0, limit);
+    const entries = page.map((row) => ({
+      seq: row.seq,
+      kind: row.operation_id ? "review" as const : "publish" as const,
+      operationId: row.operation_id ?? null,
+      card: JSON.parse(row.snapshot) as SyncedCard,
+    }));
     return {
       cursor: page.at(-1)?.seq ?? after,
       hasMore: rows.length > limit,
-      cards: page.map((row) => JSON.parse(row.snapshot) as SyncedCard),
+      cards: entries.map((entry) => entry.card),
+      entries,
     };
   }
 

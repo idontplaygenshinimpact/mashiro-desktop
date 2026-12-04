@@ -8,6 +8,8 @@
 import { db, withTx } from "./db.mjs";
 import { memory } from "./memory.mjs";
 import { llmChat, extractJson, getReplyText } from "./llm.mjs";
+import { recordLearningEvent } from "./learning-plan.mjs";
+import { judgeAnswer } from "./scoring-rubric.ts";
 
 /** 任务状态：待学习 → 待复测 → 已验证；已关闭是人工放弃的终态 */
 export type RetestState = "learning" | "due" | "verified" | "closed";
@@ -142,16 +144,25 @@ export function cleanPoint(topic: unknown): string | null {
   return s.slice(0, 30);
 }
 
-/** 创建/复用复测任务：同考点同来源有未关闭任务则复用（刷新错因与到期日），否则新建 */
+/**
+ * 创建/复用复测任务：同考点同来源有未关闭任务则复用（刷新错因与到期日），否则新建。
+ * reuseAcrossSources=true：同考点**任何来源**的未关闭任务都复用——
+ * 手机短面试（quiz）漏的考点，若桌面已有一条 interview 任务，应接到同一条上，
+ * 否则同一个考点会出现两张任务、两次答案分家，没法串成前后变化。
+ */
 export function ensureTask(input: {
-  point: string; display?: string; reason?: string; source?: RetestSource; noteId?: string;
+  point: string; display?: string; reason?: string; source?: RetestSource; noteId?: string; reuseAcrossSources?: boolean;
 }): { ok: boolean; error?: string; task?: RetestTask; reused?: boolean } {
   const point = cleanPoint(input.point);
   if (!point) return { ok: false, error: "考点为空或过长" };
   const source = input.source || "interview";
-  const existing = db.prepare(
-    "SELECT * FROM retest_tasks WHERE point=? AND source=? AND state IN ('learning','due') ORDER BY updated_at DESC LIMIT 1"
-  ).get(point, source) as unknown as RetestTask | undefined;
+  const existing = input.reuseAcrossSources
+    ? db.prepare(
+      "SELECT * FROM retest_tasks WHERE point=? AND state IN ('learning','due') ORDER BY updated_at DESC LIMIT 1",
+    ).get(point) as unknown as RetestTask | undefined
+    : db.prepare(
+      "SELECT * FROM retest_tasks WHERE point=? AND source=? AND state IN ('learning','due') ORDER BY updated_at DESC LIMIT 1",
+    ).get(point, source) as unknown as RetestTask | undefined;
   if (existing) {
     // 复用：刷新错因（可能更具体）、笔记、到期日（学完后才重排，这里不动 due_day）
     db.prepare("UPDATE retest_tasks SET reason=?, note_id=?, display=?, updated_at=? WHERE id=?")
@@ -207,14 +218,28 @@ export function getAttemptBySubmission(submissionId: string): RetestAttempt | nu
   return (db.prepare("SELECT * FROM retest_attempts WHERE submission_id=?").get(submissionId) as unknown as RetestAttempt | undefined) ?? null;
 }
 
+/** 题库匹配：按考点名 / 标题 / id / ASCII 技术词（Promise.all、HTTP…）对齐
+ *  —— 任务考点常来自卡片主题（"Promise.all 的失败语义"，等于题库 title），
+ *     只比 point 会取不到题（复测点开是空题面）。 */
+export function findQuestionForPoint(point: unknown): RetestQuestion | undefined {
+  const clean = cleanPoint(point) || "";
+  if (!clean) return undefined;
+  const asciiTokens = (s: string) => new Set((String(s).match(/[A-Za-z][A-Za-z0-9._-]{3,}/g) || []).map((t) => t.toLowerCase()));
+  const tokens = asciiTokens(clean);
+  return RETEST_QUESTIONS.find((x) => {
+    const xc = cleanPoint(x.point) || "";
+    const xt = cleanPoint(x.title) || "";
+    if (xc === clean || xt === clean || x.id === point) return true;
+    if (xc.includes(clean) || xt.includes(clean)) return true;
+    if (clean.includes(xc) || clean.includes(xt)) return true;
+    const xTokens = asciiTokens(x.title + " " + x.point);
+    return [...tokens].some((t) => xTokens.has(t));
+  });
+}
+
 /** 为该任务取下一道变体题（round 决定变体，确保"换问法"） */
 export function questionForTask(task: RetestTask): { question: string; keyPoints: string[]; variant: number } | null {
-  // 匹配：精确 / id / 短键包含在长键里（"事件循环" ↔ "事件循环-微任务/宏任务顺序"）
-  const clean = cleanPoint(task.point) || "";
-  const q = RETEST_QUESTIONS.find((x) => {
-    const xc = cleanPoint(x.point) || "";
-    return xc === clean || x.id === task.point || (clean.length >= 2 && xc.includes(clean)) || (xc.length >= 2 && clean.includes(xc));
-  });
+  const q = findQuestionForPoint(task.point);
   if (!q) return null;
   const variant = task.round % q.variants.length;
   const v = q.variants[variant];
@@ -249,10 +274,21 @@ export async function judgeAttempt(attempt: RetestAttempt): Promise<{
 }> {
   const task = getTask(attempt.task_id);
   if (!task) return { ok: false, error: "任务不存在" };
-  const q = RETEST_QUESTIONS.find((x) => { const a=cleanPoint(x.point)||"", b=cleanPoint(task.point)||""; return a===b || x.id===task.point || (b.length>=2&&a.includes(b)) || (a.length>=2&&b.includes(a)); });
+  const q = findQuestionForPoint(task.point);
   if (!q) return { ok: false, error: "该考点尚未配置评分要点" };
   const keyPoints = q.variants[attempt.variant % q.variants.length]?.keyPoints || [];
   if (!keyPoints.length) return { ok: false, needRetry: true, error: "评分要点缺失" };
+
+  // 先走本地判据（人工审过的等价说法 / 明确答反）：可复现、不依赖模型在线。
+  // 只有"待复核"（规则判不了）才交给模型；模型也不确定时同样保留待复核，不猜。
+  const local = judgeAnswer(attempt.answer, keyPoints);
+  if (local.state !== "review") {
+    return {
+      ok: true, passed: local.passed === true,
+      hits: local.hits, misses: local.contradicted.length ? [...local.misses, ...local.contradicted] : local.misses,
+      basis: local.basis,
+    };
+  }
 
   const prompt = `你是面试复测考官。请逐条判定候选人回答是否命中以下评分要点。
 题目：${attempt.question}
@@ -288,10 +324,7 @@ export function judgeAttemptDemo(attempt: RetestAttempt, passed: boolean): {
   ok: boolean; error?: string; passed: boolean; hits: string[]; misses: string[]; basis: string;
 } {
   const task = getTask(attempt.task_id);
-  const q = RETEST_QUESTIONS.find((x) => {
-    const a = cleanPoint(x.point) || "", b = cleanPoint(task?.point) || "";
-    return a === b || x.id === task?.point || (b.length >= 2 && a.includes(b)) || (a.length >= 2 && b.includes(a));
-  });
+  const q = findQuestionForPoint(task?.point);
   const keyPoints = q?.variants[attempt.variant % (q?.variants.length || 1)]?.keyPoints || [];
   return passed
     ? { ok: true, passed: true, hits: keyPoints, misses: [], basis: "【演示数据】预置通过：命中全部要点（未调用模型）" }
@@ -326,6 +359,15 @@ export function gradeAttempt(input: {
       db.prepare("UPDATE retest_tasks SET state='due', due_day=?, round=round+1, updated_at=? WHERE id=?")
         .run(day(1), nowTs(), task.id);
     }
+    // 统一学习事件流：有效复测结果才是掌握证据（自评/清单勾选不是）
+    const recorded = recordLearningEvent({
+      topic: task.display || task.point,
+      kind: "retest",
+      result: input.passed ? "pass" : "fail",
+      quality: input.passed ? 1 : 0,
+      ts: nowTs(),
+    });
+    if (!recorded.ok) throw new Error(recorded.error || "复测事件写入失败");
   });
   return { ok: true, task: getTask(task.id) || undefined, clearedWeak };
 }

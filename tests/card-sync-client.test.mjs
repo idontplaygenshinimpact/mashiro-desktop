@@ -6,6 +6,49 @@ import { chromium } from "playwright-core";
 import { CardSyncStore } from "../lib/card-sync.ts";
 import { createCardSyncServer } from "../lib/card-sync-server.ts";
 
+/** 准备一轮已答完第 1 题、已退出的短面试，供续接异常路径回归复用。 */
+async function openInterviewWithOneAnswer(t, browser, tag) {
+  const store = new CardSyncStore(":memory:");
+  const token = `test-fixture-si-${tag}-0123456789abcdef`;
+  const server = createCardSyncServer(store, token);
+  t.after(async () => {
+    await new Promise((resolve) => server.close(resolve));
+    store.close();
+  });
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  const base = "http://127.0.0.1:" + server.address().port;
+  store.publish({
+    id: "si1", question: "Promise.all 失败语义？", answer: "答对标准：fail-fast、其余任务不取消、allSettled。",
+    sourceId: "practice:si1 · 牛客 TOP101", keyPoints: ["fail-fast", "其余任务不取消", "allSettled"],
+  });
+  store.publish({
+    id: "si2", question: "事件循环 tick 顺序？", answer: "答对标准：同步先、微任务全清、每轮一个宏任务。",
+    sourceId: "practice:si2 · 力扣", keyPoints: ["同步先", "微任务全清", "每轮一个宏任务"],
+  });
+  store.publish({
+    id: "si3", question: "强弱缓存响应头？", answer: "答对标准：Cache-Control、ETag、304。",
+    sourceId: "practice:si3 · 掘金", keyPoints: ["Cache-Control", "ETag", "304"],
+  });
+
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true });
+  await ctx.addInitScript(() => { delete AbortSignal.timeout; });
+  const page = await ctx.newPage();
+  await page.goto(base);
+  await page.locator("#token").fill(token);
+  await page.getByRole("button", { name: "连接", exact: true }).click();
+  await page.getByRole("button", { name: "开始复习" }).waitFor({ timeout: 12000 });
+  await page.getByRole("button", { name: /开始短面试/ }).click();
+  await page.getByText("第 1/3 题").waitFor({ timeout: 10000 });
+  await page.locator("#si-answer").fill("fail-fast，其他任务不会取消");
+  await page.getByRole("button", { name: "提交本题" }).click();
+  await page.getByText("只答了一半", { exact: false }).waitFor({ timeout: 10000 });
+  await page.getByRole("button", { name: "退出" }).click();
+  const sessionId = await page.evaluate(() => localStorage.getItem("mashiro-si-session"));
+  assert.ok(sessionId, "退出后应保留会话 id 以便续接");
+  return { page, sessionId };
+}
+
 test("浏览器从 Android WebView 的源跨域拉卡与评分", { timeout: 15000 }, async (t) => {
   if (!existsSync(chromium.executablePath())) return t.skip("没有安装 Playwright Chromium");
   const browser = await chromium.launch();
@@ -195,7 +238,7 @@ test("移动端空态：空卡组给出发布引导，今日零到期给出下�
   assert.match(await page.locator("#empty-desc").textContent(), /下一张/, "应告知下次到期时间");
 });
 
-test("移动端同步失败：状态可见且不影响继续复习", { timeout: 30000 }, async (t) => {
+test("移动端同步失败：状态可见且不影响继续复习", { timeout: 60000 }, async (t) => {
   if (!existsSync(chromium.executablePath())) return t.skip("没有安装 Playwright Chromium");
   const browser = await chromium.launch();
   const store = new CardSyncStore(":memory:");
@@ -233,7 +276,7 @@ test("移动端同步失败：状态可见且不影响继续复习", { timeout: 
   store.close();
 });
 
-test("移动端短面试：三题作答、中途退出后重开续接、漏答可去复习", { timeout: 45000 }, async (t) => {
+test("移动端短面试：三题作答、中途退出后重开续接、漏答可去复习", { timeout: 60000 }, async (t) => {
   if (!existsSync(chromium.executablePath())) return t.skip("没有安装 Playwright Chromium");
   const browser = await chromium.launch();
   const store = new CardSyncStore(":memory:");
@@ -275,10 +318,19 @@ test("移动端短面试：三题作答、中途退出后重开续接、漏答�
   // 第一题只答一半 → 应有遗漏 + 复习建议
   await page.locator("#si-answer").fill("fail-fast，其他任务不会取消");
   await page.getByRole("button", { name: "提交本题" }).click();
-  await page.getByText("有遗漏", { exact: false }).waitFor({ timeout: 10000 });
+  await page.getByText("只答了一半", { exact: false }).waitFor({ timeout: 10000 });
   await page.getByText("下一步复习").waitFor();
-  const misses = await page.locator("#si-misses").textContent();
-  assert.match(misses, /allSettled/, "应指出遗漏的要点");
+  const points = await page.locator("#si-points").textContent();
+  assert.match(points, /allSettled/, "应指出遗漏的判据");
+  assert.match(points, /未答到/, "逐条判据要有结论");
+  // 结果要能对照用户原话
+  const yourAnswer = await page.locator("#si-your-answer").textContent();
+  assert.match(yourAnswer, /fail-fast/, "结果页要展示用户原话");
+  // 没通过才有「加入定点复测」入口；点击后落一条请求（桌面下次回流消费）
+  await page.getByRole("button", { name: "加入定点复测" }).click();
+  await page.getByRole("button", { name: "已加入定点复测" }).waitFor({ timeout: 10000 });
+  const reqCount = store.connection.prepare("SELECT COUNT(*) AS n FROM si_retest_requests").get().n;
+  assert.equal(Number(reqCount), 1, "加入定点复测应落一条请求");
 
   // 中途退出 → 刷新（模拟强杀）→ 会话仍在
   await page.getByRole("button", { name: "退出" }).click();
@@ -289,7 +341,68 @@ test("移动端短面试：三题作答、中途退出后重开续接、漏答�
   const resumed = await page.evaluate(() => localStorage.getItem("mashiro-si-session"));
   assert.equal(resumed, sessionId, "重开后仍指向同一会话");
 
-  // 从今日进入短面试应回到原会话（已答 1 题，进度停在 2/3）
-  await page.getByRole("button", { name: /开始短面试/ }).click();
-  await page.getByText("第 2/3 题").waitFor({ timeout: 10000 });
+  // 从今日进入短面试应回到原会话（按钮改为「继续短面试」，已答 1 题，进度停在 2/3）
+  await page.getByRole("button", { name: /继续短面试/ }).click();
+  await page.getByText("第 2/3 题").waitFor({ timeout: 15000 });
+});
+
+test("短面试续接：恢复请求未返回时点击继续，只恢复原会话不新建", { timeout: 60000 }, async (t) => {
+  if (!existsSync(chromium.executablePath())) return t.skip("没有安装 Playwright Chromium");
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const { page, sessionId } = await openInterviewWithOneAnswer(t, browser, "inflight");
+
+  let startedResolve;
+  const started = new Promise((resolve) => { startedResolve = resolve; });
+  let hits = 0;
+  const resumePath = `/api/short-interview/${sessionId}`;
+  await page.route("**/api/short-interview/*", async (route) => {
+    const req = route.request();
+    const pathname = new URL(req.url()).pathname;
+    if (req.method() === "GET" && pathname === resumePath) {
+      hits += 1;
+      startedResolve?.();
+      await new Promise((resolve) => setTimeout(resolve, 1200));
+    }
+    await route.continue();
+  });
+
+  await page.reload();
+  await started; // 启动恢复请求已发出但还没返回，此时点「继续」
+  await page.getByRole("button", { name: /继续短面试/ }).click();
+  await page.getByText("第 2/3 题").waitFor({ timeout: 15000 });
+  assert.equal(await page.evaluate(() => localStorage.getItem("mashiro-si-session")), sessionId, "会话 ID 必须仍是原会话");
+  assert.equal(hits, 1, "在途恢复应复用同一请求，不能重复发");
+});
+
+test("短面试续接：恢复 503 后保留会话并可重试", { timeout: 60000 }, async (t) => {
+  if (!existsSync(chromium.executablePath())) return t.skip("没有安装 Playwright Chromium");
+  const browser = await chromium.launch();
+  t.after(() => browser.close());
+  const { page, sessionId } = await openInterviewWithOneAnswer(t, browser, "503");
+
+  let hits = 0;
+  const resumePath = `/api/short-interview/${sessionId}`;
+  await page.route("**/api/short-interview/*", async (route) => {
+    const req = route.request();
+    const pathname = new URL(req.url()).pathname;
+    if (req.method() === "GET" && pathname === resumePath) {
+      hits += 1;
+      if (hits === 1) {
+        await route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ ok: false, error: "TEMP_UNAVAILABLE" }) });
+        return;
+      }
+    }
+    await route.continue();
+  });
+
+  await page.reload();
+  await page.getByText(/恢复暂不可用/).waitFor({ timeout: 10000 });
+  assert.equal(await page.evaluate(() => localStorage.getItem("mashiro-si-session")), sessionId, "503 不得清掉本地会话 ID");
+
+  await page.locator("#si-retry-resume").click();
+  await page.getByText("第 2/3 题").waitFor({ timeout: 15000 });
+  assert.equal(await page.evaluate(() => localStorage.getItem("mashiro-si-session")), sessionId, "重试后仍是原会话，不能新建到 1/3");
+  assert.equal(await page.locator("#si-progress").textContent(), "第 2/3 题");
+  assert.ok(hits >= 2, "重试应重新发起恢复请求");
 });

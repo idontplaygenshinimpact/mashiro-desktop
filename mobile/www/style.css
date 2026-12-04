@@ -265,8 +265,16 @@ input {
 }
 .si-verdict.is-pass { color: #146c43; background: rgba(29, 126, 85, .1); }
 .si-verdict.is-fail { color: #9a4e0d; background: rgba(180, 83, 9, .09); }
+/* 待复核：既不是通过也不是失败，用中性色，避免误读成"答错了" */
+.si-verdict.is-review { color: #4b3f8f; background: rgba(109, 74, 255, .1); }
 .si-points { margin: 0 0 .8rem; }
 .si-points-label { font-size: .78rem; color: var(--muted); margin: 0 0 .3rem; letter-spacing: .04em; }
+.si-quote { margin: 0 0 .9rem; }
+.si-quote-text {
+  font-size: .88rem; line-height: 1.6; margin: 0; padding: .6rem .7rem;
+  border-left: 3px solid var(--line); background: #faf8ff; border-radius: 0 .5rem .5rem 0;
+  color: var(--ink); white-space: pre-wrap; word-break: break-word; max-height: 8.5rem; overflow: auto;
+}
 .si-point-list {
   list-style: none; margin: 0 0 .8rem; padding: 0;
   display: flex; flex-wrap: wrap; gap: .35rem;
@@ -277,7 +285,34 @@ input {
 }
 .si-point-list.is-miss li { background: #fdf1ef; color: #9a2d1a; }
 .si-point-list li.is-empty { background: #f1eef7; color: var(--muted); }
+/* 逐条判据：结论 chip + 判据原文 + 用户表述（可对照） */
+.si-point-list.is-points { display: block; }
+.si-point-list.is-points li.si-point-row {
+  display: grid; grid-template-columns: auto 1fr; gap: .2rem .5rem;
+  border-radius: .6rem; padding: .5rem .6rem; margin-bottom: .35rem;
+  background: #f6f4fb; color: var(--ink); font-size: .86rem; line-height: 1.5;
+}
+.si-point-row .si-point-chip {
+  font-size: .72rem; font-weight: 700; padding: .1rem .45rem; border-radius: 999px;
+  background: #e6e2f5; color: #4b3f8f; white-space: nowrap;
+}
+.si-point-row.is-hit { background: #eef6f1; }
+.si-point-row.is-hit .si-point-chip { background: #cfe9d8; color: #146c43; }
+.si-point-row.is-contradict { background: #fdf1ef; }
+.si-point-row.is-contradict .si-point-chip { background: #f4cfc7; color: #9a2d1a; }
+.si-point-row.is-miss .si-point-chip { background: #ecebf3; color: #5b5570; }
+.si-point-row .si-point-text { color: var(--ink); }
+.si-point-row .si-point-evidence {
+  grid-column: 2; font-size: .78rem; color: var(--muted);
+  border-left: 2px solid var(--line); padding-left: .45rem; margin-top: .1rem;
+}
 .si-basis { font-size: .85rem; color: var(--muted); margin: 0 0 1rem; line-height: 1.6; }
+/* 加入定点复测：只有真正没通过时才出现 */
+.si-retest-box {
+  border: 1px solid #dcd4ff; background: #f7f5ff; border-radius: .8rem;
+  padding: .85rem .95rem; margin-bottom: 1rem;
+}
+.si-retest-box .si-hint-text { margin-bottom: .6rem; }
 .si-review-hint {
   border: 1px solid #f0d9bf; background: #fdf7ef; border-radius: .8rem;
   padding: .85rem .95rem; margin-bottom: 1rem;

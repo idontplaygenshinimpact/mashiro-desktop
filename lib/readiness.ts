@@ -354,6 +354,8 @@ export interface WeakEvidence { topic: string; failCount: number; source: string
 export interface MasteredEvidence { topic: string; verifiedAt: string; prepared: PreparedText }
 /** 模拟面试证据（dims 已解析；valid = 有效场次，过滤 avg=0 且五维全 0 的中断记录） */
 export interface InterviewEvidence { id: string; date: string; avg: number | null; dims: Record<string, number>; valid: boolean }
+/** 定点复测证据：只有有效评分才改变掌握判断，待学习/待复测只作学习状态证据 */
+export interface RetestEvidence { id: string; point: string; display: string; state: string; passed: number | null; gradedAt: number | null; prepared: PreparedText }
 
 /** 证据索引（一次构建、全链路复用；本对象不出 API，只在路由 handler 内传递） */
 export interface EvidenceIndex {
@@ -365,6 +367,7 @@ export interface EvidenceIndex {
   weakPoints: WeakEvidence[];
   mastered: MasteredEvidence[];
   interviews: InterviewEvidence[];
+  retests: RetestEvidence[];
   /** 规则兜底抽取的候选词池（词典 display 词，权威源在前） */
   keywordPool: string[];
   /** 过渡期标记：两表是否存在 */
@@ -465,6 +468,27 @@ export function loadEvidenceIndex(): EvidenceIndex {
       .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
   } catch (e) { warnings.push(`interview_history 读取失败：${eMsg(e)}`); }
 
+  // 定点复测：同一考点的独立判定（verified 才是掌握证据；due/learning 仅表示在练）
+  let retests: RetestEvidence[] = [];
+  if (hasTable("retest_tasks")) {
+    try {
+      const rows = safeAll<{ id: unknown; point: unknown; display: unknown; state: unknown; passed: unknown; graded_at: unknown }>(`
+        SELECT t.id, t.point, t.display, t.state,
+          (SELECT a.passed FROM retest_attempts a WHERE a.task_id=t.id AND a.passed IS NOT NULL ORDER BY a.graded_at DESC LIMIT 1) AS passed,
+          (SELECT MAX(a.graded_at) FROM retest_attempts a WHERE a.task_id=t.id AND a.passed IS NOT NULL) AS graded_at
+        FROM retest_tasks t WHERE t.state IN ('learning','due','verified')
+      `);
+      retests = mk(rows, (r) => ({
+        ev: {
+          id: String(r.id ?? ""), point: String(r.point ?? ""), display: String(r.display ?? r.point ?? ""),
+          state: String(r.state ?? ""), passed: r.passed == null ? null : Number(r.passed),
+          gradedAt: r.graded_at == null ? null : Number(r.graded_at),
+        },
+        text: `${String(r.display ?? "")} ${String(r.point ?? "")}`,
+      })) as unknown as RetestEvidence[];
+    } catch (e) { warnings.push(`retest_tasks 读取失败：${eMsg(e)}`); }
+  }
+
   // L1 词典（多源合并；evidence 池里的标题/主题就是词典源③④⑤）
   const dict = buildDict({
     challenges: challenges.map((c) => c.title),
@@ -486,6 +510,7 @@ export function loadEvidenceIndex(): EvidenceIndex {
     weakPoints: withDict(weakPoints),
     mastered: withDict(mastered),
     interviews,
+    retests: withDict(retests),
     // 候选词池 = display + **aliases（kws）**。
     // 2026-10-17 修复（QA 实测发现）：原先只收 display，于是"JD 写别名"永远抽不到——
     // 例：`事件循环` 是 atom `事件循环微任务` 的别名、display 叫「事件循环与微任务」，
@@ -518,6 +543,7 @@ export interface PointEvidenceHits {
   paragraph?: ParagraphEvidence;
   weak?: WeakEvidence;
   mastered?: MasteredEvidence;
+  retest?: RetestEvidence;
 }
 
 /** 判定结果 */
@@ -582,6 +608,16 @@ export function judgePoint(display: unknown, idx: EvidenceIndex): PointVerdict {
   const why = (m: TextMatch): string => `命中${m.reason}`;
 
   // ---- ① mastered ----
+  // 定点复测优先：已纳入复测的考点以最近一次有效独立判定为准（自评/清单勾选不算）
+  const verifiedRetest = bestMatch(idx.retests.filter((r) => r.state === "verified" || r.passed === 1), p);
+  if (verifiedRetest) {
+    hits.retest = verifiedRetest.item;
+    return {
+      state: "mastered",
+      evidence: ev("retest", verifiedRetest.item.id, `定点复测「${verifiedRetest.item.display || verifiedRetest.item.point}」独立答对；${why(verifiedRetest.match)}`, dictMiss),
+      hits, interviewDeficit, interviewDim, dictMiss,
+    };
+  }
   const doneHit = bestMatch(idx.challenges.filter((c) => c.done), p);
   if (doneHit) {
     hits.challenge = doneHit.item;
@@ -625,6 +661,15 @@ export function judgePoint(display: unknown, idx: EvidenceIndex): PointVerdict {
   }
 
   // ---- ② weak ----
+  const failedRetest = bestMatch(idx.retests.filter((r) => r.state === "due" && r.passed === 0), p);
+  if (failedRetest) {
+    hits.retest = failedRetest.item;
+    return {
+      state: "weak",
+      evidence: ev("retest", failedRetest.item.id, `定点复测「${failedRetest.item.display || failedRetest.item.point}」最近一次独立作答仍漏答；${why(failedRetest.match)}`, dictMiss),
+      hits, interviewDeficit, interviewDim, dictMiss,
+    };
+  }
   const weakHit = bestMatch(idx.weakPoints, p);
   if (weakHit) {
     hits.weak = weakHit.item;
@@ -653,6 +698,15 @@ export function judgePoint(display: unknown, idx: EvidenceIndex): PointVerdict {
   }
 
   // ---- ③ learning ----
+  const learningRetest = bestMatch(idx.retests.filter((r) => r.state === "learning" || (r.state === "due" && r.passed == null)), p);
+  if (learningRetest) {
+    hits.retest = learningRetest.item;
+    return {
+      state: "learning",
+      evidence: ev("retest", learningRetest.item.id, `定点复测「${learningRetest.item.display || learningRetest.item.point}」待学习/待评分；${why(learningRetest.match)}`, dictMiss),
+      hits, interviewDeficit, interviewDim, dictMiss,
+    };
+  }
   const planHit = bestMatch(idx.plan.filter((x) => !x.done), p);
   if (planHit) {
     hits.plan = planHit.item;
@@ -904,7 +958,17 @@ export function getDailyActions(roleId: string): Record<string, boolean> {
 function gapsMarker(roleId: string): string {
   const role = getTargetRole(roleId);
   const actions = getDailyActions(roleId);
-  return `${localDateKey()}|${hash8(JSON.stringify(role?.requiredPoints || []))}|${hash8(JSON.stringify(actions))}`;
+  // 证据指纹：新评分/复测写回后今天就能重建缺口，不再等到次日或改 JD。
+  let evidence: unknown;
+  try {
+    evidence = {
+      weak: safeAll<{ n: number; at: number }>("SELECT COUNT(*) AS n, COALESCE(MAX(updated_at),0) AS at FROM weak_points")[0] ?? null,
+      reviews: safeAll<{ n: number; at: number }>("SELECT COUNT(*) AS n, COALESCE(MAX(reviewed_at),0) AS at FROM card_reviews")[0] ?? null,
+      retests: safeAll<{ n: number; at: number }>("SELECT COUNT(*) AS n, COALESCE(MAX(updated_at),0) AS at FROM retest_tasks")[0] ?? null,
+      synced: safeAll<{ n: number; at: number }>("SELECT COUNT(*) AS n, COALESCE(MAX(consumed_at),0) AS at FROM sync_consumed_reviews")[0] ?? null,
+    };
+  } catch { evidence = null; }
+  return `${localDateKey()}|${hash8(JSON.stringify(role?.requiredPoints || []))}|${hash8(JSON.stringify(actions))}|${hash8(JSON.stringify(evidence))}`;
 }
 function markGapsFresh(roleId: string): void {
   safeRun("INSERT OR REPLACE INTO settings (key, value, updated_at) VALUES (?, ?, ?)", `readiness_gaps_rebuilt_${roleId}`, gapsMarker(roleId), Date.now());

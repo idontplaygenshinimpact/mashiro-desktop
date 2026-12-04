@@ -1,9 +1,9 @@
-// 在隔离库中准备 5 张"从桌面实际发布"的错题卡，用于真机录屏与验收。
+// 在隔离库中准备 8 张"从桌面实际发布"的错题卡，用于真机录屏与验收。
 // 路径与桌面完全一致：建题 → 判错(markChallengeWrong) → 出卡(getPublishableCard) → 发布(publish)
 // 不碰真实备考库（MIANSHI_DB_PATH 指向临时目录）。
 //
 // 用法：node --import ./tests/protocol-guard.mjs --experimental-strip-types scripts/seed-mobile-demo-cards.mjs [输出数据库路径]
-// 输出：打印 5 张卡的 ID/题面/来源，并把同步库落盘到指定路径（供 run:card-sync 直接复用）。
+// 输出：打印 8 张卡的 ID/题面/来源，并把同步库落盘到指定路径（供 run:card-sync 直接复用）。
 import { mkdtempSync, mkdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -70,7 +70,7 @@ try {
   }
 
   console.log(`[seed] 已写入同步库：${path.resolve(outDb)}`);
-  console.log("[seed] 5 张样卡：");
+  console.log("[seed] 8 张样卡：");
   results.forEach((r, i) => {
     console.log(`  ${i + 1}. ${r.id}`);
     console.log(`     题面：${r.question}`);

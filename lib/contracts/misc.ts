@@ -38,5 +38,9 @@ export const PetEventsOutput = z.object({
     text: z.string(),
     scene: z.string(),
     level: z.string(),
+    id: z.string().optional(),
+    targetType: z.string().optional(),
+    targetId: z.string().optional(),
+    actions: z.array(z.object({ action: z.string(), label: z.string() })).optional(),
   })),
 });

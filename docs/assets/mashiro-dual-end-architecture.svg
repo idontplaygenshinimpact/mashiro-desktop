@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 610" role="img" aria-labelledby="title desc">
+  <title id="title">Mashiro 双端复习闭环架构图</title>
+  <desc id="desc">桌面 Electron 判题并发布复习卡，Node HTTPS 同步服务保存版本与操作记录，Android 端离线评分后补传，漏点进入定点复测。</desc>
+  <rect width="1000" height="610" fill="#F7F5FF"/>
+  <text x="40" y="48" font-family="Microsoft YaHei, system-ui, sans-serif" font-size="25" font-weight="700" fill="#241C3A">Mashiro 双端复习闭环</text>
+  <text x="40" y="76" font-family="Microsoft YaHei, system-ui, sans-serif" font-size="13" fill="#6B6480">一次答漏，变成明天换场景的一道新题；两端看到同一份评分和到期时间</text>
+
+  <!-- Desktop -->
+  <rect x="40" y="112" width="262" height="250" rx="16" fill="#FFFFFF" stroke="#DCD4FF" stroke-width="2"/>
+  <rect x="40" y="112" width="262" height="42" rx="16" fill="#EEE9FF"/>
+  <rect x="40" y="138" width="262" height="16" fill="#EEE9FF"/>
+  <text x="58" y="139" font-family="Microsoft YaHei, system-ui, sans-serif" font-size="16" font-weight="700" fill="#4B2FB8">桌面 · Electron</text>
+  <text x="58" y="180" font-family="Microsoft YaHei, system-ui, sans-serif" font-size="14" fill="#241C3A">今日推荐 · 题库判题 · 模拟面试</text>
+  <text x="58" y="207" font-family="Microsoft YaHei, system-ui, sans-serif" font-size="14" fill="#241C3A">薄弱点 · 面经采集 · 定点复测</text>
+  <rect x="58" y="232" width="226" height="60" rx="10" fill="#F5F2FF" stroke="#E4DFFF"/>
+  <text x="72" y="256" font-family="Microsoft YaHei, system-ui, sans-serif" font-size="13" font-weight="600" fill="#4B2FB8">判错 → 自动建卡 → 发布</text>
+  <text x="72" y="277" font-family="Microsoft YaHei, system-ui, sans-serif" font-size="12" fill="#6B6480">题面 / 参考答案 / 来源 / 判据</text>
+  <text x="58" y="326" font-family="Microsoft YaHei, system-ui, sans-serif" font-size="12" fill="#6B6480">桌面判题是“掌握”的有效证据</text>
+
+  <!-- Mobile -->
+  <rect x="369" y="112" width="262" height="250" rx="16" fill="#FFFFFF" stroke="#DCD4FF" stroke-width="2"/>
+  <rect x="369" y="112" width="262" height="42" rx="16" fill="#EEE9FF"/>
+  <rect x="369" y="138" width="262" height="16" fill="#EEE9FF"/>
+  <text x="387" y="139" font-family="Microsoft YaHei, system-ui, sans-serif" font-size="16" font-weight="700" fill="#4B2FB8">Android · Capacitor WebView</text>
+  <text x="387" y="180" font-family="Microsoft YaHei, system-ui, sans-serif" font-size="14" fill="#241C3A">今日 · 连续刷卡 · 记录 · 设置</text>
+  <text x="387" y="207" font-family="Microsoft YaHei, system-ui, sans-serif" font-size="14" fill="#241C3A">三题短面试 · 会话续接 · 逐项复盘</text>
+  <rect x="387" y="232" width="226" height="60" rx="10" fill="#F5F2FF" stroke="#E4DFFF"/>
+  <text x="401" y="256" font-family="Microsoft YaHei, system-ui, sans-serif" font-size="13" font-weight="600" fill="#4B2FB8">先写本机，再后台补传</text>
+  <text x="401" y="277" font-family="Microsoft YaHei, system-ui, sans-serif" font-size="12" fill="#6B6480">IndexedDB 队列 + localStorage 凭据</text>
+  <text x="387" y="326" font-family="Microsoft YaHei, system-ui, sans-serif" font-size="12" fill="#6B6480">飞行模式 / 强杀重开也能继续刷</text>
+
+  <!-- Sync service -->
+  <rect x="698" y="112" width="262" height="250" rx="16" fill="#FFFFFF" stroke="#DCD4FF" stroke-width="2"/>
+  <rect x="698" y="112" width="262" height="42" rx="16" fill="#EEE9FF"/>
+  <rect x="698" y="138" width="262" height="16" fill="#EEE9FF"/>
+  <text x="716" y="139" font-family="Microsoft YaHei, system-ui, sans-serif" font-size="16" font-weight="700" fill="#4B2FB8">私有同步服务 · Node</text>
+  <text x="716" y="180" font-family="Microsoft YaHei, system-ui, sans-serif" font-size="14" fill="#241C3A">HTTPS · Bearer · CORS 白名单</text>
+  <text x="716" y="207" font-family="Microsoft YaHei, system-ui, sans-serif" font-size="14" fill="#241C3A">SQLite · 增量游标 after</text>
+  <rect x="716" y="232" width="226" height="60" rx="10" fill="#F5F2FF" stroke="#E4DFFF"/>
+  <text x="730" y="256" font-family="Microsoft YaHei, system-ui, sans-serif" font-size="13" font-weight="600" fill="#4B2FB8">operationId 幂等 / version 冲突</text>
+  <text x="730" y="277" font-family="Microsoft YaHei, system-ui, sans-serif" font-size="12" fill="#6B6480">409 返回当前卡，重复提交只写一次</text>
+  <text x="716" y="326" font-family="Microsoft YaHei, system-ui, sans-serif" font-size="12" fill="#6B6480">服务端确认的 nextDueAt 为共同口径</text>
+
+  <!-- arrows row 1 -->
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#6D4AFF"/>
+    </marker>
+  </defs>
+  <path d="M 302 224 C 330 200 340 200 369 224" fill="none" stroke="#6D4AFF" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="268" y="196" font-family="Microsoft YaHei, system-ui, sans-serif" font-size="12" fill="#4B2FB8">发布卡</text>
+  <path d="M 631 224 C 660 200 670 200 698 224" fill="none" stroke="#6D4AFF" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="615" y="196" font-family="Microsoft YaHei, system-ui, sans-serif" font-size="12" fill="#4B2FB8">拉卡 / 补传</text>
+
+  <!-- arrows row 2 (return) -->
+  <path d="M 369 344 C 340 370 330 370 302 344" fill="none" stroke="#1B8A5A" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="288" y="389" font-family="Microsoft YaHei, system-ui, sans-serif" font-size="12" fill="#1B8A5A">同步接口读回同卡评分</text>
+  <path d="M 698 344 C 670 370 660 370 631 344" fill="none" stroke="#1B8A5A" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="642" y="389" font-family="Microsoft YaHei, system-ui, sans-serif" font-size="12" fill="#1B8A5A">增量同步</text>
+
+  <!-- 当前实现 vs 独立桌面流程：不要画成一条自动链路 -->
+  <rect x="40" y="432" width="920" height="130" rx="16" fill="#FFFFFF" stroke="#DCD4FF" stroke-width="2"/>
+  <text x="60" y="460" font-family="Microsoft YaHei, system-ui, sans-serif" font-size="15" font-weight="700" fill="#4B2FB8">手机当前实现</text>
+  <text x="624" y="460" font-family="Microsoft YaHei, system-ui, sans-serif" font-size="15" font-weight="700" fill="#4B2FB8">桌面定点复测（独立流程）</text>
+  <rect x="60" y="474" width="160" height="58" rx="10" fill="#F5F2FF" stroke="#E4DFFF"/>
+  <text x="74" y="497" font-family="Microsoft YaHei, system-ui, sans-serif" font-size="13" font-weight="600" fill="#241C3A">短面试逐项判定</text>
+  <text x="74" y="517" font-family="Microsoft YaHei, system-ui, sans-serif" font-size="12" fill="#6B6480">关键词 / 核心片段</text>
+  <text x="226" y="510" font-family="Microsoft YaHei, system-ui, sans-serif" font-size="18" fill="#6D4AFF">→</text>
+  <rect x="248" y="474" width="160" height="58" rx="10" fill="#F5F2FF" stroke="#E4DFFF"/>
+  <text x="262" y="497" font-family="Microsoft YaHei, system-ui, sans-serif" font-size="13" font-weight="600" fill="#241C3A">命中 / 遗漏 + 依据</text>
+  <text x="262" y="517" font-family="Microsoft YaHei, system-ui, sans-serif" font-size="12" fill="#6B6480">不依赖模型在线</text>
+  <text x="414" y="510" font-family="Microsoft YaHei, system-ui, sans-serif" font-size="18" fill="#6D4AFF">→</text>
+  <rect x="436" y="474" width="160" height="58" rx="10" fill="#FFF6E6" stroke="#F0D8A8"/>
+  <text x="450" y="497" font-family="Microsoft YaHei, system-ui, sans-serif" font-size="13" font-weight="600" fill="#8A5A00">去复习这张卡</text>
+  <text x="450" y="517" font-family="Microsoft YaHei, system-ui, sans-serif" font-size="12" fill="#8A5A00">只回原卡，不是复测</text>
+  <line x1="608" y1="452" x2="608" y2="542" stroke="#DCD4FF" stroke-width="2"/>
+  <rect x="624" y="474" width="150" height="58" rx="10" fill="#F5F2FF" stroke="#E4DFFF"/>
+  <text x="638" y="497" font-family="Microsoft YaHei, system-ui, sans-serif" font-size="13" font-weight="600" fill="#241C3A">变体题闭卷作答</text>
+  <text x="638" y="517" font-family="Microsoft YaHei, system-ui, sans-serif" font-size="12" fill="#6B6480">桌面独立入口</text>
+  <text x="780" y="510" font-family="Microsoft YaHei, system-ui, sans-serif" font-size="18" fill="#6D4AFF">→</text>
+  <rect x="800" y="474" width="140" height="58" rx="10" fill="#EAF7F0" stroke="#BFE6D1"/>
+  <text x="814" y="497" font-family="Microsoft YaHei, system-ui, sans-serif" font-size="13" font-weight="600" fill="#1B8A5A">learning → verified</text>
+  <text x="814" y="517" font-family="Microsoft YaHei, system-ui, sans-serif" font-size="12" fill="#3D6A55">通过才写掌握证据</text>
+</svg>

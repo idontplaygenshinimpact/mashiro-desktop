@@ -408,7 +408,12 @@ window.kanban?.onPanelGotoChallenges?.(() => {
 });
 // 桌宠快捷菜单「💬 聊天 / ⚙️ 设置」→ 切到对应 Tab
 window.kanban?.onPanelGotoTab?.((tab) => {
-  if (tab === "chat" || tab === "settings") switchTab(tab);
+  if (tab === "chat" || tab === "settings" || tab === "dashboard") switchTab(tab);
+});
+// 真白气泡「查看会话」：打开驾驶舱并定位到同一会话（详情由 panel-jobs 渲染）
+window.kanban?.onAgentGotoSession?.((id) => {
+  switchTab("dashboard");
+  setTimeout(() => window.dispatchEvent(new CustomEvent("agent:goto-session", { detail: { id } })), 300);
 });
 
 const $ = (id) => document.getElementById(id);

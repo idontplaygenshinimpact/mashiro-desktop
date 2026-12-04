@@ -771,11 +771,16 @@ function rdRenderHero() {
   const retest = Array.isArray(_rdState.retestTasks) ? _rdState.retestTasks.slice(0, 1) : [];
   for (const t of retest) {
     const title = rdText(t?.display, "") !== "—" ? rdText(t.display) : rdText(t?.point, "定点复测");
+    // 手机短面试漏点转来的任务带 reason（哪几条判据没答到）：直接显示"漏在哪、下一步做什么"
+    const why = rdText(t?.reason, "");
+    const sub = why && why !== "—"
+      ? `${rdEsc(why)} · 换个问法闭卷答一次（${rdEsc(rdText(t?.due_day, "今天到期"))}）`
+      : `昨天说学的这个——换个问法闭卷答一次（${rdEsc(rdText(t?.due_day, "今天到期"))}）`;
     blocks.push(`<div class="rd-hero-row rd-hero-retest">
       <span class="rd-hero-no">🎯</span>
       <span class="rd-hero-main">
         <span class="rd-hero-title">复测：${rdEsc(title)}</span>
-        <span class="rd-hero-sub">昨天说学的这个——换个问法闭卷答一次（${rdEsc(rdText(t?.due_day, "今天到期"))}）</span>
+        <span class="rd-hero-sub">${sub}</span>
       </span>
       <button type="button" class="rd-btn rd-btn-primary rd-hero-go" data-rd-start="retest:${rdEsc(rdText(t?.id, ""))}">开始复测 ▸</button>
     </div>`);
@@ -928,6 +933,14 @@ window.addEventListener("practice-attempt-recorded", () => {
   _rdState.loaded = false;
 });
 
+let rdReflowDone = false;
+/** 联机评分回流：每次开页面只消费一次，失败不阻断就绪度渲染（重启后可再试） */
+async function rdSyncReflow() {
+  if (rdReflowDone) return;
+  rdReflowDone = true;
+  try { await rdFetch("/api/sync/reflow", { method: "POST" }); } catch { /* 未配置同步服务 → 静默 */ }
+}
+
 async function loadReadiness(force = false) {
   if (!rdHasMount()) return;                 // 面板不在页面上（Lead 未接线）→ 静默不做
   if (_rdState.loading) return;              // 去重：switchTab 与 tabchange 两个入口同时进来也只发一轮
@@ -941,6 +954,7 @@ async function loadReadiness(force = false) {
   const startedAtPracticeRevision = practiceRevision;
   rdRenderError("");
   try {
+    await rdSyncReflow();
     const [rolesR, practiceR] = await Promise.all([
       rdFetch("/api/readiness/roles"),
       rdFetch("/api/practice/next"),

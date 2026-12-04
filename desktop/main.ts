@@ -16,6 +16,9 @@ import { readWindowState as readWinState, scheduleSaveWindowState as scheduleSav
 import { rendererBundleStale as bundleStale, rebuildRendererBundle as rebuildBundle, killAllWidgetProcesses as killAllWidgets } from "./lib/restart.ts";
 // 事件驱动表达轮询（B6 接线：companion-poller 2s 拉 pet-events → petSay；autonomy=off 不启动）
 import { startCompanionPoller } from "./lib/companion-poller.ts";
+// 联机复习 HTTPS：自签 CA 不在系统信任库。NODE_EXTRA_CA_CERTS 只在进程启动时读取，
+// 所以这里只能为**子进程**（widget）注入；主进程自身的请求走显式带 CA 的 createCaFetch。
+import { applyNodeExtraCaCerts, readCardSyncCa, certCoverageHint, createCaFetch } from "../lib/card-sync-tls.ts";
 
 /** 错误信息提取（catch 变量在 strict 下是 unknown） */
 const eMsg = (e: unknown): string => (e instanceof Error ? e.message : String(e));
@@ -121,6 +124,11 @@ if (!gotSingleInstanceLock) {
 
 // ---------- 后端 widget 服务守护（desktop/lib/widget-server.mjs） ----------
 // widgetFetch 在下方定义（依赖 token 轮询），此处用函数引用；守护在 app ready 后启动
+// 必须在 spawn widget 之前注入 CA：NODE_EXTRA_CA_CERTS 由子进程在启动时读取，晚了无效。
+try {
+  const ca = applyNodeExtraCaCerts();
+  console.log(`[kanban] 联机复习 CA：${ca.reason}（${ca.path}）`);
+} catch { /* 证书读取失败不阻断启动 */ }
 const widgetServer = createWidgetServer({
   widgetFetch: (url, opts) => widgetFetch(url, opts),
   // 修复：键名必须与 createWidgetServer 解构/JSDoc 一致（healthUrl）——此前传 healthUrlValue
@@ -299,6 +307,26 @@ function safeSend(win: BrowserWindow | null, channel: string, payload?: unknown)
 }
 safeHandle("panel:goto-tab", (_e, { tab }: { tab?: unknown }) => {
   safeSend(panelWin, "panel:goto-tab", { tab: String(tab || "") });
+  return { ok: true };
+});
+// 气泡动作：记住用户怎么处理（打开/稍后/关闭/业务完成）
+safeHandle("expression:action", async (_e, args: { id?: unknown; action?: unknown; targetType?: unknown; targetId?: unknown } = {}) => {
+  try {
+    return await widgetPost("/api/expression/action", {
+      id: String(args.id || ""), action: String(args.action || ""),
+      targetType: String(args.targetType || ""), targetId: String(args.targetId || ""),
+    });
+  } catch { return { ok: false, error: "处理记录暂不可用" }; }
+});
+// 打开面板并定位到指定 Agent 会话详情（复用安全窗口与 IPC 来源校验）
+safeHandle("agent:open-session", (_e, { id }: { id?: unknown } = {}) => {
+  const sessionId = String(id || "");
+  if (!sessionId) return { ok: false, error: "缺少会话 ID" };
+  createPanelWindow();
+  setTimeout(() => {
+    safeSend(panelWin, "panel:goto-tab", { tab: "dashboard" });
+    safeSend(panelWin, "panel:goto-session", { id: sessionId });
+  }, 600);
   return { ok: true };
 });
 
@@ -632,16 +660,30 @@ safeHandle("card-sync:publish", async (_e, { id }: { id?: unknown } = {}) => {
   if (!token || token.length < 32) return { ok: false, error: "桌面端尚未设置联机复习凭据" };
   try {
     const origin = cardSyncOrigin();
+    // 只有本地存在自签 CA 时才做覆盖校验：用公共证书时不该被本地这份证书误拦。
+    const ca = readCardSyncCa();
+    if (origin.startsWith("https:") && ca) {
+      const hint = certCoverageHint(new URL(origin).hostname);
+      if (hint) return { ok: false, error: hint };
+    }
     const result = await widgetGet("/api/review/publishable-card?id=" + encodeURIComponent(id));
     if (!result?.ok || !result.card) return { ok: false, error: "无法读取本地复习卡" };
-    const response = await fetch(new URL("/api/sync/cards", origin), {
-      method: "POST",
-      headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
-      body: JSON.stringify(result.card),
-      redirect: "error",
-      signal: AbortSignal.timeout(8000),
-    });
-    if (response.ok) return { ok: true };
+    // 主进程自身已启动，NODE_EXTRA_CA_CERTS 改不回来 → 用显式带 CA 的请求（只补信任锚点，不放宽校验）
+    const post = ca ? createCaFetch(ca.pem) : null;
+    const response = post
+      ? await post(new URL("/api/sync/cards", origin).toString(), {
+        method: "POST",
+        headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+        body: JSON.stringify(result.card),
+      })
+      : await fetch(new URL("/api/sync/cards", origin), {
+        method: "POST",
+        headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+        body: JSON.stringify(result.card),
+        redirect: "error",
+        signal: AbortSignal.timeout(8000),
+      });
+    if (response.status >= 200 && response.status < 300) return { ok: true };
     if (response.status === 400) return { ok: false, error: "题目或答案超出联机卡片长度限制" };
     if (response.status === 401) return { ok: false, error: "联机复习凭据无效" };
     if (response.status === 409) return { ok: false, error: "联机卡组已保存这张卡的旧内容" };
@@ -1381,6 +1423,7 @@ function detectForeground(): Promise<string> {
 }
 
 let _panelOpen = false; // 渲染层上报：面板是否打开（打开时强制显示）
+let expressionForeground = "normal"; // 前台类型；全屏/作答/专注时合并非紧急轻提示
 safeHandle("window:panel-state", (_e, { open }: { open?: unknown }) => {
   _panelOpen = !!open;
   return { ok: true };
@@ -1395,6 +1438,7 @@ function startDesktopScopeCheck() {
     checking = true;
     try {
       const fg = await detectForeground();
+      expressionForeground = String(fg || "normal");
       // await 后窗口可能已销毁（退出/关闭竞态）——复检（修复：此前 await 后直接操作 win，
       // 退出时窗口销毁中 hide/showInactive 报 "Object has been destroyed"）
       if (!win || win.isDestroyed()) return;
@@ -1440,6 +1484,19 @@ function petSay(text: string, scene?: string): void {
   for (const w of BrowserWindow.getAllWindows()) {
     safeSend(w, "pet-say", { text, scene });
   }
+}
+
+/** 完整表达事件：带稳定 ID / 目标 / 动作，气泡可直接「查看会话 / 稍后」 */
+function petSayEvent(ev: {
+  text?: unknown; scene?: unknown; id?: string; level?: string;
+  targetType?: string; targetId?: string; actions?: Array<{ action: string; label: string }>;
+}): void {
+  const payload = {
+    text: String(ev.text || ""), scene: String(ev.scene || "default"), id: String(ev.id || ""),
+    level: String(ev.level || "bubble"), targetType: String(ev.targetType || ""),
+    targetId: String(ev.targetId || ""), actions: Array.isArray(ev.actions) ? ev.actions : [],
+  };
+  for (const w of BrowserWindow.getAllWindows()) safeSend(w, "pet-say", payload);
 }
 
 async function fetchFocusBlacklist(): Promise<void> {
@@ -1579,9 +1636,21 @@ function widgetFetch(url: string, opts: RequestInit = {}): Promise<Response> {
 // 2s 拉 widget /api/pet-events（事件内核表达队列，仅非空才返回数据）→ petSay 气泡+语音。
 // widget 未就绪时 tick 静默重试（不崩溃）；MIANSHI_AUTONOMY=off 时内部直接不启动。
 // 注：widgetFetch 需要完整 URL，这里适配 companion-poller 的相对路径调用。
+const quietHours = (() => {
+  const raw = process.env.MIANSHI_QUIET_HOURS || "";
+  const m = raw.match(/^(\d{1,2})\s*-\s*(\d{1,2})$/);
+  if (!m) return undefined;
+  const start = Math.max(0, Math.min(23, Number(m[1])));
+  const end = Math.max(0, Math.min(23, Number(m[2])));
+  return [start, end] as [number, number];
+})();
 const _companionPoller = startCompanionPoller({
   widgetFetch: (path) => widgetFetch(`${WIDGET_URL}${path}`),
   petSay,
+  petSayEvent,
+  quietHours,
+  // 全屏 / 专注作答时合并非紧急提示（用户订阅的会话仍可在面板里查看）
+  shouldSuppress: () => expressionForeground === "fullscreen" || focusPrevPhase === "focus",
 });
 
 // ---------- 生命周期 ----------

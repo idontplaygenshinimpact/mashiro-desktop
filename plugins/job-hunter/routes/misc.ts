@@ -271,6 +271,41 @@ export function registerMiscRoutes(router: Router): void {
     }
   });
 
+  // ---------- 联机回流（桌面增量消费：手机评分 + 手机短面试漏点转复测） ----------
+  router.route("/api/sync/reflow", "POST", async (req: IncomingMessage, res: ServerResponse) => {
+    try {
+      const { reflowSyncedCards } = await import("#lib/card-sync-reflow.ts");
+      const result = await reflowSyncedCards();
+      // 复测请求单独拉：一条失败不掩盖另一条（评分回流成功时也要把漏点带回来）
+      let retest: Record<string, unknown> = { ok: false, applied: 0, error: "未执行" };
+      try {
+        const { pullRetestRequests } = await import("#lib/card-sync-retest.ts");
+        retest = { ...(await pullRetestRequests()) };
+      } catch (e) {
+        retest = { ok: false, applied: 0, error: eMsg(e) };
+      }
+      res.writeHead(result.ok ? 200 : 503, { "Content-Type": "application/json; charset=utf-8" });
+      res.end(JSON.stringify({ ...result, ok: result.ok, retest }));
+    } catch (e) {
+      res.writeHead(503, { "Content-Type": "application/json; charset=utf-8" });
+      res.end(JSON.stringify({ ok: false, error: eMsg(e) }));
+    }
+  });
+  router.route("/api/sync/reflow", "GET", async (req: IncomingMessage, res: ServerResponse) => {
+    try {
+      const { reflowCursor, consumedReviewStats } = await import("#lib/card-sync-reflow.ts");
+      const { retestCursor, consumedRetestRequestStats } = await import("#lib/card-sync-retest.ts");
+      res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+      res.end(JSON.stringify({
+        ok: true, cursor: reflowCursor(), ...consumedReviewStats(),
+        retestCursor: retestCursor(), retest: consumedRetestRequestStats(),
+      }));
+    } catch (e) {
+      res.writeHead(500, { "Content-Type": "application/json; charset=utf-8" });
+      res.end(JSON.stringify({ error: eMsg(e) }));
+    }
+  });
+
   // ---------- 学习-求职闭环（多向驱动状态 + 规则建议） ----------
   router.route("/api/loop", (req: IncomingMessage, res: ServerResponse) => {
     try {
@@ -604,6 +639,89 @@ export function registerMiscRoutes(router: Router): void {
       const r = agentTimelineApi.backfillAgentSessions();
       res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
       res.end(JSON.stringify({ ok: true, ...r, message: `已回填 ${r.total} 个会话（opencode ${r.opencode} / dsh ${r.dsh.sessions} / codex ${r.codex} / claude-code ${r["claude-code"]}）` }));
+    } catch (e) {
+      res.writeHead(500, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ error: eMsg(e) }));
+    }
+  });
+
+  // ---------- 轻提示处理记录（打开/稍后/关闭/业务已完成） ----------
+  const EXPR_ACTIONS_KEY = "pet_expression_actions";
+  const expressionActions = (): unknown[] => {
+    try {
+      const row = db.prepare("SELECT value FROM settings WHERE key=?").get(EXPR_ACTIONS_KEY);
+      const v = JSON.parse(String(row?.value || "[]"));
+      return Array.isArray(v) ? v.slice(-200) : [];
+    } catch { return []; }
+  };
+  router.route("/api/expression/actions", (req: IncomingMessage, res: ServerResponse) => {
+    res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+    res.end(JSON.stringify({ ok: true, actions: expressionActions() }));
+  });
+  router.route("/api/expression/action", "POST", (req: IncomingMessage, res: ServerResponse) => {
+    readBody(req, res, (raw: string) => {
+      try {
+        const body = JSON.parse(String(raw || "{}")) as Record<string, unknown>;
+        const action = String(body.action || "");
+        if (!["view", "later", "dismissed", "done"].includes(action)) {
+          res.writeHead(400, { "Content-Type": "application/json" });
+          res.end(JSON.stringify({ ok: false, error: "不支持的处理动作" }));
+          return;
+        }
+        const list = [...expressionActions(), {
+          id: String(body.id || ""), action, targetType: String(body.targetType || ""),
+          targetId: String(body.targetId || ""), ts: Date.now(),
+        }].slice(-200);
+        db.prepare("INSERT OR REPLACE INTO settings (key, value, updated_at) VALUES (?,?,?)")
+          .run(EXPR_ACTIONS_KEY, JSON.stringify(list), Date.now());
+        res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+        res.end(JSON.stringify({ ok: true, count: list.length }));
+      } catch (e) {
+        res.writeHead(400, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ ok: false, error: eMsg(e) }));
+      }
+    });
+  });
+
+  // ---------- 本机 Agent 会话：可解释状态、单会话详情与用户处理动作 ----------
+  router.route("/api/agent/sessions", (req: IncomingMessage, res: ServerResponse) => {
+    try {
+      const days = Number(new URL(String(req.url), "http://127.0.0.1").searchParams.get("days")) || 7;
+      const { recent } = agentTimelineApi.getAgentTimeline({ days: Math.max(1, Math.min(days, 90)), limit: 30 });
+      res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+      res.end(JSON.stringify({ ok: true, sessions: recent }));
+    } catch (e) {
+      res.writeHead(500, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ error: eMsg(e) }));
+    }
+  });
+  router.route("/api/agent/session", (req: IncomingMessage, res: ServerResponse) => {
+    try {
+      const id = new URL(String(req.url), "http://127.0.0.1").searchParams.get("id") || "";
+      const detail = agentTimelineApi.getAgentSessionDetail(id);
+      res.writeHead(detail ? 200 : 404, { "Content-Type": "application/json; charset=utf-8" });
+      res.end(JSON.stringify(detail ? { ok: true, ...detail } : { ok: false, error: "会话不存在" }));
+    } catch (e) {
+      res.writeHead(500, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ error: eMsg(e) }));
+    }
+  });
+  router.route("/api/agent/session/action", "POST", (req: IncomingMessage, res: ServerResponse) => {
+    try {
+      readBody(req, res, (raw: string) => {
+        try {
+          const body = JSON.parse(String(raw || "{}")) as Record<string, unknown>;
+          const r = agentTimelineApi.recordAgentSessionAction({
+            id: String(body.id || ""), action: String(body.action || ""),
+            note: String(body.note || ""), taskId: String(body.taskId || body.task_id || ""),
+          });
+          res.writeHead(r.ok ? 200 : 400, { "Content-Type": "application/json; charset=utf-8" });
+          res.end(JSON.stringify({ ok: r.ok, error: r.error }));
+        } catch (e) {
+          res.writeHead(400, { "Content-Type": "application/json" });
+          res.end(JSON.stringify({ ok: false, error: eMsg(e) }));
+        }
+      });
     } catch (e) {
       res.writeHead(500, { "Content-Type": "application/json" });
       res.end(JSON.stringify({ error: eMsg(e) }));

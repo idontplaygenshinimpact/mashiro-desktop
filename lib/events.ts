@@ -16,18 +16,36 @@ export interface UnifiedEvent {
   [k: string]: unknown; // hooks 生态 payload 是 Record<string, unknown>——事件本体可带扩展字段
 }
 
-/** 待播报表达（队列条目；ttl 过期丢弃） */
+/** 待播报表达（队列条目；ttl 过期丢弃；id/target 让气泡可点击、可去重） */
 export interface PendingExpression {
   text: string;
   scene: string;
   level: string;
   ttl: number;
   ts: number;
+  id: string;
+  targetType: string;
+  targetId: string;
+  actions: Array<{ action: string; label: string }>;
 }
 
 /** 表达队列（drain 后清空；防堆积上限） */
 const exprQueue: PendingExpression[] = [];
 const EXPR_QUEUE_MAX = 100; // 防堆积上限（drain 不及时也不撑爆内存）
+const seenIds = new Set<string>();
+
+/** 重启去重账本（由 widget 注入 db 实现；测试不注入 → 仅内存去重） */
+let expressionLedger: { has: (id: string) => boolean; add: (id: string) => void } | null = null;
+export function configureExpressionLedger(ledger: { has: (id: string) => boolean; add: (id: string) => void } | null): void {
+  expressionLedger = ledger;
+}
+/** 供 widget 启动时把已处理 ID 灌入内存集（持久化在 settings，最多保留 200 条） */
+export function seedExpressionIds(ids: string[]): void {
+  for (const id of ids.slice(-200)) seenIds.add(id);
+}
+export function expressionIds(): string[] {
+  return [...seenIds];
+}
 
 /** 决策层回调（autonomy.mjs 注册；同一时刻只有一个消费者） */
 let decisionSubscriber: ((ev: UnifiedEvent) => unknown) | null = null;
@@ -61,20 +79,32 @@ export function onEventDecision(fn: (ev: UnifiedEvent) => unknown): () => void {
 /**
  * 入队一条待播报表达（主进程 drain 后调 petSay）
  */
-export function enqueueExpression({ text, scene = "default", level = "bubble", ttl = 60000 }: { text: string; scene?: string; level?: string; ttl?: number }): void {
+export function enqueueExpression({ text, scene = "default", level = "bubble", ttl = 60000, id = "", targetType = "", targetId = "", actions = [] }: {
+  text: string; scene?: string; level?: string; ttl?: number; id?: string; targetType?: string; targetId?: string; actions?: Array<{ action: string; label: string }>;
+}): void {
   const t = String(text || "").trim().slice(0, 200);
   if (!t) return;
-  exprQueue.push({ text: t, scene: String(scene || "default"), level, ttl: Number(ttl) || 60000, ts: Date.now() });
+  const sid = String(id || "");
+  if (sid && (seenIds.has(sid) || expressionLedger?.has(sid))) return; // 稳定 ID 去重（含重启后）
+  if (sid) {
+    seenIds.add(sid);
+    expressionLedger?.add(sid);
+  }
+  exprQueue.push({
+    text: t, scene: String(scene || "default"), level, ttl: Number(ttl) || 60000, ts: Date.now(),
+    id: sid, targetType: String(targetType), targetId: String(targetId),
+    actions: actions.map((a) => ({ action: String(a.action), label: String(a.label).slice(0, 20) })).slice(0, 3),
+  });
   if (exprQueue.length > EXPR_QUEUE_MAX) exprQueue.splice(0, exprQueue.length - EXPR_QUEUE_MAX);
 }
 
 /**
  * 取走即清空（drain 语义：widget /api/pet-events 用）；TTL 过期的丢弃
  */
-export function drainExpressions(now = Date.now()): Array<{ text: string; scene: string; level: string }> {
-  const out: Array<{ text: string; scene: string; level: string }> = [];
+export function drainExpressions(now = Date.now()): PendingExpression[] {
+  const out: PendingExpression[] = [];
   for (const e of exprQueue) {
-    if (now - e.ts <= e.ttl) out.push({ text: e.text, scene: e.scene, level: e.level });
+    if (now - e.ts <= e.ttl) out.push(e);
   }
   exprQueue.length = 0;
   return out;
@@ -88,6 +118,7 @@ export function expressionQueueLength(): number {
 /** 清空队列（测试隔离用） */
 export function clearExpressions(): void {
   exprQueue.length = 0;
+  seenIds.clear();
 }
 
 // ---------- 内部事件归一（hooks 生态 → 统一事件总线） ----------

@@ -167,8 +167,9 @@ let clickTimer = null; // 单击反应延迟器：等待确认不是双击
 window.kanban?.onVoiceChanged?.((enabled) => { voiceOn = !!enabled; });
 
 // 订阅专注监督事件（主进程 pet-say 广播）：气泡 + 场景语音（focus-start/focus-done/focus-nudge）
-window.kanban?.onPetSay?.(({ text, scene }) => {
-  if (text) showBubble(text, 6000);
+window.kanban?.onPetSay?.((ev) => {
+  const { text, scene, id = "", targetType = "", targetId = "", actions = [] } = ev || {};
+  if (text) showBubble(text, 6000, actions, { id, targetType, targetId });
   // 语音开关关闭时只显示气泡，不播场景语音（与其他语音点同一 voiceOn 判断模式）
   if (scene && voiceOn) { try { window.kanban.playScene(scene); } catch { /* ignore */ } }
 });
@@ -286,8 +287,34 @@ let _idleCheckTimer = setInterval(() => {
 
 // ---------- 气泡 ----------
 let bubbleTimer = null;
-function showBubble(text, duration = 5000) {
+function showBubble(text, duration = 5000, actions = [], meta = {}) {
   bubbleText.textContent = text;
+  const box = document.getElementById("bubble-actions");
+  if (box) {
+    box.replaceChildren();
+    for (const a of (Array.isArray(actions) ? actions : []).slice(0, 3)) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.textContent = String(a?.label || a?.action || "查看");
+      btn.addEventListener("click", async (e) => {
+        e.stopPropagation();
+        try {
+          if (a?.action === "view") {
+            // 目标类型决定落点，必须与按钮文案一致：
+            //   agent-session  → 打开该会话详情（按钮写「查看会话」）
+            //   panel-dashboard → 打开驾驶舱（汇总气泡写「打开驾驶舱」）
+            if (meta.targetType === "agent-session" && meta.targetId) await window.kanban?.openAgentSession?.(meta.targetId);
+            else await window.kanban?.gotoPanelTab?.("dashboard");
+          }
+          await window.kanban?.reportExpressionAction?.(meta.id || "", String(a?.action || "view"), {
+            targetType: meta.targetType, targetId: meta.targetId,
+          });
+        } catch { /* 动作失败不阻断气泡关闭 */ }
+        bubble.classList.add("hidden");
+      });
+      box.appendChild(btn);
+    }
+  }
   bubble.classList.remove("hidden");
   clearTimeout(bubbleTimer);
   bubbleTimer = setTimeout(() => bubble.classList.add("hidden"), duration);

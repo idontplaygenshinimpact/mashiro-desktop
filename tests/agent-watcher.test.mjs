@@ -84,6 +84,51 @@ test("Codex 源：新文件 → session_started；增量 → 工具/回复；tas
   rmSync(d, { recursive: true, force: true });
 });
 
+test("Codex 源：同一会话文件两轮 task_complete → 两次 session_finished（第二轮不能丢「本轮结束」）", () => {
+  const d = tmpDir("codex-rounds");
+  const events = [];
+  const src = createCodexSource({ dir: d, emit: (e) => events.push(e), idleTimeoutMs: 600000 });
+  src.tick(); // 首扫（空目录）
+
+  const sub = path.join(d, "2026", "12", "04");
+  mkdirSync(sub, { recursive: true });
+  const f = path.join(sub, "rollout-2026-12-04T20-00-00-rounds.jsonl");
+  const line = (obj) => JSON.stringify(obj) + "\n";
+  writeFileSync(f, line({ type: "event_msg", payload: { type: "task_started" } }), "utf8");
+  src.tick();
+  appendFileSync(f, [
+    line({ type: "response_item", payload: { type: "function_call", name: "apply_patch" } }),
+    line({ type: "event_msg", payload: { type: "agent_message", message: "第一轮改完了" } }),
+    line({ type: "event_msg", payload: { type: "task_complete" } }),
+  ].join(""), "utf8");
+  src.tick();
+
+  // 第二轮：真实 Codex 日志结构是同一文件里再开 task_started
+  appendFileSync(f, [
+    line({ type: "event_msg", payload: { type: "task_started" } }),
+    line({ type: "response_item", payload: { type: "function_call", name: "shell" } }),
+    line({ type: "event_msg", payload: { type: "agent_message", message: "第二轮也改完了" } }),
+    line({ type: "event_msg", payload: { type: "task_complete" } }),
+  ].join(""), "utf8");
+  src.tick();
+
+  const finished = events.filter((e) => e.type === "agent:session_finished");
+  assert.equal(finished.length, 2, `两轮各一次结束事件，实得 ${finished.length}`);
+  assert.equal(finished[0].payload.endReason, "explicit");
+  assert.equal(finished[1].payload.endReason, "explicit", "第二轮的 task_complete 也必须被识别");
+  assert.equal(finished[0].payload.round, 1);
+  assert.equal(finished[1].payload.round, 2);
+  assert.equal(finished[0].payload.toolCount, 1, "工具数按轮计（第一轮 1 个）");
+  assert.equal(finished[1].payload.toolCount, 1, "工具数按轮计（第二轮 1 个，不累加）");
+
+  // 第二轮不能重复播「开跑了」，但时间线要能回到 active
+  const started = events.filter((e) => e.type === "agent:session_started");
+  assert.equal(started.length, 2, "两轮各一次开始事件（第二次用于把会话从 ended 拉回 active）");
+  assert.equal(started[1].payload.round, 2);
+  assert.equal(events.filter((e) => e.type === "agent:assistant_reply").length, 2, "两轮的回复都要保留");
+  rmSync(d, { recursive: true, force: true });
+});
+
 // ---------- DSH（zstd 多帧追加流） ----------
 test("parseDshLine：tool/call → tool_use（工具名）；assistant/message → 回复长度；流式 chunk 静默", () => {
   const tool = parseDshLine(JSON.stringify({ type: "tool/call", seq0: 10, time0: 1, data: { name: "read_file" } }));

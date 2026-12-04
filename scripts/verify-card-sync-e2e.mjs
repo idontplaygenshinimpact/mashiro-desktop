@@ -80,14 +80,30 @@ try {
     assert.equal(b2.sequence, b1.sequence, "重复提交必须只写一次");
     console.log("[e2e] 评分补传：sequence", b1.sequence, "（重复提交不增）✓");
 
-    // ── ⑥ 桌面读回：同一评分 + 下次到期时间
+    // ── ⑥ 桌面读回：同一评分 + 下次到期时间（同步接口层）
     r = await fetch(`http://127.0.0.1:${port}/api/sync/cards?after=0`, { headers: H });
     const back = await r.json();
     const latest = back.cards.filter((c) => c.id === published.id).at(-1);
     assert.equal(latest.version, 2);
     assert.equal(latest.lastRating, 2);
     assert.ok(latest.nextDueAt > Date.now());
-    console.log("[e2e] 桌面读回：version", latest.version, "rating", latest.lastRating, "nextDueAt", latest.nextDueAt, "✓");
+    console.log("[e2e] 同步接口读回：version", latest.version, "rating", latest.lastRating, "nextDueAt", latest.nextDueAt, "✓");
+
+    // ── ⑦ 桌面消费：增量拉取 CHANGE STREAM → 幂等落库 → 今日读模型随证据变化
+    process.env.MIANSHI_CARD_SYNC_URL = `http://127.0.0.1:${port}`;
+    process.env.MIANSHI_CARD_SYNC_TOKEN = token;
+    const { reflowSyncedCards, reflowCursor, consumedReviewStats } = await import("../lib/card-sync-reflow.ts");
+    const reflow = await reflowSyncedCards((url, init) => fetch(url, init));
+    assert.equal(reflow.ok, true, "桌面消费必须成功：" + String(reflow.error));
+    assert.equal(reflow.applied, 1, "只有评分变更入账，发布变更不计");
+    assert.equal(consumedReviewStats().linked, 1);
+    const { buildTodayBrief } = await import("../lib/today-brief.ts");
+    const brief = buildTodayBrief();
+    assert.equal(brief.syncedReviews.linked, 1);
+    assert.match(brief.text, /手机已同步 1 张评分/, "桌面今日读模型应看到手机评分");
+    const replay = await reflowSyncedCards((url, init) => fetch(url, init));
+    assert.equal(replay.applied, 0, "重复消费同一游标不得再写一份记录");
+    console.log("[e2e] 桌面今日读回：cursor", reflowCursor(), "已消费 1 条评分，重放不增 ✓");
     console.log("[e2e] ✅ 全链路通过（样卡 ID：" + published.id + "）");
   } finally {
     await new Promise((r) => server.close(r));

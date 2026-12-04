@@ -60,8 +60,13 @@ async function loadLoopBar() {
 }
 
 // ============ 今日任务聚合条（今日任务视图工单：计划配额/到期卡/薄弱点/一键面试） ============
+let todayReflowDone = false;
 async function loadTodayBar() {
   try {
+    if (!todayReflowDone) {
+      todayReflowDone = true;
+      await fetch(API_BASE + "/api/sync/reflow", { method: "POST" }).catch(() => {});
+    }
     const r = await fetch(API_BASE + "/api/today-brief");
     const j = await r.json();
     if (!j?.ok) return;
@@ -74,6 +79,7 @@ async function loadTodayBar() {
       <span class="loop-chip" style="font-weight:700;">📅 今日任务</span>
       ${ch("计划", quota, p.hasPlan && p.todayDone < p.todayQuota ? "warn" : "ok")}
       ${ch("复习卡到期", `${j.reviewDue ?? 0} 张`, j.reviewDue > 0 ? "warn" : "ok")}
+      ${(j.syncedReviews?.linked ?? 0) > 0 ? ch("手机同步", `${j.syncedReviews.linked} 张评分`, "ok") : ""}
       ${ch("薄弱点", `${j.weakCount ?? 0} 个待消灭`, j.weakCount > 0 ? "warn" : "ok")}
       ${(j.progress?.weakCleared ?? 0) > 0 ? ch("已消灭", `${j.progress.weakCleared} 个 🎉`, "ok") : ""}
       ${(j.planTodo ?? 0) > 0 ? ch("清单", `${j.planTodo} 项未完成`, "warn") : ""}
@@ -600,6 +606,66 @@ document.getElementById("docs-check-btn")?.addEventListener("click", async () =>
 const AGENT_SRC_ICON = { dsh: "🧠", opencode: "🟣", codex: "⚫", "claude-code": "🟠" };
 const agentEsc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmtAgentDur = (min) => (min >= 60 ? `${Math.round((min / 60) * 10) / 10}h` : `${Math.round(min)}m`);
+let activeAgentSessionId = "";
+
+async function postAgentSessionAction(id, action, extra = {}) {
+  try {
+    const r = await fetch(API_BASE + "/api/agent/session/action", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id, action, ...extra }),
+    });
+    const j = await r.json();
+    window.kanban?.notify?.("🗂 会话处理", j?.ok ? "已记录" : (j?.error || "记录失败"));
+    if (j?.ok) loadAgentSessionDetail(id);
+  } catch (e) { window.kanban?.notify?.("🗂 会话处理", "记录失败：" + String(e?.message || e).slice(0, 60)); }
+}
+
+async function loadAgentSessionDetail(id) {
+  const box = $("agent-session-detail");
+  if (!box || !id) return;
+  activeAgentSessionId = id;
+  try {
+    const r = await fetch(API_BASE + "/api/agent/session?id=" + encodeURIComponent(id));
+    const j = await r.json();
+    if (!j?.ok) { box.innerHTML = `<div style="font-size:12px;color:#c0392b;">会话已不存在或历史过期</div>`; return; }
+    const s = j.session;
+    const evs = (j.events || []).slice(0, 8).map((e) => {
+      const when = new Date(e.ts).toLocaleString("zh-CN", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
+      return `<div style="font-size:11px;color:#6a6790;">${when} · ${agentEsc(e.tool)} · ${agentEsc(e.project || "")}</div>`;
+    }).join("") || '<div style="font-size:11px;color:#6a6790;">暂无工具事件</div>';
+    const acts = (j.actions || []).slice(0, 5).map((a) => {
+      const when = new Date(a.ts).toLocaleString("zh-CN", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
+      return `<div style="font-size:11px;color:#6a6790;">${when} · ${agentEsc(a.action)}${a.taskId ? " → " + agentEsc(a.taskId) : ""}</div>`;
+    }).join("") || '<div style="font-size:11px;color:#6a6790;">尚无处理记录</div>';
+    box.innerHTML = `
+      <div style="border:1px solid #e4dfff;background:#faf8ff;border-radius:8px;padding:10px;">
+        <div style="font-size:12px;font-weight:700;color:#4b2fb8;">${agentEsc(s.source)} · ${agentEsc(s.project || "(未命名)")}</div>
+        <div style="font-size:11px;color:#6a6790;margin:3px 0;">${agentEsc(j.statusReason)}（依据：${agentEsc(j.statusEvidence)}）</div>
+        <div style="font-size:11px;color:#3a3658;margin:4px 0;">最近活动：${agentEsc(new Date(s.lastActivityAt).toLocaleString("zh-CN"))} · ${s.turns} 轮 / ${s.toolCalls} 工具</div>
+        <div style="font-size:11px;color:#6a6790;margin-top:6px;">工具时间线</div>${evs}
+        <div style="font-size:11px;color:#6a6790;margin-top:6px;">我的处理</div>${acts}
+        <div style="display:flex;gap:6px;align-items:center;margin-top:8px;flex-wrap:wrap;">
+          <button class="job-btn" type="button" data-detail-action="viewed" style="font-size:11px;padding:2px 8px;">已查看</button>
+          <button class="job-btn" type="button" data-detail-action="later" style="font-size:11px;padding:2px 8px;">稍后查看</button>
+          <button class="job-btn" type="button" data-detail-action="dismissed" style="font-size:11px;padding:2px 8px;">关闭</button>
+          <input id="agent-link-task" placeholder="关联 Mashiro 任务 ID / 本地产出" style="flex:1;min-width:150px;font-size:11px;padding:3px 6px;border:1px solid #ddd;border-radius:5px;" />
+          <button class="job-btn" type="button" data-detail-action="linked" style="font-size:11px;padding:2px 8px;">关联</button>
+        </div>
+      </div>`;
+    box.querySelectorAll("button[data-detail-action]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const action = btn.dataset.detailAction;
+        const extra = action === "linked" ? { taskId: ($("agent-link-task")?.value || "").trim() } : {};
+        postAgentSessionAction(id, action, extra);
+      });
+    });
+  } catch (e) { box.innerHTML = `<div style="font-size:12px;color:#c0392b;">详情加载失败：${agentEsc(e?.message)}</div>`; }
+}
+
+window.addEventListener("agent:goto-session", (e) => {
+  const id = String(e?.detail?.id || "");
+  if (id) loadAgentSessionDetail(id);
+});
 
 async function loadAgentTimeline() {
   const box = $("agent-totals");
@@ -634,14 +700,31 @@ async function loadAgentTimeline() {
       ? `<div style="font-size:11px;color:#6a6790;margin:8px 0 4px;">🛠️ 高频工具（近 7 天）</div><div style="display:flex;gap:6px;flex-wrap:wrap;">${tools.map((x) => `<span class="stat-chip" style="font-size:11px;">${agentEsc(x.tool)} <b>${x.n}</b></span>`).join("")}</div>`
       : "";
     const recent = j.recent || [];
-    $("agent-recent").innerHTML = recent.length
-      ? `<div style="font-size:11px;color:#6a6790;margin:8px 0 4px;">🕒 最近会话</div>` + recent.slice(0, 8).map((s) => {
+    const ST = { active: ["🟢", "最近有活动"], idle: ["⚪", "暂无新活动"], awaiting: ["🟡", "等待处理"], ended: ["✅", "本轮结束"], unavailable: ["⚠️", "采集不可用"] };
+    const box = $("agent-recent");
+    box.innerHTML = recent.length
+      ? `<div style="font-size:11px;color:#6a6790;margin:8px 0 4px;">🕒 最近会话（状态按来源证据区分）</div>` + recent.slice(0, 8).map((s) => {
         const dur = Math.max(0, (s.lastActivityAt - s.startedAt) / 60000);
         const when = new Date(s.lastActivityAt).toLocaleString("zh-CN", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
         const detail = s.partial ? ' · <span style="color:#9a94b8;">仅时长（历史回填）</span>' : ` · ${s.turns} 轮 / ${s.toolCalls} 工具`;
-        return `<div style="font-size:12px;color:#3a3658;margin:2px 0;">${AGENT_SRC_ICON[s.source] || "•"} <b>${agentEsc(s.project || "(未命名)")}</b> · ${agentEsc(when)} · ${fmtAgentDur(dur)}${detail}</div>`;
-      }).join("")
+        const [icon, label] = ST[s.status] || ST.idle;
+        return `<div class="agent-session-row" data-session-id="${agentEsc(s.id)}" style="display:flex;align-items:center;gap:6px;font-size:12px;color:#3a3658;margin:3px 0;">
+          <span>${icon} ${label}</span>
+          <b>${agentEsc(s.project || "(未命名)")}</b>
+          <span style="color:#6a6790;">${agentEsc(when)} · ${fmtAgentDur(dur)}${detail}</span>
+          <button class="job-btn" type="button" data-agent-action="view" data-session-id="${agentEsc(s.id)}" style="font-size:11px;padding:1px 7px;">查看</button>
+          <button class="job-btn" type="button" data-agent-action="later" data-session-id="${agentEsc(s.id)}" style="font-size:11px;padding:1px 7px;">稍后</button>
+        </div>`;
+      }).join("") + '<div id="agent-session-detail" style="margin-top:8px;"></div>'
       : "";
+    box.onclick = (e) => {
+      const btn = e.target?.closest?.("button[data-agent-action]");
+      if (!btn) return;
+      const id = btn.dataset.sessionId;
+      if (btn.dataset.agentAction === "view") loadAgentSessionDetail(id);
+      else postAgentSessionAction(id, "later");
+    };
+    if (activeAgentSessionId) loadAgentSessionDetail(activeAgentSessionId);
   } catch (e) { box.innerHTML = `<div class="stat-chip">⚠️ ${agentEsc(e.message)}</div>`; }
 }
 

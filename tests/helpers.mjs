@@ -5,9 +5,44 @@
 //   mockLLM();                   // 必须要在动态 import 被测模块之前
 //   const { ... } = await import("../lib/xxx.mjs");
 import { mock } from "node:test";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+
+// ---------- 自签 CA + 服务器证书（联机复习 HTTPS 测试用） ----------
+/**
+ * 在临时目录生成一套自签 CA + 服务器证书（SAN 只含给定 hosts），返回
+ * { dir, ca, caBundle, cert, key }。caBundle 是"另一个独立 CA"的 bundle（模拟系统预置 CA）。
+ * data/card-sync-cert 不入库，测试不能依赖它；这里用 openssl 现签，保证可复跑。
+ * openssl 不可用时返回 null（调用方 skip，而不是假绿）。
+ */
+export function makeSelfSignedCert(hosts) {
+  const dir = mkdtempSync(path.join(tmpdir(), "mianshi-cert-"));
+  const ca = path.join(dir, "ca.crt");
+  const caKey = path.join(dir, "ca.key");
+  const cert = path.join(dir, "server.crt");
+  const key = path.join(dir, "server.key");
+  const csr = path.join(dir, "server.csr");
+  const ext = path.join(dir, "server.ext");
+  const caBundle = path.join(dir, "system-ca-bundle.pem");
+  const bundleCa = path.join(dir, "bundle-ca.crt");
+  const bundleCaKey = path.join(dir, "bundle-ca.key");
+  const run = (args) => execFileSync("openssl", args, { stdio: "ignore" });
+  try {
+    run(["req", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyout", caKey, "-out", ca, "-days", "365", "-subj", "/CN=Mashiro Test CA"]);
+    run(["req", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyout", bundleCaKey, "-out", bundleCa, "-days", "365", "-subj", "/CN=System Test CA"]);
+    writeFileSync(caBundle, readFileSync(bundleCa, "utf8"), "utf8");
+    run(["req", "-newkey", "rsa:2048", "-nodes", "-keyout", key, "-out", csr, "-subj", `/CN=${hosts[0]}`]);
+    const san = "subjectAltName=" + hosts.map((h) => (/^\d+\.\d+\.\d+\.\d+$/.test(h) ? `IP:${h}` : `DNS:${h}`)).join(",");
+    writeFileSync(ext, `basicConstraints=CA:FALSE\nkeyUsage=digitalSignature,keyEncipherment\n${san}\n`, "utf8");
+    run(["x509", "-req", "-in", csr, "-CA", ca, "-CAkey", caKey, "-CAcreateserial", "-out", cert, "-days", "365", "-extfile", ext]);
+    return { dir, ca, caBundle, cert, key };
+  } catch {
+    rmSync(dir, { recursive: true, force: true });
+    return null;
+  }
+}
 
 // ---------- 临时 DB（隔离真实 mianshi.db） ----------
 /** setupTempDb 选项 */

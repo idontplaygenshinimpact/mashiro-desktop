@@ -137,7 +137,7 @@ async function renderWith(shapes) {
 test("面板渲染：完整契约下显示岗位/就绪度分数/缺口/今日清单", async () => {
   const { html, calls, errors } = await renderWith(contractShapes());
   assert.deepEqual(errors, [], "不应有未捕获错误");
-  assert.equal(calls.length, 7, `首次加载应包含专项练习推荐，实得 ${calls.length}：${calls.join(", ")}`);
+  assert.equal(calls.length, 8, `首次加载应包含评分回流与专项练习推荐，实得 ${calls.length}：${calls.join(", ")}`);
   assert.ok(html.includes("字节跳动"), "应显示目标岗位公司名");
   assert.ok(html.includes("42"), "应显示就绪度分数");
   assert.ok(html.includes("事件循环"), "缺口列表应含第二个考点");
@@ -186,7 +186,7 @@ test("面板渲染：契约字段大量缺失时渲染占位符，不泄漏脏�
 test("面板缓存：切回本 Tab 不重复打后端（switchTab 每次切都会调 loadReadiness）", async () => {
   const { calls: first, errors } = await renderWith(contractShapes());
   assert.deepEqual(errors, [], "不应有未捕获错误");
-  assert.equal(first.length, 7, "首次加载另取一条专项练习推荐");
+  assert.equal(first.length, 8, "首次加载另取评分回流与专项练习推荐");
 
   // 真机里 switchTab 每次切到本 Tab 都会调 loadReadiness()；靠 `loaded && !force` 守卫避免重复请求。
   // 这条锁的正是 ui-dev 自测抓到的问题（切一次打整个接口组 → before=23/after=28）。
@@ -218,7 +218,7 @@ test("面板缓存：切回本 Tab 不重复打后端（switchTab 每次切都�
   await w.loadReadiness();
   await new Promise((r) => setTimeout(r, 50));
   const afterFirst = calls.length;
-  assert.equal(afterFirst, 7, `首次加载实得 ${afterFirst}`);
+  assert.equal(afterFirst, 8, `首次加载实得 ${afterFirst}`);
 
   // 再切一次（switchTab 的行为等价于再调一次 loadReadiness）
   await w.loadReadiness();

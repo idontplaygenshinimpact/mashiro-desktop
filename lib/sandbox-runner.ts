@@ -37,6 +37,8 @@ export interface SandboxTask {
 /** 判题结果（与上方 JSDoc 契约一致：调用方 lib/ai-career.mjs 直接读这些字段） */
 export interface SandboxResult {
   ok: boolean; success: boolean;
+  /** 用户代码超时被掐断：这是"没通过"，不是"服务不可用"（调用方据此决定 200/503） */
+  timedOut?: boolean;
   tests: Array<{ passed: boolean; label: string; input?: string; expected?: string; actual?: string }>;
   logs: string[]; error: string | null; durationMs: number;
 }
@@ -70,7 +72,9 @@ export function runInSandbox({ userCode, testCode, skeleton, mode = "core", case
     const timer = setTimeout(() => {
       // 真正终止：async 挂起/沙箱定时器随 worker 一起回收（vm 方案做不到）
       worker.terminate().catch(() => {});
-      done({ ok: false, success: false, tests: [], logs: [], error: `执行超时（${timeoutMs / 1000} 秒），已强制终止——检查是否有死循环/无限递归`, durationMs: timeoutMs });
+      // timedOut=true：用户代码死循环属于"没通过"，调用方要按 200 + success:false 返回，
+      // 不能报 503（那会让界面以为服务挂了、去重试网络）。
+      done({ ok: false, success: false, timedOut: true, tests: [], logs: [], error: `执行超时（${timeoutMs / 1000} 秒），已强制终止——检查是否有死循环/无限递归`, durationMs: timeoutMs });
     }, timeoutMs);
     worker.on("message", (msg) => done({ ok: true, ...msg, durationMs: Number(msg?.durationMs) || 0 }));
     worker.on("error", (err) => done({ ok: false, success: false, tests: [], logs: [], error: `执行器异常: ${String(err?.message || err).slice(0, 200)}`, durationMs: 0 }));

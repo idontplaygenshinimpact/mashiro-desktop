@@ -8,6 +8,7 @@
 import type { DatabaseSync } from "node:sqlite";
 import { randomUUID } from "node:crypto";
 import type { CardSyncStore, SyncedCard } from "./card-sync.ts";
+import { judgeAnswer, coversPoint, type PointJudgement, type StageState } from "./scoring-rubric.ts";
 
 /** 一轮题数 */
 export const QUESTIONS_PER_SESSION = 3;
@@ -23,9 +24,13 @@ export interface SiAnswer {
   cardId: string;
   submissionId: string;
   answer: string;
+  /** null = 待复核（既不算通过也不算失败） */
   passed: boolean | null;
+  state: StageState;
   hits: string[];
   misses: string[];
+  /** 逐条判据的判定与依据（能对照用户原话） */
+  points: PointJudgement[];
   basis: string;
   answeredAt: number | null;
 }
@@ -39,10 +44,14 @@ export interface SiSession {
 }
 
 export interface GradeResult {
-  passed: boolean;
+  /** null = 待复核 */
+  passed: boolean | null;
+  state: StageState;
   hits: string[];
   misses: string[];
   basis: string;
+  /** 逐条判定（判据 + 结论 + 依据），结果页用它对照用户原话 */
+  points: PointJudgement[];
   /** 漏答时的下一步：建议回到哪张卡/哪个要点复习 */
   reviewHint: { cardId: string; question: string; points: string[] } | null;
 }
@@ -76,37 +85,32 @@ export function parseKeyPoints(answer: string): string[] {
 }
 
 /** 判定单条要点是否被回答覆盖：整条包含，或命中去掉虚词后的核心片段 */
-function coversPoint(answerText: string, point: string): boolean {
-  const a = answerText.toLowerCase();
-  const p = point.toLowerCase();
-  if (a.includes(p)) return true;
-  // 英文技术词（≥4 字符）命中即算覆盖，中文长句退化为分片匹配
-  const tokens = p.match(/[a-z][a-z0-9._-]{3,}/g) || [];
-  if (tokens.length && tokens.some((t) => a.includes(t))) return true;
-  const parts = p.split(/[，,、\s（）()]+/).filter((s) => s.length >= 2);
-  if (!parts.length) return false;
-  const hit = parts.filter((s) => a.includes(s)).length;
-  return hit >= Math.ceil(parts.length / 2);
-}
+export { coversPoint };
 
-/** 逐条判定：全部要点命中才算通过（短面试按要点给依据，不做好坏模糊判断） */
+/** 逐条判定（判据 + 等价说法 + 明确答反）：见 lib/scoring-rubric.ts */
 export function gradeAnswer(card: SyncedCard, answer: string): GradeResult {
   const points = (card.keyPoints?.length ? card.keyPoints : parseKeyPoints(card.answer)).slice(0, 8);
   const text = String(answer || "");
   if (!points.length) {
     // 没有要点可判定：如实说明，不假装通过
-    return { passed: false, hits: [], misses: [], basis: "这张卡还没有可判定的评分要点，请回桌面补充参考答案或要点后重试。", reviewHint: null };
+    return {
+      passed: null, state: "review", hits: [], misses: [], points: [],
+      basis: "这张卡还没有可判定的评分要点，已标记待复核——请回桌面补充参考答案或要点后重评。",
+      reviewHint: null,
+    };
   }
-  const hits: string[] = [];
-  const misses: string[] = [];
-  for (const p of points) (coversPoint(text, p) ? hits : misses).push(p);
-  const passed = misses.length === 0;
-  const basis = passed
-    ? `命中全部 ${points.length} 条要点。`
-    : `命中 ${hits.length}/${points.length} 条，遗漏 ${misses.length} 条：${misses.slice(0, 3).join("、")}${misses.length > 3 ? " 等" : ""}。`;
+  const judged = judgeAnswer(text, points);
   return {
-    passed, hits, misses, basis,
-    reviewHint: passed ? null : { cardId: card.id, question: card.question, points: misses },
+    passed: judged.passed,
+    state: judged.state,
+    hits: judged.hits,
+    misses: judged.misses,
+    basis: judged.basis,
+    points: judged.points,
+    // 只有真正判出遗漏/答反才给复习入口；待复核不冒充"你答错了"
+    reviewHint: judged.state === "review" || judged.state === "pass"
+      ? null
+      : { cardId: card.id, question: card.question, points: judged.misses.length ? judged.misses : judged.contradicted },
   };
 }
 
@@ -137,6 +141,18 @@ export class ShortInterviewStore {
         PRIMARY KEY (session_id, card_id)
       );
       CREATE INDEX IF NOT EXISTS idx_si_answers_session ON si_answers(session_id);
+      -- 手机「加入定点复测」请求：桌面下次回流时消费，按同考点复用未完成任务。
+      -- request_id 幂等（重复点击/网络重试用同一个），(session_id, card_id) 唯一（不同次点击也只留一条）。
+      CREATE TABLE IF NOT EXISTS si_retest_requests (
+        request_id TEXT PRIMARY KEY,
+        session_id TEXT NOT NULL,
+        card_id TEXT NOT NULL,
+        question TEXT NOT NULL DEFAULT '',
+        misses TEXT NOT NULL DEFAULT '[]',
+        state TEXT NOT NULL DEFAULT 'pending',
+        created_at INTEGER NOT NULL,
+        UNIQUE (session_id, card_id)
+      );
     `);
   }
 
@@ -195,11 +211,15 @@ export class ShortInterviewStore {
       "SELECT card_id, submission_id, answer, passed, verdict, answered_at FROM si_answers WHERE session_id=? ORDER BY answered_at",
     ).all(sessionId) as unknown as AnswerRow[];
     const answers: SiAnswer[] = rows.map((r) => {
-      const v = r.verdict ? JSON.parse(r.verdict) as { hits?: string[]; misses?: string[]; basis?: string } : {};
+      const v = r.verdict ? JSON.parse(r.verdict) as {
+        state?: StageState; hits?: string[]; misses?: string[]; basis?: string; points?: PointJudgement[];
+      } : {};
+      const passed = r.passed == null ? null : r.passed === 1;
+      const state: StageState = v.state || (passed === true ? "pass" : passed === false ? "fail" : "review");
       return {
         cardId: r.card_id, submissionId: r.submission_id, answer: r.answer,
-        passed: r.passed == null ? null : r.passed === 1,
-        hits: v.hits ?? [], misses: v.misses ?? [], basis: v.basis ?? "",
+        passed, state,
+        hits: v.hits ?? [], misses: v.misses ?? [], points: v.points ?? [], basis: v.basis ?? "",
         answeredAt: r.answered_at ?? null,
       };
     });
@@ -221,20 +241,37 @@ export class ShortInterviewStore {
       "SELECT card_id, submission_id, answer, passed, verdict, answered_at FROM si_answers WHERE submission_id=?",
     ).get(input.submissionId) as unknown as AnswerRow | undefined;
     if (replay) {
-      const v = JSON.parse(replay.verdict || "{}") as Omit<GradeResult, "reviewHint">;
-      // 重放要给出与首次一致的完整结果：reviewHint 按未命中要点重建（verdict 只存判定本身）
+      const v = JSON.parse(replay.verdict || "{}") as {
+        state?: StageState; passed?: boolean | null; hits?: string[]; misses?: string[]; basis?: string; points?: PointJudgement[];
+      };
+      // 重放要给出与首次一致的完整结果：reviewHint 按未命中/答反的要点重建（verdict 只存判定本身）
       const replayCard = this.cards.changes(0, 500).cards.filter((c) => c.id === replay.card_id).at(-1);
-      const reviewHint = v.passed || !replayCard
+      const state: StageState = v.state || (v.passed === true ? "pass" : v.passed === false ? "fail" : "review");
+      const reviewPoints = (v.misses ?? []).length ? (v.misses ?? []) : [];
+      const reviewHint = state === "pass" || state === "review" || !replayCard
         ? null
-        : { cardId: replayCard.id, question: replayCard.question, points: v.misses ?? [] };
+        : {
+          cardId: replayCard.id, question: replayCard.question,
+          points: reviewPoints.length ? reviewPoints : (v.points ?? []).filter((p) => p.verdict === "contradict").map((p) => p.point),
+        };
       const fresh = this.get(input.sessionId)!;
-      return { ok: true, session: fresh, replayed: true, result: { ...v, reviewHint } };
+      return {
+        ok: true, session: fresh, replayed: true,
+        result: {
+          passed: v.passed ?? (state === "pass" ? true : state === "review" ? null : false),
+          state, hits: v.hits ?? [], misses: v.misses ?? [], basis: v.basis ?? "",
+          points: v.points ?? [], reviewHint,
+        },
+      };
     }
 
     const card = this.cards.changes(0, 500).cards.filter((c) => c.id === input.cardId).at(-1);
     if (!card) return { ok: false, error: "CARD_NOT_FOUND" };
     const result = gradeAnswer(card, input.answer);
-    const verdict = JSON.stringify({ passed: result.passed, hits: result.hits, misses: result.misses, basis: result.basis });
+    const verdict = JSON.stringify({
+      state: result.state, passed: result.passed,
+      hits: result.hits, misses: result.misses, basis: result.basis, points: result.points,
+    });
 
     this.db.exec("BEGIN IMMEDIATE");
     try {
@@ -243,7 +280,12 @@ export class ShortInterviewStore {
       this.db.prepare(
         `INSERT INTO si_answers (session_id, card_id, submission_id, answer, verdict, passed, answered_at, graded_at)
          VALUES (?,?,?,?,?,?,?,?)`,
-      ).run(input.sessionId, input.cardId, input.submissionId, input.answer, verdict, result.passed ? 1 : 0, now, now);
+      ).run(
+        input.sessionId, input.cardId, input.submissionId, input.answer, verdict,
+        // 待复核写 NULL：既不算通过也不算失败，后续可重评
+        result.passed === null ? null : result.passed ? 1 : 0,
+        now, now,
+      );
       const answered = this.db.prepare("SELECT COUNT(*) c FROM si_answers WHERE session_id=?").get(input.sessionId) as unknown as { c: number };
       const status = answered.c >= session.questions.length ? "finished" : "active";
       this.db.prepare("UPDATE si_sessions SET status=? WHERE id=?").run(status, input.sessionId);
@@ -255,21 +297,79 @@ export class ShortInterviewStore {
     return { ok: true, session: this.get(input.sessionId)!, result, replayed: false };
   }
 
-  /** 结果汇总：每题命中/遗漏 + 漏答对应的复习任务 */
+  /**
+   * 手机端「加入定点复测」。
+   * 幂等双保险：同 requestId 直接返回（网络重试）；同 (session, card) 唯一（反复点击只留一条）。
+   */
+  requestRetest(input: { sessionId: string; cardId: string; requestId: string }, now = Date.now()):
+    { ok: true; requestId: string; duplicated: boolean; cardId: string } | { ok: false; error: string } {
+    const session = this.get(input.sessionId);
+    if (!session) return { ok: false, error: "SESSION_NOT_FOUND" };
+    const q = session.questions.find((x) => x.cardId === input.cardId);
+    const answer = session.answers.find((a) => a.cardId === input.cardId);
+    // 只接受"这一轮真的答过且没通过"的题：没答过就加复测等于凭空造漏点
+    if (!q) return { ok: false, error: "CARD_NOT_IN_SESSION" };
+    if (!answer) return { ok: false, error: "NOT_ANSWERED" };
+    if (answer.passed === true) return { ok: false, error: "ALREADY_PASSED" };
+    const misses = answer.misses.length
+      ? answer.misses
+      : answer.points.filter((p) => p.verdict === "contradict").map((p) => p.point);
+
+    const existing = this.db.prepare(
+      "SELECT request_id FROM si_retest_requests WHERE request_id=? OR (session_id=? AND card_id=?)",
+    ).get(input.requestId, input.sessionId, input.cardId) as { request_id?: unknown } | undefined;
+    if (existing) return { ok: true, requestId: String(existing.request_id), duplicated: true, cardId: input.cardId };
+
+    this.db.prepare(
+      `INSERT INTO si_retest_requests (request_id, session_id, card_id, question, misses, state, created_at)
+       VALUES (?,?,?,?,?,?,?)`,
+    ).run(input.requestId, input.sessionId, input.cardId, q.question, JSON.stringify(misses), "pending", now);
+    return { ok: true, requestId: input.requestId, duplicated: false, cardId: input.cardId };
+  }
+
+  /** 桌面增量消费用：按 rowid 游标取待处理请求 */
+  listRetestRequests(after = 0, limit = 50): {
+    cursor: number; hasMore: boolean;
+    requests: Array<{ seq: number; requestId: string; sessionId: string; cardId: string; question: string; misses: string[]; createdAt: number }>;
+  } {
+    const rows = this.db.prepare(
+      "SELECT rowid AS seq, request_id, session_id, card_id, question, misses, created_at FROM si_retest_requests WHERE rowid > ? ORDER BY rowid LIMIT ?",
+    ).all(Math.max(0, Number(after) || 0), limit + 1) as Array<Record<string, unknown>>;
+    const page = rows.slice(0, limit);
+    return {
+      cursor: Number(page.at(-1)?.seq) || Math.max(0, Number(after) || 0),
+      hasMore: rows.length > limit,
+      requests: page.map((r) => ({
+        seq: Number(r.seq), requestId: String(r.request_id), sessionId: String(r.session_id),
+        cardId: String(r.card_id), question: String(r.question || ""),
+        misses: (() => { try { const v = JSON.parse(String(r.misses || "[]")); return Array.isArray(v) ? v.map(String) : []; } catch { return []; } })(),
+        createdAt: Number(r.created_at) || 0,
+      })),
+    };
+  }
+
   summary(sessionId: string): {
     session: SiSession;
     passedCount: number;
-    reviewTasks: Array<{ cardId: string; question: string; points: string[] }>;
+    reviewCount: number;
+    reviewTasks: Array<{ cardId: string; question: string; points: string[]; state: StageState }>;
   } | null {
     const session = this.get(sessionId);
     if (!session) return null;
-    const reviewTasks: Array<{ cardId: string; question: string; points: string[] }> = [];
+    const reviewTasks: Array<{ cardId: string; question: string; points: string[]; state: StageState }> = [];
     let passedCount = 0;
+    let reviewCount = 0;
     for (const a of session.answers) {
       if (a.passed === true) { passedCount += 1; continue; }
+      if (a.state === "review") { reviewCount += 1; continue; } // 待复核不算漏点，不给"去复习"
       const q = session.questions.find((x) => x.cardId === a.cardId);
-      if (q) reviewTasks.push({ cardId: a.cardId, question: q.question, points: a.misses });
+      if (q) {
+        reviewTasks.push({
+          cardId: a.cardId, question: q.question, state: a.state,
+          points: a.misses.length ? a.misses : a.points.filter((p) => p.verdict === "contradict").map((p) => p.point),
+        });
+      }
     }
-    return { session, passedCount, reviewTasks };
+    return { session, passedCount, reviewCount, reviewTasks };
   }
 }

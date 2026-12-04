@@ -27,7 +27,7 @@ import { createBackup, listBackups, markRestore, hoursSinceLastBackup, backupCon
 import { db } from "./lib/db.mjs";
 import { createPatrol } from "./lib/patrol.mjs";
 // 事件驱动内核（Phase 事件驱动内核 W1-W3）：事件总线 / 自主决策 / CC 会话 watcher
-import { installInternalBridge, emitEvent, onEventDecision, enqueueExpression } from "./lib/events.mjs";
+import { installInternalBridge, emitEvent, onEventDecision, enqueueExpression, configureExpressionLedger, seedExpressionIds } from "./lib/events.mjs";
 import { createAutonomy } from "./lib/autonomy.ts";
 import { createAgentWatcher } from "./lib/adapters/agent-watcher.mjs";
 import { recordAgentEvent, backfillAgentSessions } from "./lib/agent-timeline.ts";
@@ -674,6 +674,23 @@ if (!DISABLE_BACKGROUND) {
 }
 
 // ============ 事件驱动内核接线（Phase 事件驱动内核 W1-W3 + P1 场景装配） ============
+// 表达去重账本：稳定 ID 落 settings，桌宠重启后也不重复播同一条
+const EXPR_IDS_KEY = "pet_expression_ids";
+function storedExpressionIds() {
+  try {
+    const row = db.prepare("SELECT value FROM settings WHERE key=?").get(EXPR_IDS_KEY);
+    const v = JSON.parse(String(row?.value || "[]"));
+    return Array.isArray(v) ? v.map(String).slice(-200) : [];
+  } catch { return []; }
+}
+configureExpressionLedger({
+  has: (id) => storedExpressionIds().includes(id),
+  add: (id) => {
+    const list = [...storedExpressionIds(), id].slice(-200);
+    db.prepare("INSERT OR REPLACE INTO settings (key, value, updated_at) VALUES (?,?,?)").run(EXPR_IDS_KEY, JSON.stringify(list), Date.now());
+  },
+});
+seedExpressionIds(storedExpressionIds());
 // 内部事件归一（chat_done 等存量 hooks → 统一事件总线）
 installInternalBridge();
 // 场景装配（Phase P1）：事件 → 匹配场景 → 若切换更新技能激活集（在 autonomy 决策前）

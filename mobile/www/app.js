@@ -166,7 +166,7 @@ function renderToday() {
       "今天没有到期卡",
       next ? `下一张 ${formatDue(next.nextDueAt)} 到期。可以来一轮短面试，或去记录看看昨天练了什么。` : "先去桌面端发布一些错题卡。",
       state.cards.length ? "开始短面试（3 题）" : "立即同步",
-      state.cards.length ? () => { void siStart(); } : () => { void synchronize(); },
+      state.cards.length ? () => { void siContinue(); } : () => { void synchronize(); },
     );
     return;
   }
@@ -348,11 +348,21 @@ function renderLog() {
 
 // ---------- 短面试（三题文字轮） ----------
 const SI_KEY = "mashiro-si-session";
+let siResumeInFlight = null;
+let siResumeError = "";
+
+function siSavedId() {
+  try { return localStorage.getItem(SI_KEY) || ""; } catch { return ""; }
+}
+
+function siClearSaved() {
+  try { localStorage.removeItem(SI_KEY); } catch { /* 隐私模式等不可用 → 不影响当前会话 */ }
+}
 
 function siSave() {
   try {
     if (si?.session?.id) localStorage.setItem(SI_KEY, si.session.id);
-    else localStorage.removeItem(SI_KEY);
+    else siClearSaved();
   } catch { /* 隐私模式等不可用 → 不影响当前会话 */ }
 }
 
@@ -364,10 +374,44 @@ function siCurrentIndex() {
   return i;
 }
 
+/** 刚答完的那一题（结果页对照原话/判据用） */
+function siAnsweredQuestion() {
+  const answers = si?.session?.answers || [];
+  const last = answers[answers.length - 1];
+  if (!last) return null;
+  return si.session.questions.find((q) => q.cardId === last.cardId) || null;
+}
+
+/** 一条判据行：结论 + 判据原文 + 依据（依据来自用户原话片段） */
+function siPointRow(p) {
+  const li = document.createElement("li");
+  const verdict = p?.verdict === "hit" ? "hit" : p?.verdict === "contradict" ? "contradict" : "miss";
+  li.className = "si-point-row is-" + verdict;
+  const chip = document.createElement("span");
+  chip.className = "si-point-chip";
+  chip.textContent = verdict === "hit" ? "命中" : verdict === "contradict" ? "答反" : "未答到";
+  const text = document.createElement("span");
+  text.className = "si-point-text";
+  text.textContent = String(p?.point || "");
+  li.append(chip, text);
+  const ev = String(p?.evidence || "");
+  if (ev && ev !== String(p?.point || "")) {
+    const evEl = document.createElement("span");
+    evEl.className = "si-point-evidence";
+    evEl.textContent = `你的表述：${ev}`;
+    li.append(evEl);
+  }
+  return li;
+}
+
 function siRender() {
   const box = get("si-card");
   const resultBox = get("si-result");
   const summaryBox = get("si-summary");
+  const resumeStatus = get("si-resume-status");
+  if (resumeStatus) resumeStatus.textContent = siResumeError || "";
+  const retryBtn = get("si-retry-resume");
+  if (retryBtn) retryBtn.hidden = !siResumeError || !!si || !siSavedId();
   if (!si) {
     box.hidden = true; resultBox.hidden = true; summaryBox.hidden = true;
     get("si-progress").textContent = "第 0/3 题";
@@ -407,6 +451,8 @@ function siRender() {
     }
     get("si-progress").textContent = `已完成 ${total} 题`;
     get("si-progress-bar").style.width = "100%";
+    // 一轮结束：清掉续接标记，下一次点击应开新的一轮而不是回到旧会话
+    siClearSaved();
     return;
   }
 
@@ -414,39 +460,69 @@ function siRender() {
   if (si.result) {
     box.hidden = true; summaryBox.hidden = true; resultBox.hidden = false;
     const r = si.result;
+    const state = r.state || (r.passed === true ? "pass" : r.passed === false ? "fail" : "review");
     const verdict = get("si-result-verdict");
-    verdict.className = "si-verdict " + (r.passed ? "is-pass" : "is-fail");
-    verdict.textContent = r.passed ? "✅ 要点全部命中" : "❌ 有遗漏，已加入复习建议";
-    const fill = (id, items, emptyText) => {
-      const ul = get(id);
-      if (!items.length) {
-        const li = document.createElement("li");
-        li.className = "is-empty";
-        li.textContent = emptyText;
-        ul.replaceChildren(li);
+    verdict.className = "si-verdict " + (state === "pass" ? "is-pass" : state === "review" ? "is-review" : "is-fail");
+    verdict.textContent = state === "pass"
+      ? "✅ 要点全部命中"
+      : state === "review"
+        ? "🕵️ 待复核：规则判不了，先不算通过也不算失败"
+        : state === "partial"
+          ? "⚠️ 只答了一半，已加入复习建议"
+          : "❌ 有判据被答反，已加入复习建议";
+
+    // 对照：先给用户原话，再逐条给判据与结论（不把"没提到"说成"答错"）
+    const answered = siAnsweredQuestion();
+    const lastAnswer = (si.session.answers || []).at(-1)?.answer || "";
+    const yourAnswer = get("si-your-answer");
+    if (yourAnswer) yourAnswer.textContent = r.answer || lastAnswer || "";
+
+    const pointList = get("si-points");
+    if (pointList) {
+      const points = Array.isArray(r.points) ? r.points : [];
+      if (!points.length) {
+        // 老服务（没有逐条判定）退回命中/遗漏两个列表
+        const hits = (r.hits || []).map((t) => ({ point: t, verdict: "hit", evidence: t }));
+        const misses = (r.misses || []).map((t) => ({ point: t, verdict: "miss", evidence: "" }));
+        pointList.replaceChildren(...[...hits, ...misses].map((p) => siPointRow(p)));
       } else {
-        ul.replaceChildren(...items.map((t) => {
-          const li = document.createElement("li");
-          li.textContent = t;
-          return li;
-        }));
+        pointList.replaceChildren(...points.map((p) => siPointRow(p)));
       }
-    };
-    fill("si-hits", r.hits || [], "无");
-    fill("si-misses", r.misses || [], "无");
+    }
+
     get("si-basis").textContent = r.basis || "";
     const hint = get("si-review-hint");
     if (r.reviewHint) {
       hint.hidden = false;
-      get("si-hint-text").textContent = `这张卡漏了 ${r.reviewHint.points.length} 条要点，建议回到卡片再过一遍。`;
+      get("si-hint-text").textContent = `这张卡有 ${r.reviewHint.points.length} 条判据没答到，建议回到卡片再过一遍。`;
     } else {
       hint.hidden = true;
     }
+
+    // 加入定点复测：只有"真的没通过"才给入口（待复核不算你答错）
+    const retestBox = get("si-retest-box");
+    const canRetest = state === "partial" || state === "fail";
+    if (retestBox) {
+      retestBox.hidden = !canRetest;
+      if (canRetest) {
+        const sameCard = answered?.cardId && si.retestRequest?.cardId === answered.cardId;
+        const done = sameCard && si.retestRequest?.state === "done";
+        const btn = get("si-add-retest");
+        if (btn) {
+          btn.disabled = !!done;
+          btn.textContent = done ? "已加入定点复测" : "加入定点复测";
+        }
+        get("si-retest-note").textContent = done
+          ? "桌面下次同步会把它接到同一考点的复测任务上（看完笔记标记已学，隔天换问法闭卷再答）。"
+          : "桌面会把它接到同一考点的复测任务上，明天换个问法闭卷再答。";
+      }
+    }
+
     const isLast = done >= total;
     get("si-next").hidden = isLast;
     get("si-finish").hidden = !isLast;
     // 结果页显示"刚答完的那一题"（done 是已答数），避免显示成下一题
-    get("si-progress").textContent = `第 ${done}/${total} 题 · 已评分`;
+    get("si-progress").textContent = `第 ${done}/${total} 题 · ${state === "review" ? "待复核" : "已评分"}`;
     get("si-progress-bar").style.width = `${(done / total) * 100}%`;
     return;
   }
@@ -467,6 +543,7 @@ function siRender() {
 async function siStart() {
   if (!base || !token) { setTab("settings"); render(); return; }
   const status = get("si-status");
+  siResumeError = "";
   setTab("interview");
   si = null;
   get("si-card").hidden = false;
@@ -486,15 +563,69 @@ async function siStart() {
   }
 }
 
-async function siResume() {
-  let id;
-  try { id = localStorage.getItem(SI_KEY) || ""; } catch { return; }
-  if (!id) return;
-  try {
-    const r = await request("/api/short-interview/" + encodeURIComponent(id));
-    if (r.status !== 200 || !r.body?.session) { localStorage.removeItem(SI_KEY); return; }
-    si = { session: r.body.session, draft: "", result: null, replaySubmission: "" };
-  } catch { /* 离线 → 留给用户重新开始 */ }
+/**
+ * 恢复会话。只有服务端明确说"会话不存在"才清本地 ID；
+ * 503 / 超时 / 网络异常都保留 ID 与进度，让下一次点击可以重试。
+ * 同一会话的并发恢复共享一个在途请求，避免启动时恢复与点击恢复各发一次、互相覆盖。
+ */
+function siResume() {
+  const id = siSavedId();
+  if (!id) return Promise.resolve(false);
+  if (siResumeInFlight?.id === id) return siResumeInFlight.promise;
+
+  const promise = (async () => {
+    try {
+      const r = await request("/api/short-interview/" + encodeURIComponent(id));
+      if (r.status === 404 || r.body?.error === "SESSION_NOT_FOUND") {
+        siClearSaved();
+        siResumeError = "";
+        return false;
+      }
+      if (r.status !== 200 || !r.body?.session) {
+        siResumeError = `恢复暂不可用（${r.status}），原会话已保留，点「继续短面试」重试`;
+        return false;
+      }
+      si = { session: r.body.session, draft: "", result: null, replaySubmission: "" };
+      siResumeError = "";
+      return true;
+    } catch (e) {
+      const why = e?.name === "AbortError" ? "超时" : "网络异常";
+      siResumeError = `恢复暂不可用（${why}），原会话已保留，点「继续短面试」重试`;
+      return false;
+    }
+  })().finally(() => {
+    if (siResumeInFlight?.id === id) siResumeInFlight = null;
+  });
+
+  siResumeInFlight = { id, promise };
+  return promise;
+}
+
+/**
+ * 今日页入口：有未完成的会话就续接，不新建。
+ * 恢复还没回来时的点击会等同一个在途请求；恢复暂不可用时不新建会话，只显示重试提示。
+ */
+async function siContinue() {
+  const id = siSavedId();
+  if (id) {
+    if (si?.session?.id === id && siCurrentIndex() !== -1) {
+      setTab("interview");
+      render();
+      return;
+    }
+    const resumed = await siResume();
+    if (resumed && si?.session?.id === id && siCurrentIndex() !== -1) {
+      setTab("interview");
+      render();
+      return;
+    }
+    if (siResumeError && siSavedId() === id) {
+      setTab("interview");
+      render();
+      return;
+    }
+  }
+  await siStart();
 }
 
 async function siSubmit() {
@@ -530,7 +661,40 @@ function siNext() {
   if (!si) return;
   si.result = null;
   si.draft = "";
+  si.retestRequest = null;
   render();
+}
+
+/**
+ * 加入定点复测。
+ * requestId 只生成一次并保留：网络失败后重试复用同一个 →
+ * 服务端按 requestId 幂等，重复点击/重试都只产生一条任务。
+ */
+async function siAddRetest() {
+  if (!si?.result) return;
+  const q = siAnsweredQuestion();
+  if (!q) return;
+  const status = get("si-status");
+  const btn = get("si-add-retest");
+  if (!si.retestRequest || si.retestRequest.cardId !== q.cardId) {
+    si.retestRequest = { cardId: q.cardId, requestId: crypto.randomUUID(), state: "pending" };
+  }
+  const req = si.retestRequest;
+  if (req.state === "done") return;
+  if (btn) { btn.disabled = true; btn.textContent = "加入中…"; }
+  try {
+    const r = await request("/api/short-interview/retest", {
+      sessionId: si.session.id, cardId: q.cardId, requestId: req.requestId,
+    });
+    // duplicated=true 也是成功：之前点过/重试过，服务端已经有一条
+    if (r.status !== 200) throw new Error(r.body?.error === "NOT_ANSWERED" ? "这题还没评分，先提交答案" : "加入失败");
+    req.state = "done";
+    render();
+  } catch (e) {
+    req.state = "pending"; // 保留 requestId：重试仍复用同一个
+    if (btn) { btn.disabled = false; btn.textContent = "重试加入定点复测"; }
+    if (status) status.textContent = `${e?.message || "加入失败"}——可重试，不会重复建任务`;
+  }
 }
 
 function siExit() {
@@ -564,6 +728,8 @@ function render() {
   renderToday();
   renderReview();
   siRender();
+  const interviewBtn = get("start-interview");
+  if (interviewBtn) interviewBtn.textContent = siSavedId() ? "继续短面试（3 题）" : "开始短面试（3 题）";
   renderLog();
   renderSettings();
 }
@@ -597,8 +763,9 @@ function advance() {
 async function request(path, body) {
   const headers = { Authorization: "Bearer " + token };
   if (body) headers["Content-Type"] = "application/json";
-  // 老版 Android WebView 有 AbortController 但没有 AbortSignal.timeout（荣耀 70 Pro 实测），
-  // 统一用 controller + 计时器；超时抛 AbortError（下面按 AbortError 判定"服务不可达"）。
+  // 老版 Android WebView 没有 AbortSignal.timeout，用 controller + 计时器避免缺 API 直接崩。
+  // 注意：实测该 WebView 上 AbortController 不能真正取消已发出的 fetch；超时只把失败反馈给用户，
+  // 不宣称中断了网络请求。
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 8000);
   try {
@@ -700,14 +867,16 @@ for (const btn of document.querySelectorAll(".tab-btn")) {
 }
 
 // 短面试
-get("start-interview").addEventListener("click", () => { void siStart(); });
+get("start-interview").addEventListener("click", () => { void siContinue(); });
+get("si-retry-resume").addEventListener("click", () => { void siContinue(); });
 get("si-submit").addEventListener("click", () => { void siSubmit(); });
+get("si-add-retest").addEventListener("click", () => { void siAddRetest(); });
 get("si-next").addEventListener("click", siNext);
 get("si-finish").addEventListener("click", () => { if (si) si.result = null; render(); });
 get("si-exit").addEventListener("click", siExit);
 get("si-back").addEventListener("click", () => {
   si = null;
-  try { localStorage.removeItem(SI_KEY); } catch { /* ignore */ }
+  siClearSaved();
   setTab("today");
   render();
 });
@@ -718,7 +887,7 @@ get("si-goto-review").addEventListener("click", () => {
   if (!card) { siExit(); return; }
   session = { order: [card.id], ids: [card.id], index: 0, revealed: false, done: false };
   si = null;
-  try { localStorage.removeItem(SI_KEY); } catch { /* ignore */ }
+  siClearSaved();
   setTab("review");
   render();
 });
@@ -806,7 +975,11 @@ try {
   render();
   if (token && base && navigator.onLine) {
     // 先恢复未完成的短面试会话（退出/强杀后回到原会话），再补传队列
-    void siResume().then(() => render());
+    void siResume().then(() => {
+      // 启动恢复遇到临时故障：留在原会话并让用户看到重试提示，不悄悄开新轮
+      if (siResumeError && siSavedId()) setTab("interview");
+      render();
+    });
     void synchronize();
   }
 } catch {

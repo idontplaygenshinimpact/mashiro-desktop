@@ -121,10 +121,11 @@ export function parseCodexLine(line: string): ParsedEvent | null {
   return null;
 }
 
-/** Codex 源文件状态 */
+/** Codex 源文件状态（round = 第几轮：同一 rollout 文件里可以有多轮 task_started/task_complete） */
 interface CodexFileState {
   bytes: number; started: boolean; finished: boolean; sawGrowth: boolean;
   lastGrowAt: number; firstSeenAt: number; toolCount: number; label: string;
+  round: number; roundStartedAt: number; roundToolCount: number;
 }
 
 /** Codex 源选项 */
@@ -146,7 +147,7 @@ export function createCodexSource({ dir = defaultCodexDir(), emit = () => {}, id
       let events = 0;
       for (const file of files) {
         let st; try { st = statSync(file); } catch { continue; }
-        const s = state.get(file) || { bytes: 0, started: false, finished: false, sawGrowth: false, lastGrowAt: st.mtimeMs, firstSeenAt: now(), toolCount: 0, label: "" };
+        const s = state.get(file) || { bytes: 0, started: false, finished: false, sawGrowth: false, lastGrowAt: st.mtimeMs, firstSeenAt: now(), toolCount: 0, label: "", round: 0, roundStartedAt: now(), roundToolCount: 0 };
         const isNew = !state.has(file);
         if (st.size < s.bytes) s.bytes = 0;
         let text = "";
@@ -159,26 +160,57 @@ export function createCodexSource({ dir = defaultCodexDir(), emit = () => {}, id
         s.bytes = st.size;
         state.set(file, s);
         if (firstScan) continue; // 首扫只建偏移，不刷屏
-        if (isNew && !s.started) {
+
+        /**
+         * 开新一轮：同一 rollout 文件里可以有多个 task_started/task_complete（多轮对话）。
+         * 旧实现 finished 一旦置 true 就不再复位 → 第二轮的 task_complete 被吞掉，
+         * 用户只看到"有新回复"却永远等不到"本轮结束"。
+         */
+        const beginRound = (announce: boolean): void => {
+          s.round += 1;
+          s.roundStartedAt = now();
+          s.roundToolCount = 0;
+          s.finished = false;
+          s.lastGrowAt = now();
           s.started = true;
           if (!s.label) s.label = path.basename(path.dirname(file));
-          send("agent:session_started", { sessionId: path.basename(file, ".jsonl"), label: s.label, dir: path.dirname(file) });
-          events++;
-        }
+          if (announce) {
+            send("agent:session_started", { sessionId: path.basename(file, ".jsonl"), label: s.label, dir: path.dirname(file), round: s.round });
+            events++;
+          }
+        };
+
+        if (isNew && !s.started) beginRound(true);
         if (!text) continue;
         for (const line of text.split("\n")) {
           const r = parseCodexLine(line);
           if (!r) continue;
           if (r.type === "meta") { if (!s.label && r.payload.cwd) s.label = baseName(String(r.payload.cwd)); continue; }
           if (r.type === "started") {
-            if (!s.started) { s.started = true; send("agent:session_started", { sessionId: path.basename(file, ".jsonl"), label: s.label, dir: path.dirname(file) }); events++; }
+            // 上一轮已结束后的 task_started = 新一轮；本轮内的重复 started 不重复播报
+            if (!s.started || s.finished) beginRound(true);
             continue;
           }
-          if (r.type === "tool_use") { s.toolCount++; send("agent:tool_use", { tool: r.payload.tool, sessionId: path.basename(file, ".jsonl"), label: s.label, dir: path.dirname(file) }); events++; continue; }
-          if (r.type === "assistant_reply") { send("agent:assistant_reply", { replyLen: r.payload.replyLen, sessionId: path.basename(file, ".jsonl"), label: s.label, dir: path.dirname(file) }); events++; continue; }
+          if (r.type === "tool_use") {
+            if (s.finished) beginRound(false); // 没有 task_started 的新一轮（隐式）：时间线靠工具事件重新激活
+            s.toolCount++; s.roundToolCount++;
+            send("agent:tool_use", { tool: r.payload.tool, sessionId: path.basename(file, ".jsonl"), label: s.label, dir: path.dirname(file), round: s.round });
+            events++;
+            continue;
+          }
+          if (r.type === "assistant_reply") {
+            if (s.finished) beginRound(false);
+            send("agent:assistant_reply", { replyLen: r.payload.replyLen, sessionId: path.basename(file, ".jsonl"), label: s.label, dir: path.dirname(file), round: s.round });
+            events++;
+            continue;
+          }
           if (r.type === "finished" && s.started && !s.finished) {
             s.finished = true;
-            send("agent:session_finished", { sessionId: path.basename(file, ".jsonl"), label: s.label, durationSec: Math.max(0, Math.round((now() - s.firstSeenAt) / 1000)), toolCount: s.toolCount });
+            send("agent:session_finished", {
+              sessionId: path.basename(file, ".jsonl"), label: s.label,
+              durationSec: Math.max(0, Math.round((now() - s.roundStartedAt) / 1000)),
+              toolCount: s.roundToolCount, endReason: "explicit", round: s.round,
+            });
             events++;
           }
         }
@@ -191,7 +223,11 @@ export function createCodexSource({ dir = defaultCodexDir(), emit = () => {}, id
         if (!s.started || s.finished || !s.sawGrowth) continue;
         if (now() - s.lastGrowAt < idleTimeoutMs) continue;
         s.finished = true;
-        send("agent:session_finished", { sessionId: path.basename(file, ".jsonl"), label: s.label, durationSec: Math.max(0, Math.round((now() - s.firstSeenAt) / 1000)), toolCount: s.toolCount });
+        send("agent:session_finished", {
+          sessionId: path.basename(file, ".jsonl"), label: s.label,
+          durationSec: Math.max(0, Math.round((now() - s.roundStartedAt) / 1000)),
+          toolCount: s.roundToolCount, endReason: "idle", round: s.round,
+        });
         events++;
       }
       firstScan = false;

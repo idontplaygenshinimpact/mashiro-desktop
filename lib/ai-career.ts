@@ -188,10 +188,12 @@ export async function runChallengeCode({ userCode, testCode = "", skeleton, mode
       mode: mode === "acm" ? "acm" : "core",
       cases: Array.isArray(cases) ? cases : [],
       timeoutMs,
-    }) as { ok?: unknown; success?: unknown; tests?: unknown; logs?: unknown; error?: unknown };
+    }) as { ok?: unknown; success?: unknown; timedOut?: unknown; tests?: unknown; logs?: unknown; error?: unknown };
     return {
       success: !!r.success,
-      ...(r.ok === false ? { unavailable: true } : {}),
+      // 只有"执行器本身起不来/崩了"才算 unavailable（503）；
+      // 用户代码超时（死循环）是判题结果未通过 → 200 + success:false
+      ...(r.ok === false && r.timedOut !== true ? { unavailable: true } : {}),
       tests: Array.isArray(r.tests) ? r.tests as ChallengeRunResult["tests"] : [],
       logs: Array.isArray(r.logs) ? (r.logs as unknown[]).map((l) => String(l)) : [],
       error: r.error ? String(r.error) : null,

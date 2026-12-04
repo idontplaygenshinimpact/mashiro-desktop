@@ -536,6 +536,43 @@ CREATE INDEX IF NOT EXISTS idx_retest_attempt_task ON retest_attempts(task_id, c
       `);
     },
   },
+  {
+    version: 12,
+    name: "联机评分回流：sync_consumed_reviews（按卡片版本幂等消费）+ 消费游标",
+    up() {
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS sync_consumed_reviews (
+          seq INTEGER NOT NULL,
+          card_id TEXT NOT NULL,
+          version INTEGER NOT NULL,
+          operation_id TEXT NOT NULL,
+          rating INTEGER NOT NULL,
+          next_due_at INTEGER NOT NULL,
+          source_id TEXT NOT NULL DEFAULT '',
+          topic TEXT NOT NULL DEFAULT '',
+          linked INTEGER NOT NULL DEFAULT 0,
+          consumed_at INTEGER NOT NULL,
+          PRIMARY KEY(card_id, version)
+        );
+        CREATE INDEX IF NOT EXISTS idx_sync_consumed_seq ON sync_consumed_reviews(seq);
+      `);
+    },
+  },
+  {
+    version: 13,
+    name: "手机漏点转复测：sync_consumed_retest_requests（按 request_id 幂等消费）+ 消费游标",
+    up() {
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS sync_consumed_retest_requests (
+          request_id TEXT PRIMARY KEY,
+          task_id TEXT NOT NULL,
+          point TEXT NOT NULL DEFAULT '',
+          consumed_at INTEGER NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_sync_retest_task ON sync_consumed_retest_requests(task_id);
+      `);
+    },
+  },
 ];
 
 /** 当前 schema 版本（PRAGMA user_version） */

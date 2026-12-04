@@ -38,6 +38,8 @@ const webAssets = new Map([
 const syncMethods = new Map([
   ["/api/sync/cards", ["GET", "POST"]],
   ["/api/sync/reviews", ["POST"]],
+  // 桌面回流消费手机「加入定点复测」请求（增量游标）
+  ["/api/sync/retest-requests", ["GET"]],
 ]);
 /** 短面试端点：CORS 预检按路径前缀放行（含 /api/short-interview/{id} 这类参数化路径） */
 const siPath = /^\/api\/short-interview(\/[^/]+)?$/;
@@ -45,6 +47,7 @@ const isSiPath = (pathname: string) => siPath.test(pathname);
 const siMethods = (pathname: string): string[] | undefined => {
   if (pathname === "/api/short-interview/start") return ["POST"];
   if (pathname === "/api/short-interview/answer") return ["POST"];
+  if (pathname === "/api/short-interview/retest") return ["POST"]; // 加入定点复测
   if (siPath.test(pathname)) return ["GET"];
   return undefined;
 };
@@ -55,6 +58,13 @@ const SiAnswerInput = z.object({
   cardId: z.string().trim().min(1).max(160),
   submissionId: z.string().trim().min(1).max(120),
   answer: z.string().max(8000),
+});
+
+/** 加入定点复测：requestId 由客户端生成，重试复用同一个（幂等） */
+const SiRetestInput = z.object({
+  sessionId: z.string().trim().min(1).max(80),
+  cardId: z.string().trim().min(1).max(160),
+  requestId: z.string().trim().min(1).max(120),
 });
 
 /** 独立复习 API，部署时在私有 HTTPS 入口后运行。 */
@@ -147,6 +157,27 @@ export function createCardSyncServer(store: CardSyncStore, token: string, extraO
           ok: true, replayed: out.replayed, session: out.session, result: out.result,
           summary: interviews.summary(out.session.id),
         });
+      }
+      // 手机结果页「加入定点复测」：写一条请求，桌面下次回流消费（同考点复用未完成任务）
+      if (req.method === "POST" && url.pathname === "/api/short-interview/retest") {
+        req.setEncoding("utf8");
+        const input = await readBodyJson(req, res);
+        if (input.ok === false) return reply(input.status, { ok: false, error: input.error });
+        const parsed = SiRetestInput.safeParse(input.body);
+        if (!parsed.success) return reply(400, { ok: false, error: "INVALID_RETEST_REQUEST" });
+        const out = interviews.requestRetest(parsed.data);
+        if (out.ok === false) {
+          const status = out.error === "SESSION_NOT_FOUND" ? 404 : 409;
+          return reply(status, { ok: false, error: out.error });
+        }
+        // duplicated=true 时也返回 200：重复点击/重试是预期行为，不是错误
+        return reply(200, { ok: true, duplicated: out.duplicated, requestId: out.requestId, cardId: out.cardId });
+      }
+      // 桌面增量消费：按 rowid 游标取待处理的复测请求
+      if (req.method === "GET" && url.pathname === "/api/sync/retest-requests") {
+        const after = Number(url.searchParams.get("after") || 0);
+        if (!Number.isSafeInteger(after) || after < 0) return reply(400, { ok: false, error: "INVALID_CURSOR" });
+        return reply(200, { ok: true, ...interviews.listRetestRequests(after, 100) });
       }
 
       const isPublish = req.method === "POST" && url.pathname === "/api/sync/cards";

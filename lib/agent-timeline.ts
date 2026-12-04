@@ -13,7 +13,7 @@
 //   ② 历史回填：backfillAgentSessions()——OpenCode 用 SQL 精确聚合（266 会话 / 19340 消息 / 77624 part），
 //      DSH 用「会话头 createdAt + 文件 mtime」近似（578 个会话文件，不逐帧解压），Codex / Claude Code 走 jsonl 行扫描。
 // 幂等：全部按 id UPSERT，重复回填/重复事件不会翻倍（轮次与工具数是**增量累加**，回填标记 partial 区分口径）。
-import { db } from "./db.mjs";
+import { db, ensureColumn } from "./db.mjs";
 import { existsSync, readdirSync, statSync, readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import path from "node:path";
@@ -47,7 +47,29 @@ CREATE TABLE IF NOT EXISTS agent_tool_events (
   session_id TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_agent_tools_ts ON agent_tool_events(ts);
+
+CREATE TABLE IF NOT EXISTS agent_session_actions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  session_id TEXT NOT NULL,
+  action TEXT NOT NULL,              -- viewed | later | dismissed | linked
+  note TEXT NOT NULL DEFAULT '',
+  task_id TEXT NOT NULL DEFAULT '',
+  ts INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_agent_session_actions_session ON agent_session_actions(session_id, ts DESC);
 `);
+
+// 可解释状态：明确结束 / 闲置推断 / 来源采集失败分别保留证据，绝不混为一个 ended_at。
+for (const [col, ddl] of [
+  ["status", "TEXT NOT NULL DEFAULT 'idle'"],
+  ["status_reason", "TEXT NOT NULL DEFAULT ''"],
+  ["status_updated_at", "INTEGER NOT NULL DEFAULT 0"],
+  ["end_reason", "TEXT NOT NULL DEFAULT ''"],
+  ["awaiting_reason", "TEXT NOT NULL DEFAULT ''"],
+  ["collection_error", "TEXT NOT NULL DEFAULT ''"],
+] as const) {
+  try { ensureColumn("agent_sessions", col, ddl); } catch { /* 旧库缺表时忽略 */ }
+}
 
 /** 一条 agent 会话（面板展示用） */
 export interface AgentSession {
@@ -61,6 +83,31 @@ export interface AgentSession {
   turns: number;
   toolCalls: number;
   partial: boolean;
+  status: AgentSessionStatus;
+  statusReason: string;
+  statusUpdatedAt: number;
+  endReason: string;
+  awaitingReason: string;
+  collectionError: string;
+}
+
+/** 会话可解释状态（来源提供明确信号优先；无信号时只报已知最近活动） */
+export type AgentSessionStatus = "active" | "idle" | "awaiting" | "ended" | "unavailable";
+export const IDLE_MS = 5 * 60_000;
+
+/** 状态计算：闲置 ≠ 本轮结束；四来源当前都不提供待用户输入信号 */
+export function statusForSession(row: Record<string, unknown>, now = Date.now(), idleMs = IDLE_MS): { status: AgentSessionStatus; reason: string; evidence: string } {
+  const err = String(row.collection_error || "");
+  if (err) return { status: "unavailable", reason: `采集不可用：${err.slice(0, 80)}`, evidence: "source_error" };
+  const awaiting = String(row.awaiting_reason || "");
+  if (awaiting) return { status: "awaiting", reason: `等待处理：${awaiting.slice(0, 80)}`, evidence: "source_signal" };
+  const endedAt = Number(row.ended_at) || 0;
+  const endReason = String(row.end_reason || "");
+  if (endedAt && endReason === "explicit") return { status: "ended", reason: "来源明确提供结束信号（本轮结束）", evidence: "explicit_end" };
+  if (endedAt && endReason === "idle") return { status: "idle", reason: "闲置计时推断结束，来源未明确结束", evidence: "idle_inference" };
+  const last = Number(row.last_activity_at) || 0;
+  if (now - last <= idleMs) return { status: "active", reason: "最近有真实启动/工具/回复增量", evidence: "recent_activity" };
+  return { status: "idle", reason: "增量暂时停止，有新事件会回到活跃", evidence: "activity_gap" };
 }
 
 /** 项目投入聚合行 */
@@ -89,6 +136,18 @@ ON CONFLICT(id) DO UPDATE SET
   updated_at = excluded.updated_at
 `);
 const insertTool = db.prepare("INSERT INTO agent_tool_events (ts, source, project, tool, session_id) VALUES (?, ?, ?, ?, ?)");
+const markActive = db.prepare(
+  "UPDATE agent_sessions SET status='active', status_reason='最近有真实启动/工具/回复增量', status_updated_at=?, ended_at=0, end_reason='', awaiting_reason='', collection_error='' WHERE id=?",
+);
+const markAwaiting = db.prepare(
+  "UPDATE agent_sessions SET status='awaiting', status_reason=?, awaiting_reason=?, status_updated_at=?, ended_at=0, end_reason='' WHERE id=?",
+);
+const markFinished = db.prepare(
+  "UPDATE agent_sessions SET status=?, status_reason=?, status_updated_at=?, ended_at=?, end_reason=?, awaiting_reason='' WHERE id=?",
+);
+const markUnavailable = db.prepare(
+  "UPDATE agent_sessions SET status='unavailable', status_reason=?, status_updated_at=?, collection_error=? WHERE id=?",
+);
 
 /**
  * 记录一条 agent 会话事件（实时增量）。
@@ -111,18 +170,40 @@ export function recordAgentEvent(ev: UnifiedEvent | null | undefined): boolean {
     if (type === "agent:tool_use") {
       upsertSession.run(id, source, sessionId, project, dir, ts, ts, 0, 0, 1, ts);
       insertTool.run(ts, source, project, String(p.tool || "tool"), sessionId);
+      markActive.run(ts, id);
       return true;
     }
     if (type === "agent:assistant_reply") {
       upsertSession.run(id, source, sessionId, project, dir, ts, ts, 0, 1, 0, ts);
+      markActive.run(ts, id);
       return true;
     }
     if (type === "agent:session_started") {
       upsertSession.run(id, source, sessionId, project, dir, ts, ts, 0, 0, 0, ts);
+      markActive.run(ts, id);
+      return true;
+    }
+    if (type === "agent:needs_input" || p.awaitingUser === true) {
+      upsertSession.run(id, source, sessionId, project, dir, ts, ts, 0, 0, 0, ts);
+      const why = String(p.awaitingReason || "来源明确提供待用户输入信号").slice(0, 80);
+      markAwaiting.run(`等待处理：${why}`, why, ts, id);
       return true;
     }
     if (type === "agent:session_finished") {
       upsertSession.run(id, source, sessionId, project, dir, ts, ts, ts, 0, 0, ts);
+      // 来源直接说明结束 vs 闲置计时推断——二者不可混同
+      const explicit = p.endReason === "explicit";
+      markFinished.run(
+        explicit ? "ended" : "idle",
+        explicit ? "来源明确结束（本轮结束）" : "闲置计时推断结束，来源未明确结束",
+        ts, ts, explicit ? "explicit" : "idle", id,
+      );
+      return true;
+    }
+    if (type === "agent:collection_error") {
+      upsertSession.run(id, source, sessionId, project, dir, ts, ts, 0, 0, 0, ts);
+      const why = String(p.reason || "数据源读入失败").slice(0, 80);
+      markUnavailable.run(`采集不可用：${why}`, ts, why, id);
       return true;
     }
   } catch { /* 记录失败不影响主流程（感知/播报优先级更高） */ }
@@ -176,22 +257,32 @@ export function getAgentTimeline({ days = 7, limit = 40 } = {}): {
 } {
   const since = Date.now() - days * 86400000;
   const rows = db.prepare(
-    `SELECT id, source, session_id, project, dir, started_at, last_activity_at, ended_at, turns, tool_calls, partial
+    `SELECT id, source, session_id, project, dir, started_at, last_activity_at, ended_at, turns, tool_calls, partial,
+            status, status_reason, status_updated_at, end_reason, awaiting_reason, collection_error
      FROM agent_sessions WHERE last_activity_at >= ? ORDER BY last_activity_at DESC`
   ).all(since) as Array<Record<string, unknown>>;
 
-  const sessions: AgentSession[] = rows.map((r) => ({
-    id: String(r.id),
-    source: String(r.source),
-    project: String(r.project || ""),
-    dir: String(r.dir || ""),
-    startedAt: Number(r.started_at) || 0,
-    lastActivityAt: Number(r.last_activity_at) || 0,
-    endedAt: Number(r.ended_at) || 0,
-    turns: Number(r.turns) || 0,
-    toolCalls: Number(r.tool_calls) || 0,
-    partial: Number(r.partial) === 1,
-  }));
+  const sessions: AgentSession[] = rows.map((r) => {
+    const st = statusForSession(r);
+    return {
+      id: String(r.id),
+      source: String(r.source),
+      project: String(r.project || ""),
+      dir: String(r.dir || ""),
+      startedAt: Number(r.started_at) || 0,
+      lastActivityAt: Number(r.last_activity_at) || 0,
+      endedAt: Number(r.ended_at) || 0,
+      turns: Number(r.turns) || 0,
+      toolCalls: Number(r.tool_calls) || 0,
+      partial: Number(r.partial) === 1,
+      status: st.status,
+      statusReason: st.reason,
+      statusUpdatedAt: Number(r.status_updated_at) || 0,
+      endReason: String(r.end_reason || ""),
+      awaitingReason: String(r.awaiting_reason || ""),
+      collectionError: String(r.collection_error || ""),
+    };
+  });
 
   const byProjectMap = new Map<string, ProjectStat>();
   const bySourceMap = new Map<string, { source: string; sessions: number; minutes: number; toolCalls: number }>();
@@ -262,6 +353,59 @@ export function getAgentTimeline({ days = 7, limit = 40 } = {}): {
     daily,
     recent: sessions.slice(0, limit),
   };
+}
+
+// ---------- 单会话详情与用户处理动作 ----------
+export interface AgentSessionAction { action: string; note: string; taskId: string; ts: number }
+export interface AgentSessionDetail {
+  session: AgentSession;
+  statusEvidence: string;
+  statusReason: string;
+  events: Array<{ ts: number; tool: string; project: string }>;
+  actions: AgentSessionAction[];
+}
+
+/** 单会话详情：状态依据 + 工具时间线 + 用户处理记录（会话 ID 是 <source>:<sessionId>） */
+export function getAgentSessionDetail(id: string): AgentSessionDetail | null {
+  const row = db.prepare(
+    `SELECT id, source, session_id, project, dir, started_at, last_activity_at, ended_at, turns, tool_calls, partial,
+            status, status_reason, status_updated_at, end_reason, awaiting_reason, collection_error
+     FROM agent_sessions WHERE id=?`,
+  ).get(String(id)) as Record<string, unknown> | undefined;
+  if (!row) return null;
+  const st = statusForSession(row);
+  const session: AgentSession = {
+    id: String(row.id), source: String(row.source), project: String(row.project || ""), dir: String(row.dir || ""),
+    startedAt: Number(row.started_at) || 0, lastActivityAt: Number(row.last_activity_at) || 0,
+    endedAt: Number(row.ended_at) || 0, turns: Number(row.turns) || 0, toolCalls: Number(row.tool_calls) || 0,
+    partial: Number(row.partial) === 1, status: st.status, statusReason: st.reason,
+    statusUpdatedAt: Number(row.status_updated_at) || 0, endReason: String(row.end_reason || ""),
+    awaitingReason: String(row.awaiting_reason || ""), collectionError: String(row.collection_error || ""),
+  };
+  const events = (db.prepare(
+    "SELECT ts, tool, project FROM agent_tool_events WHERE session_id=? ORDER BY ts DESC LIMIT 30",
+  ).all(String(row.session_id)) as Array<Record<string, unknown>>).map((e) => ({
+    ts: Number(e.ts) || 0, tool: String(e.tool || ""), project: String(e.project || ""),
+  }));
+  const actions = (db.prepare(
+    "SELECT action, note, task_id, ts FROM agent_session_actions WHERE session_id=? ORDER BY ts DESC LIMIT 30",
+  ).all(String(id)) as Array<Record<string, unknown>>).map((a) => ({
+    action: String(a.action), note: String(a.note || ""), taskId: String(a.task_id || ""), ts: Number(a.ts) || 0,
+  }));
+  return { session, statusEvidence: st.evidence, statusReason: st.reason, events, actions };
+}
+
+const ACTIONS = new Set(["viewed", "later", "dismissed", "linked"]);
+/** 用户处理：已查看 / 稍后 / 关闭 / 手动关联 Mashiro 任务与本地产出 */
+export function recordAgentSessionAction({ id, action, note = "", taskId = "", ts = Date.now() }: {
+  id: string; action: string; note?: string; taskId?: string; ts?: number;
+}): { ok: boolean; error?: string } {
+  if (!ACTIONS.has(action)) return { ok: false, error: "不支持的处理动作" };
+  const exists = db.prepare("SELECT 1 FROM agent_sessions WHERE id=?").get(String(id));
+  if (!exists) return { ok: false, error: "会话不存在" };
+  db.prepare("INSERT INTO agent_session_actions (session_id, action, note, task_id, ts) VALUES (?,?,?,?,?)")
+    .run(String(id), action, String(note).slice(0, 500), String(taskId).slice(0, 200), Number(ts) || Date.now());
+  return { ok: true };
 }
 
 // ---------- 历史回填 ----------

@@ -162,5 +162,8 @@ contextBridge.exposeInMainWorld("kanban", /** @type {import("./kanban-api").Kanb
   onOpenPanel: (cb) => ipcRenderer.on("open-panel", () => cb()),
   onRunDiscover: (cb) => ipcRenderer.on("run-discover", () => cb()),
   // 专注监督气泡/语音事件（主进程 pet-say 广播 → 桌宠 app.js 订阅）
-  onPetSay: (cb) => ipcRenderer.on("pet-say", (e, { text, scene }) => cb({ text, scene })),
+  onPetSay: (cb) => ipcRenderer.on("pet-say", (e, data) => cb({ text: data?.text, scene: data?.scene, id: data?.id, targetType: data?.targetType, targetId: data?.targetId, actions: data?.actions })),
+  reportExpressionAction: (id, action, meta = {}) => ipcRenderer.invoke("expression:action", { id, action, ...meta }),
+  openAgentSession: (id) => ipcRenderer.invoke("agent:open-session", { id }),
+  onAgentGotoSession: (cb) => ipcRenderer.on("panel:goto-session", (e, data) => cb(data?.id)),
 }));

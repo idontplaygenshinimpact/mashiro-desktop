@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mashiro · 春招作品集案例</title>
+<style>
+  :root{
+    --bg:#F7F5FF; --surface:#FFFFFF; --ink:#241C3A; --muted:#6B6480;
+    --brand:#6D4AFF; --brand-deep:#4B2FB8; --line:#E4DFFF; --soft:#F1EDFF;
+    --ok:#1B8A5A; --warn:#B26B00;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Microsoft YaHei","PingFang SC",system-ui,-apple-system,sans-serif;
+    line-height:1.7;-webkit-font-smoothing:antialiased}
+  a{color:var(--brand-deep);text-decoration:none}
+  a:hover{text-decoration:underline}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 24px}
+  header{padding:64px 0 40px;border-bottom:1px solid var(--line)}
+  .kicker{display:inline-block;font-size:13px;letter-spacing:.08em;color:var(--brand-deep);
+    background:var(--soft);border:1px solid var(--line);border-radius:999px;padding:5px 14px}
+  h1{font-size:clamp(30px,5vw,48px);line-height:1.25;margin:18px 0 12px;letter-spacing:-.02em}
+  h2{font-size:26px;margin:0 0 18px;color:var(--brand-deep)}
+  h3{font-size:17px;margin:0 0 8px}
+  p{margin:0 0 12px}
+  .lead{font-size:18px;color:#3E3558;max-width:780px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+  .chip{font-size:12px;padding:5px 11px;border-radius:8px;background:#fff;border:1px solid var(--line);color:var(--muted)}
+  nav{display:flex;flex-wrap:wrap;gap:18px;padding:18px 0 0;font-size:14px}
+  section{padding:52px 0;border-bottom:1px solid var(--line)}
+  .grid{display:grid;gap:16px}
+  .grid > *{min-width:0}
+  .g3{grid-template-columns:repeat(3,1fr)}
+  .g2{grid-template-columns:repeat(2,1fr)}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:22px}
+  .card p:last-child{margin-bottom:0}
+  .stat{font-size:30px;font-weight:700;color:var(--brand-deep);line-height:1.2}
+  .stat-label{font-size:13px;color:var(--muted)}
+  .num{font-size:13px;color:var(--brand);font-weight:700;letter-spacing:.06em}
+  .muted{color:var(--muted)}
+  figure{margin:0}
+  figure img{width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:14px;background:#fff}
+  figcaption{font-size:13px;color:var(--muted);margin-top:10px}
+  .arch{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px}
+  .arch img{width:100%;height:auto;display:block;border-radius:10px}
+  .gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .gallery > figure{min-width:0}
+  .gallery figcaption{font-size:12px}
+  pre{background:#211B38;color:#F0ECFF;padding:16px 18px;border-radius:12px;overflow:auto;max-width:100%;font-size:12.5px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}
+  code{font-family:Consolas,"Cascadia Mono",monospace}
+  li{margin-bottom:8px}
+  .table-scroll{overflow-x:auto;max-width:100%;border-radius:12px}
+  table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:14px;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  th,td{padding:12px 14px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere;word-break:break-word}
+  th{background:var(--soft);color:var(--brand-deep);font-weight:600}
+  tr:last-child td{border-bottom:0}
+  .tag{display:inline-block;font-size:12px;padding:3px 9px;border-radius:7px;background:#EAF7F0;color:var(--ok);border:1px solid #BFE6D1}
+  .tag.pending{background:#FFF6E6;color:var(--warn);border-color:#F0D8A8}
+  .note{border-left:4px solid var(--brand);background:#fff;border-radius:0 12px 12px 0;padding:16px 20px;margin-top:18px}
+  .links{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+  .links a{display:block;background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+  .links small{display:block;color:var(--muted);margin-top:4px}
+  footer{padding:30px 0 60px;color:var(--muted);font-size:13px}
+  @media(max-width:760px){
+    .g3,.g2,.gallery,.links{grid-template-columns:1fr}
+    header{padding-top:36px}
+    section{padding:36px 0}
+    table{font-size:13px}
+    th,td{padding:10px 12px}
+    th:first-child,td:first-child{width:38%}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <span class="kicker">2026 春招 · 作品集案例</span>
+  <h1>Mashiro：把一次答漏，变成下一次独立答出</h1>
+  <p class="lead">一个面向前端与 AI 应用全栈岗位的面试陪练系统。桌面端负责判题、查资料和深入作答；Android 端负责随身复习和三题短面试。两端围绕同一份学习记录回答三个问题：今天练什么，这次具体漏了什么，后来换个场景能不能独立答出来。</p>
+  <div class="chips">
+    <span class="chip">Electron 桌面 Agent</span>
+    <span class="chip">Capacitor Android WebView</span>
+    <span class="chip">Node + SQLite 私有同步</span>
+    <span class="chip">8 张真实样卡</span>
+    <span class="chip">2026-12-04 产品首版</span>
+  </div>
+  <nav>
+    <a href="#loop">闭环</a><a href="#ui">界面</a><a href="#deep">技术深挖</a><a href="#evidence">可验证证据</a><a href="#repro">复现与边界</a>
+  </nav>
+</header>
+
+<section id="loop">
+  <h2>01 · 要解决的问题</h2>
+  <div class="grid g3">
+    <div class="card"><h3>练完就忘</h3><p class="muted">刷题判断“会了”只代表当时会。缺少隔天换问法闭卷重答的机制，薄弱点不会自己消失。</p></div>
+    <div class="card"><h3>错题不在手边</h3><p class="muted">桌面判错产生的卡如果不能离线翻、不能评分后立刻刷下一张，通勤和排队时间就用不上。</p></div>
+    <div class="card"><h3>评分没有依据</h3><p class="muted">“感觉答对了”不可复用。需要逐条要点命中记录、来源追溯，以及能改变下一次推荐的证据。</p></div>
+  </div>
+  <div style="height:28px"></div>
+  <div class="arch"><img src="../assets/mashiro-dual-end-architecture.svg" alt="Mashiro 双端复习闭环架构图"></div>
+  <p class="muted" style="margin-top:12px;font-size:13px">桌面判题发布复习卡 → 私有 HTTPS 服务按游标增量下发 → 手机先写本机再后台补传 → 评分与到期时间由同步接口回读。手机漏点只提供回到原卡的入口；桌面定点复测是另一条独立流程。</p>
+</section>
+
+<section id="ui">
+  <h2>02 · 关键界面</h2>
+  <p class="muted">一天的使用路径：打开今日看到到期数 → 连续刷卡先题后答 → 小结确认同步状态 → 三题短面试暴露漏点 → 复盘直接回到那张卡。</p>
+  <div style="height:18px"></div>
+  <div class="gallery">
+    <figure><img src="../assets/mobile-v2-01-today-8.png" alt="今日页显示 8 张到期卡"><figcaption>今日：8 张到期、开始复习、开始短面试</figcaption></figure>
+    <figure><img src="../assets/mobile-v2-02-review-first.png" alt="连续刷卡题面页"><figcaption>刷卡：第 N/8 张，先题后答</figcaption></figure>
+    <figure><img src="../assets/mobile-v2-03-answer-visible.png" alt="翻面后的参考答案"><figcaption>翻面：人工参考答案 + 答对标准</figcaption></figure>
+    <figure><img src="../assets/mobile-v2-04-summary.png" alt="本轮刷卡小结"><figcaption>小结：本轮张数、同步状态、下次复习</figcaption></figure>
+    <figure><img src="../assets/mobile-v2-06-si-question.png" alt="短面试逐题作答"><figcaption>短面试：第 1/3 题，聚焦当前作答</figcaption></figure>
+    <figure><img src="../assets/mobile-v2-07-si-result-miss.png" alt="短面试漏点复盘"><figcaption>复盘：命中 / 遗漏要点 + 下一步复习</figcaption></figure>
+  </div>
+  <div class="note"><strong>截图口径</strong>：以上为 Playwright 在 390×844 手机视口渲染本地页面的截图，用于展示界面与交互状态，<strong>不是物理真机截图</strong>。真机录屏与设备信息因本机无 adb / 无物理设备接入，仍列为待补项。</div>
+</section>
+
+<section id="deep">
+  <h2>03 · 两条写深的技术线</h2>
+  <div class="grid g2">
+    <div class="card">
+      <span class="num">DEEP DIVE 01</span>
+      <h3 style="margin-top:8px">离线评分重发，为什么只写一次</h3>
+      <p>手机先写 IndexedDB 队列并生成稳定的 <code>operationId</code>，评分后立刻进入下一张，不等网络。联网后按增量游标 <code>after</code> 补传；服务端以 <code>operationId</code> 作为唯一键，重复提交返回原结果。若另一端基于旧 <code>version</code> 提交，服务端返回 409 与当前卡，不让旧状态覆盖新状态。</p>
+      <pre><code>手机评分 → IndexedDB(operationId, version)
+  → 联网补传 → 服务端 UNIQUE(operationId)
+  → 同 ID 重放：返回原 sequence，不新增流水
+  → 旧 version：409 + 当前卡
+  → 两端统一采用服务端 nextDueAt</code></pre>
+      <p class="muted" style="font-size:13px">验证：<code>npm run verify:card-sync-e2e</code> 覆盖判错 → 发布 → CORS 预检 → 拉卡 → 补传 → <strong>查询同步接口</strong>读回；<code>tests/card-sync-client.test.mjs</code> 用两个独立 Chromium 会话覆盖强杀重开、在途恢复、503 重试与冲突提示。脚本里的“桌面读回”只查同步接口，<strong>尚未验证桌面今日推荐的 UI 变化</strong>。</p>
+    </div>
+    <div class="card">
+      <span class="num">DEEP DIVE 02</span>
+      <h3 style="margin-top:8px">评分依据怎样改变下一次练习</h3>
+      <p>发布卡时把题库里的 <code>keyPoints</code> 一起带到同步卡。短面试按要点做<strong>关键词与核心片段命中</strong>，展示命中、遗漏和依据，不依赖模型在线；这不是语义判分。漏点生成 <code>reviewHint</code>（卡 ID + 题面 + 遗漏要点），手机上的「去复习这张卡」<strong>只回到原卡</strong>。</p>
+      <pre><code>手机当前实现：
+桌面判错 → 发布卡(题面/答案/来源/keyPoints)
+  → 短面试按要点匹配 → 命中 / 遗漏 + 依据
+  → 漏点提示 → 回到原卡（不是复测）
+
+桌面定点复测（独立流程）：
+变体题闭卷作答 → learning → due → verified → closed
+  → 通过才写掌握证据</code></pre>
+      <p class="muted" style="font-size:13px">判定源码见 <code>lib/short-interview.ts:79-110</code>，漏点跳转见 <code>mobile/www/app.js:789</code>；桌面复测是另一条流程，目前没有从手机提示自动创建复测任务。</p>
+    </div>
+  </div>
+</section>
+
+<section id="evidence">
+  <h2>04 · 可验证的证据</h2>
+  <div class="table-scroll">
+  <table>
+    <tr><th style="width:28%">项</th><th>实际值 / 结果</th></tr>
+    <tr><td>产品首版 APK</td><td><code>dist/apk/mashiro-debug.apk</code> · 4,138,151 字节 · 包名 <code>app.mashiro.review</code></td></tr>
+    <tr><td>SHA-256</td><td><code>0e26f9640c8a7251f0e01b31aa706e3a74cb4be1f521c112a792aab2853f5abc</code></td></tr>
+    <tr><td>构建</td><td>commit <code>64bb5a1</code> · <a href="https://github.com/idontplaygenshinimpact/mashiro-desktop/actions/runs/47318764619" target="_blank" rel="noopener">CI run 47318764619</a> · JDK 21 / SDK 36</td></tr>
+    <tr><td>版本差</td><td>本轮修复了短面试续接竞态（源码与浏览器回归已更新），<strong>该修复未包含在上述 APK 中</strong>；重新出包后需更新 SHA-256</td></tr>
+    <tr><td>同一张卡跨端接口闭环</td><td>样卡 <code>cmx7f2zt715bb78d9</code>：判错 → 发布 200 → 手机拉 1 张 → 补传 sequence=2 → 查询同步接口读回 version=2 / rating=2 / nextDueAt 一致（非桌面今日推荐 UI 变化）</td></tr>
+    <tr><td>跨域预检</td><td><code>OPTIONS</code> 返回 204，<code>Access-Control-Allow-Origin: capacitor://localhost</code>；陌生源 403，无凭据业务请求 401</td></tr>
+    <tr><td>自动化测试</td><td>1530 单元 + 40 集成全绿；lint / typecheck 通过</td></tr>
+    <tr><td>旧 WebView 兼容</td><td>用 <code>AbortController</code> + 计时器避免缺失 <code>AbortSignal.timeout</code> 直接崩；实测该 WebView 上 <code>AbortController</code> 不能取消已发出的 fetch，超时只反馈失败、不中断请求</td></tr>
+  </table>
+  </div>
+  <div class="note">体验验收与同步验收分开记录：界面截图来自手机视口，同步语义来自接口预验与双客户端回归；两者不能互相替代。详见 <a href="../安卓端产品首版验收记录.md">产品首版验收记录</a> 与 <a href="../跨端链路实测记录-样卡到读回.md">跨端链路实测记录</a>。</div>
+</section>
+
+<section id="repro">
+  <h2>05 · 复现与边界</h2>
+  <div class="grid g2">
+    <div class="card">
+      <h3>一条命令验证同步闭环</h3>
+      <pre><code>npm install
+npm run verify:card-sync-e2e
+npm test</code></pre>
+      <p class="muted" style="font-size:13px">完整启动步骤、HTTPS 证书、APK 下载校验与真机清单见 <a href="../春招作品集-启动与复现.md">启动与复现说明</a>。</p>
+    </div>
+    <div class="card">
+      <h3>真实边界</h3>
+      <p><span class="tag">已完成</span> 案例页、架构图、截图、90 秒分镜、启动说明、面试讲稿、APK 与自动化验收。</p>
+      <p><span class="tag pending">能力边界</span> 手机漏点提示只回到原卡，桌面定点复测需从桌面独立发起；同步脚本的“桌面读回”是查同步接口，未验证桌面今日推荐 UI 的变化。</p>
+      <p><span class="tag pending">待补</span> 90 秒实机录屏、物理真机设备信息与三段真机录屏、连续一周自用观察记录。</p>
+      <p class="muted" style="font-size:13px">自签 CA 只由 debug APK 的 <code>debug-overrides</code> 信任，release 不信任；换网络需重签证书并重新出包。</p>
+    </div>
+  </div>
+  <div style="height:22px"></div>
+  <h3 style="margin-bottom:12px">配套材料</h3>
+  <div class="links">
+    <a href="../Mashiro-春招作品集交付方案.md">交付方案<small>范围、排期、验收口径与受阻项</small></a>
+    <a href="../春招作品集-90秒视频分镜.md">90 秒视频分镜<small>逐镜头脚本、字幕与录制状态</small></a>
+    <a href="../春招作品集-面试讲稿.md">面试讲稿<small>3 分钟主线与追问预案</small></a>
+    <a href="../春招作品集-启动与复现.md">启动与复现<small>从 clone 到双端联机的命令</small></a>
+  </div>
+</section>
+
+<footer>
+  Mashiro 春招作品集 · 2026-12-04 · 所有数值均来自仓库内验收记录与可复跑脚本；未执行的真机动作未写成已完成。
+</footer>
+
+</div>
+</body>
+</html>

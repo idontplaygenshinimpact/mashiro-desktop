@@ -22,16 +22,28 @@ export function nextPractice(minutes = DEFAULT_MINUTES): PracticeSuggestion | nu
     "SELECT challenge_id, passed, seq FROM practice_attempts WHERE seq IN (SELECT MAX(seq) FROM practice_attempts GROUP BY challenge_id)",
   ).all() as Array<{ challenge_id: string; passed: number; seq: number }>;
   const evidence = new Map(latest.map((row) => [row.challenge_id, row]));
+  // 手机回流评分（practice:<challengeId>）也是客观证据：评分为 Again/Hard 的题优先重练。
+  const synced = db.prepare(
+    "SELECT source_id, rating, version FROM sync_consumed_reviews WHERE linked=1 AND source_id LIKE 'practice:%'",
+  ).all() as Array<{ source_id: string; rating: number; version: number }>;
+  const phone = new Map<string, { rating: number; version: number }>();
+  for (const row of synced) {
+    const id = row.source_id.slice("practice:".length);
+    const prev = phone.get(id);
+    if (!prev || row.version >= prev.version) phone.set(id, { rating: Number(row.rating), version: Number(row.version) });
+  }
   const candidates = getChallenges().flatMap((challenge) => {
     const attempt = evidence.get(challenge.id);
     if (!challenge.judgeable || (attempt ? attempt.passed === 1 : challenge.done)) return [];
-    return [{ challenge, attempt, wrong: attempt ? attempt.passed === 0 : challenge.wrongCount > 0 }];
+    const phoneReview = phone.get(challenge.id);
+    return [{ challenge, attempt, wrong: attempt ? attempt.passed === 0 : challenge.wrongCount > 0, phoneWrong: phoneReview ? phoneReview.rating <= 1 : false }];
   });
 
   const selected = candidates.sort((a, b) => {
     const fitsA = a.challenge.timeLimit <= minutes;
     const fitsB = b.challenge.timeLimit <= minutes;
     return Number(fitsB) - Number(fitsA)
+      || Number(b.phoneWrong) - Number(a.phoneWrong)
       || Number(b.wrong) - Number(a.wrong)
       || (b.attempt?.seq ?? 0) - (a.attempt?.seq ?? 0)
       || b.challenge.wrongCount - a.challenge.wrongCount
@@ -48,9 +60,11 @@ export function nextPractice(minutes = DEFAULT_MINUTES): PracticeSuggestion | nu
     title: challenge.title,
     mode: challenge.mode === "acm" ? "acm" : "core",
     minutes: challenge.timeLimit,
-    reason: wrong
-      ? (attempt ? "上次自动判题未通过，建议重做" : "这题曾被标记为错题，建议重做")
-      : "从一道可自动判题的题开始，建立练习记录",
+    reason: selected.phoneWrong
+      ? "手机复习标记为未掌握，建议先重练这题"
+      : wrong
+        ? (attempt ? "上次自动判题未通过，建议重做" : "这题曾被标记为错题，建议重做")
+        : "从一道可自动判题的题开始，建立练习记录",
   };
 }
 

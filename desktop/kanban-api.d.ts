@@ -107,7 +107,10 @@ export interface KanbanApi {
   onMascotModelChanged: (cb: (data: any) => void) => void;
   onOpenPanel: (cb: () => void) => void;
   onRunDiscover: (cb: () => void) => void;
-  onPetSay: (cb: (data: { text: string; scene?: string }) => void) => void;
+  onPetSay: (cb: (data: { text: string; scene?: string; id?: string; targetType?: string; targetId?: string; actions?: Array<{ action: string; label: string }> }) => void) => void;
+  reportExpressionAction: (id: string, action: string, meta?: { targetType?: string; targetId?: string }) => Promise<any>;
+  openAgentSession: (id: string) => Promise<any>;
+  onAgentGotoSession: (cb: (id: string) => void) => void;
 }
 
 declare global {
