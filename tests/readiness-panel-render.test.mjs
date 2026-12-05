@@ -147,13 +147,15 @@ test("面板渲染：完整契约下显示岗位/就绪度分数/缺口/今日�
 });
 
 test("无目标岗位仍展示下一题并打开对应 ACM 题", async () => {
-  const { window, errors } = await renderWith({
+  const { window, errors, calls } = await renderWith({
     "/api/readiness/roles": { ok: true, roles: [], candidates: [] },
     "/api/practice/next": { ok: true, practice: { challengeId: "next-acm", mode: "acm", title: "数组求和", minutes: 10, reason: "上次未通过" } },
     "/api/review/due": { ok: true, due: [] },
+    "/api/retest/due": { ok: true, tasks: [], questions: [] },
   });
   try {
     assert.deepEqual(errors, []);
+    assert.ok(calls.some((u) => u.includes("/api/retest/due")), "没设目标岗位时也要拉到期复测（复测是全局任务）");
     const openings = [];
     window.gotoChallenge = async (...args) => { openings.push(args); };
     const btn = window.document.querySelector('[data-rd-start="practice"]');
@@ -303,4 +305,23 @@ test("Spring 迭代：点「开始复测」→ 闭卷弹窗（提交前不显示
   assert.ok(body.textContent.includes("提交前不会显示评分依据"), "必须明确闭卷规则");
   assert.ok(window.document.getElementById("retest-answer"), "应有作答文本框");
   assert.ok(!body.textContent.includes("微任务队列全部清空"), "提交前绝不能露出评分要点");
+});
+
+test("刷新按钮：窗口不重载也要重新回流并重拉推荐", async () => {
+  // 真实问题：窗口一直开着，手机补传后点「刷新」推荐没变——
+  // rdSyncReflow 有"每次页面生命周期只消费一次"的守卫，刷新只重渲染缓存。
+  const { window, calls } = await renderWith({ ...contractShapes(), "/api/sync/reflow": { ok: true } });
+  try {
+    const count = (needle) => calls.filter((u) => u.includes(needle)).length;
+    assert.equal(count("/api/sync/reflow"), 1, "首屏消费一次");
+    const practiceBefore = count("/api/practice/next");
+
+    window.document.getElementById("rd-refresh").click();
+    await new Promise((r) => setTimeout(r, 120));
+
+    assert.equal(count("/api/sync/reflow"), 2, "点刷新必须再次回流（不能只重载页面/只读缓存）");
+    assert.equal(count("/api/practice/next"), practiceBefore + 1, "刷新后推荐要重新拉取");
+  } finally {
+    window.close();
+  }
 });

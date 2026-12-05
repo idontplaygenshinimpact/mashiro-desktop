@@ -406,3 +406,100 @@ test("短面试续接：恢复 503 后保留会话并可重试", { timeout: 6000
   assert.equal(await page.locator("#si-progress").textContent(), "第 2/3 题");
   assert.ok(hits >= 2, "重试应重新发起恢复请求");
 });
+
+/** 建一个短面试测试服务：publish 给定卡，连接后停在今日页 */
+async function bootInterview(t, browser, tag, cards) {
+  const store = new CardSyncStore(":memory:");
+  const token = `test-fixture-${tag}-0123456789abcdef`;
+  const server = createCardSyncServer(store, token);
+  t.after(async () => {
+    await new Promise((resolve) => server.close(resolve));
+    store.close();
+  });
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  const base = "http://127.0.0.1:" + server.address().port;
+  for (const card of cards) store.publish(card);
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true });
+  await ctx.addInitScript(() => { delete AbortSignal.timeout; });
+  const page = await ctx.newPage();
+  await page.goto(base);
+  await page.locator("#token").fill(token);
+  await page.getByRole("button", { name: "连接", exact: true }).click();
+  await page.getByRole("button", { name: "开始复习" }).waitFor({ timeout: 12000 });
+  return { page, store, base };
+}
+
+test("短面试只有一题：答漏后先展示末题判据与复测入口，再进总结", { timeout: 60000 }, async (t) => {
+  if (!existsSync(chromium.executablePath())) return t.skip("没有安装 Playwright Chromium");
+  const browser = await chromium.launch();
+  const { page, store } = await bootInterview(t, browser, "si-one-card", [{
+    id: "solo", question: "Promise.all 失败语义？", answer: "答对标准：fail-fast、其余任务不取消、allSettled。",
+    sourceId: "practice:solo · 牛客 TOP101", keyPoints: ["fail-fast", "其余任务不取消", "allSettled"],
+  }]);
+  t.after(() => browser.close());
+
+  await page.getByRole("button", { name: /开始短面试/ }).click();
+  await page.getByText("第 1/1 题").waitFor({ timeout: 10000 });
+  await page.locator("#si-answer").fill("fail-fast，其他没答到");
+  await page.getByRole("button", { name: "提交本题" }).click();
+  await page.getByText("只答了一半", { exact: false }).waitFor({ timeout: 10000 });
+
+  // 关键回归：只有一题时不能直接跳总结
+  assert.equal(await page.locator("#si-summary").isVisible(), false, "末题答完应先看结果，不能直接进总结");
+  assert.match(await page.locator("#si-points").textContent(), /allSettled/, "末题也要展示逐条判据");
+  await page.getByRole("button", { name: "加入定点复测" }).waitFor({ timeout: 5000 });
+  assert.equal(store.connection.prepare("SELECT COUNT(*) AS n FROM si_retest_requests").get().n, 0, "入口展示不等于已提交");
+
+  // 点「查看本轮结果」才进总结，分母跟随实际题数
+  await page.getByRole("button", { name: "查看本轮结果" }).click();
+  await page.locator("#si-summary").waitFor({ state: "visible" });
+  const summary = await page.locator("#si-summary").textContent();
+  assert.match(summary, /\/1 通过/, "一题会话的分母必须是 1");
+  assert.match(await page.locator("#si-progress").textContent(), /已完成 1 题/);
+});
+
+test("短面试三题：末题也先展示判据与复测入口，点查看结果才进总结", { timeout: 90000 }, async (t) => {
+  if (!existsSync(chromium.executablePath())) return t.skip("没有安装 Playwright Chromium");
+  const browser = await chromium.launch();
+  const { page } = await bootInterview(t, browser, "si-three-cards", [
+    {
+      id: "si1", question: "Promise.all 失败语义？", answer: "答对标准：fail-fast、其余任务不取消、allSettled。",
+      sourceId: "practice:si1 · 牛客 TOP101", keyPoints: ["fail-fast", "其余任务不取消", "allSettled"],
+    },
+    {
+      id: "si2", question: "事件循环 tick 顺序？", answer: "答对标准：同步先、微任务全清、每轮一个宏任务。",
+      sourceId: "practice:si2 · 力扣", keyPoints: ["同步先", "微任务全清", "每轮一个宏任务"],
+    },
+    {
+      id: "si3", question: "强弱缓存响应头？", answer: "答对标准：Cache-Control、ETag、304。",
+      sourceId: "practice:si3 · 掘金", keyPoints: ["Cache-Control", "ETag", "304"],
+    },
+  ]);
+  t.after(() => browser.close());
+
+  await page.getByRole("button", { name: /开始短面试/ }).click();
+  const answers = ["fail-fast，其他没答到", "同步先，其他没答到", "Cache-Control，其他没答到"];
+  for (let i = 0; i < answers.length; i += 1) {
+    await page.getByText(`第 ${i + 1}/3 题`).waitFor({ timeout: 10000 });
+    await page.locator("#si-answer").fill(answers[i]);
+    await page.getByRole("button", { name: "提交本题" }).click();
+    await page.getByText("只答了一半", { exact: false }).waitFor({ timeout: 10000 });
+    if (i < answers.length - 1) {
+      await page.getByRole("button", { name: "下一题" }).click();
+    }
+  }
+
+  // 第 3 题答完：仍停在结果页
+  assert.equal(await page.locator("#si-summary").isVisible(), false, "末题答完应先看结果，不能直接进总结");
+  assert.match(await page.locator("#si-points").textContent(), /304/, "末题也要展示逐条判据");
+  await page.getByRole("button", { name: "加入定点复测" }).waitFor({ timeout: 5000 });
+  assert.equal(await page.locator("#si-next").isVisible(), false, "末题不再有下一题");
+  assert.equal(await page.locator("#si-finish").isVisible(), true, "末题应给「查看本轮结果」");
+
+  await page.getByRole("button", { name: "查看本轮结果" }).click();
+  await page.locator("#si-summary").waitFor({ state: "visible" });
+  const summary = await page.locator("#si-summary").textContent();
+  assert.match(summary, /\/3 通过/);
+  assert.match(await page.locator("#si-progress").textContent(), /已完成 3 题/);
+});

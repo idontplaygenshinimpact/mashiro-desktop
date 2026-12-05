@@ -188,9 +188,11 @@ export function ensureTask(input: {
   const existing = open.find((t) => pointKey(t.point) === key);
   if (existing) {
     // 复用：刷新错因（可能更具体）、笔记、到期日（学完后才重排，这里不动 due_day）
+    // 展示名保留原任务的：手机侧叫法（卡片主题）只用于刷新错因，不把桌面已有的任务改名——
+    // 否则用户看到的是"另一个任务"，与"复用原任务"的预期相反。
     db.prepare("UPDATE retest_tasks SET reason=?, note_id=?, display=?, updated_at=? WHERE id=?")
       .run(String(input.reason ?? existing.reason).slice(0, 500), String(input.noteId ?? existing.note_id).slice(0, 200),
-        String(input.display ?? existing.display).slice(0, 100), nowTs(), existing.id);
+        String(existing.display || input.display || point).slice(0, 100), nowTs(), existing.id);
     return { ok: true, task: db.prepare("SELECT * FROM retest_tasks WHERE id=?").get(existing.id) as unknown as RetestTask, reused: true };
   }
   // 新建：能对上题库时存题库的规范名——下一次不管从哪个入口带着别名来，都能按 pointKey 找回同一条。

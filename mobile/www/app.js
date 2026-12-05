@@ -421,42 +421,8 @@ function siRender() {
   const idx = siCurrentIndex();
   const done = si.session.answers.length;
 
-  if (idx === -1) {
-    // 三题都答完 → 总结
-    box.hidden = true; resultBox.hidden = true; summaryBox.hidden = false;
-    const passed = si.session.answers.filter((a) => a.passed === true).length;
-    get("si-passed").textContent = String(passed);
-    const tasks = si.session.answers
-      .filter((a) => a.passed === false)
-      .map((a) => ({ cardId: a.cardId, misses: a.misses }));
-    const list = get("si-task-list");
-    if (!tasks.length) {
-      const li = document.createElement("li");
-      li.className = "si-task-empty";
-      li.textContent = "三题要点全部命中，不用额外复习。";
-      list.replaceChildren(li);
-    } else {
-      list.replaceChildren(...tasks.map((t) => {
-        const q = si.session.questions.find((x) => x.cardId === t.cardId);
-        const li = document.createElement("li");
-        const qEl = document.createElement("p");
-        qEl.className = "si-task-q";
-        qEl.textContent = shortQuestion(q?.question || t.cardId, 50);
-        const pEl = document.createElement("p");
-        pEl.className = "si-task-p";
-        pEl.textContent = "漏了：" + (t.misses.join("、") || "（未命中要点）");
-        li.append(qEl, pEl);
-        return li;
-      }));
-    }
-    get("si-progress").textContent = `已完成 ${total} 题`;
-    get("si-progress-bar").style.width = "100%";
-    // 一轮结束：清掉续接标记，下一次点击应开新的一轮而不是回到旧会话
-    siClearSaved();
-    return;
-  }
-
-  // 有结果卡在单题结果时先展示结果
+  // 先展示"刚答完这道题"的结果——包括最后一题。
+  // 之前先判 idx===-1 直接进总结，真机只有一张卡时用户看不到判据、也点不到「加入定点复测」。
   if (si.result) {
     box.hidden = true; summaryBox.hidden = true; resultBox.hidden = false;
     const r = si.result;
@@ -524,6 +490,44 @@ function siRender() {
     // 结果页显示"刚答完的那一题"（done 是已答数），避免显示成下一题
     get("si-progress").textContent = `第 ${done}/${total} 题 · ${state === "review" ? "待复核" : "已评分"}`;
     get("si-progress-bar").style.width = `${(done / total) * 100}%`;
+    return;
+  }
+
+  if (idx === -1) {
+    // 全部答完且用户点了「查看本轮结果」→ 总结
+    box.hidden = true; resultBox.hidden = true; summaryBox.hidden = false;
+    const passed = si.session.answers.filter((a) => a.passed === true).length;
+    get("si-passed").textContent = String(passed);
+    // 分母跟随实际题数：只有一张卡时不能还写"/3 通过"
+    const denom = summaryBox.querySelector(".summary-count .hero-unit");
+    if (denom) denom.textContent = `/${total} 通过`;
+    const tasks = si.session.answers
+      .filter((a) => a.passed === false)
+      .map((a) => ({ cardId: a.cardId, misses: a.misses }));
+    const list = get("si-task-list");
+    if (!tasks.length) {
+      const li = document.createElement("li");
+      li.className = "si-task-empty";
+      li.textContent = `${total} 题要点全部命中，不用额外复习。`;
+      list.replaceChildren(li);
+    } else {
+      list.replaceChildren(...tasks.map((t) => {
+        const q = si.session.questions.find((x) => x.cardId === t.cardId);
+        const li = document.createElement("li");
+        const qEl = document.createElement("p");
+        qEl.className = "si-task-q";
+        qEl.textContent = shortQuestion(q?.question || t.cardId, 50);
+        const pEl = document.createElement("p");
+        pEl.className = "si-task-p";
+        pEl.textContent = "漏了：" + (t.misses.join("、") || "（未命中要点）");
+        li.append(qEl, pEl);
+        return li;
+      }));
+    }
+    get("si-progress").textContent = `已完成 ${total} 题`;
+    get("si-progress-bar").style.width = "100%";
+    // 一轮结束：清掉续接标记，下一次点击应开新的一轮而不是回到旧会话
+    siClearSaved();
     return;
   }
 

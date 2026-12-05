@@ -51,7 +51,7 @@ export const RetestLearnInput = z.object({ taskId: z.string().min(1) });
 export const RetestLearnOutput = RetestEnsureOutput;
 
 /** 今日到期（首页只推一题时用 limit=1） */
-export const RetestDueInput = z.object({ limit: z.number().int().min(1).max(20).optional().default(3) });
+export const RetestDueInput = z.object({ limit: z.coerce.number().int().min(1).max(20).optional().default(3) });
 export const RetestDueOutput = z.object({
   ok: z.literal(true),
   tasks: z.array(RetestTaskShape),

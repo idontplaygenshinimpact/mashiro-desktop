@@ -280,6 +280,7 @@ test("考点别名归并：桌面「异步状态机与并发提交控制」复�
     const task = retest.getTask(taskId);
     assert.equal(task.id, taskId, "任务 ID 不变");
     assert.equal(task.point, desktopPoint, "任务考点保持桌面规范名");
+    assert.equal(task.display, desktopPoint, "展示名保持原任务，不被手机别名改名");
     assert.equal(task.source, "interview", "原任务来源不被改写");
     assert.match(task.reason, /手机短面试漏答/, "复用时要刷新错因");
 

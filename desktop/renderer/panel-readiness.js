@@ -736,6 +736,14 @@ async function rdSyncDue() {
   } catch { _rdState.dueCount = 0; _rdState.dueCards = []; }
 }
 
+/** 到期复测：与复习卡一样是全局任务，不依赖目标岗位——没设岗位时首页也要能看到 */
+async function rdSyncRetest() {
+  try {
+    const r = await rdFetch("/api/retest/due?limit=1");
+    _rdState.retestTasks = r.ok && Array.isArray(r.json?.tasks) ? r.json.tasks : [];
+  } catch { _rdState.retestTasks = []; }
+}
+
 /**
  * 到点自动抽查（每天最多一次）。
  * 只在真的挂载了抽查弹窗时才自动弹；localStorage 不可用（隐私模式）就不弹——宁可不打扰，也不每次打开都弹。
@@ -934,11 +942,24 @@ window.addEventListener("practice-attempt-recorded", () => {
 });
 
 let rdReflowDone = false;
-/** 联机评分回流：每次开页面只消费一次，失败不阻断就绪度渲染（重启后可再试） */
-async function rdSyncReflow() {
-  if (rdReflowDone) return;
+let rdReflowInFlight = null;
+/**
+ * 联机评分回流。
+ * - 首屏自动加载：每次页面生命周期只消费一次（避免切 Tab 反复打同步服务）；
+ * - 用户点「🔄 刷新」：**强制再消费一次**——手机可能刚补传，窗口一直开着、页面没重载时
+ *   不能只读缓存，否则"评分已到服务端、推荐却没变"（本轮修复的真实问题）。
+ * - 并发去重：首屏与刷新同时触发时只发一个请求。
+ * 失败不阻断就绪度渲染（未配置同步服务 → 静默，重启后可再试）。
+ */
+async function rdSyncReflow(force = false) {
+  if (!force && rdReflowDone) return;
+  if (rdReflowInFlight) return rdReflowInFlight;
   rdReflowDone = true;
-  try { await rdFetch("/api/sync/reflow", { method: "POST" }); } catch { /* 未配置同步服务 → 静默 */ }
+  rdReflowInFlight = (async () => {
+    try { await rdFetch("/api/sync/reflow", { method: "POST" }); } catch { /* 未配置同步服务 → 静默 */ }
+    finally { rdReflowInFlight = null; }
+  })();
+  return rdReflowInFlight;
 }
 
 async function loadReadiness(force = false) {
@@ -954,7 +975,7 @@ async function loadReadiness(force = false) {
   const startedAtPracticeRevision = practiceRevision;
   rdRenderError("");
   try {
-    await rdSyncReflow();
+    await rdSyncReflow(force);
     const [rolesR, practiceR] = await Promise.all([
       rdFetch("/api/readiness/roles"),
       rdFetch("/api/practice/next"),
@@ -991,8 +1012,8 @@ async function loadReadiness(force = false) {
     if (!roles.length) {
       // 空库：无目标岗位——不是错误，明确引导新增（AC8 的"可渲染"分支）
       _rdState.readiness = null; _rdState.history = []; _rdState.gaps = []; _rdState.summary = null; _rdState.today = [];
-      // 复习卡是全局的（不依赖目标岗位）——即使还没设岗位，"今天该复习"也成立
-      await rdSyncDue();
+      // 复习卡/到期复测是全局的（不依赖目标岗位）——即使还没设岗位，"今天该复习/复测"也成立
+      await Promise.all([rdSyncDue(), rdSyncRetest()]);
       rdRenderReadiness(); rdRenderGaps(); rdRenderToday(); rdRenderHero();
       const at = rdEl("rd-updated"); if (at) at.textContent = new Date().toLocaleTimeString("zh-CN") + " 更新";
       return;

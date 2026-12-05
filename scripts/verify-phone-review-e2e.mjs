@@ -115,6 +115,10 @@ db.prepare("UPDATE challenges SET wrong_count=7 WHERE id=?").run("decoy_pool");
 const card = review.addCard({ topic: "手写题·Promise.all 失败语义", question: "请完整实现并讲清原理：Promise.all 的失败语义", answer: "", source: "手写题库", challengeId: "phone_target" });
 const published = review.getPublishableCard(card.id);
 const task = ensureTask({ point: ${JSON.stringify(DESKTOP_POINT)}, display: ${JSON.stringify(DESKTOP_POINT)}, source: "interview", reason: "面试复盘漏答" });
+const d = new Date();
+const pad = (n) => String(n).padStart(2, "0");
+const today = \`\${d.getFullYear()}-\${pad(d.getMonth() + 1)}-\${pad(d.getDate())}\`;
+db.prepare("UPDATE retest_tasks SET state='due', due_day=? WHERE id=?").run(today, task.task.id);
 db.close();
 console.log(JSON.stringify({ cardId: card.id, sourceId: published && published.sourceId, taskId: task.task && task.task.id, keyPoints: published && published.keyPoints }));
 `;
@@ -183,7 +187,18 @@ const electronEnv = {
   MIANSHI_AGENT_NOTIFY: "0",
 };
 delete electronEnv.ELECTRON_RUN_AS_NODE;
-const electron = spawn(ELECTRON, [`--remote-debugging-port=${CDP_PORT}`, path.join(ROOT, "desktop", "main.mjs")], {
+// 独立 userData：本机可能正开着用户的桌面实例（单实例锁会让我们这个实例直接退出），
+// 换一个 userData 就互不影响，也不去动用户正在看的窗口。
+const electronProfile = path.join(ACC_DIR, "electron-profile");
+mkdirSync(electronProfile, { recursive: true });
+const electron = spawn(ELECTRON, [
+  `--remote-debugging-port=${CDP_PORT}`,
+  `--user-data-dir=${electronProfile}`,
+  // 独立 userData 下 GPU 沙箱进程会反复退出并触发 FATAL；验收只看 DOM/截图，软件渲染足够
+  "--disable-gpu",
+  "--no-sandbox",
+  path.join(ROOT, "desktop", "main.mjs"),
+], {
   cwd: ROOT, env: electronEnv, stdio: ["ignore", "pipe", "pipe"],
 });
 let electronLog = "";
@@ -221,9 +236,15 @@ async function waitPage(match, timeoutMs = 30000) {
     if (page) return page;
     await sleep(400);
   }
-  throw new Error(`窗口未打开：${match}`);
+  throw new Error(`窗口未打开：${match}；当前页面=${JSON.stringify(allPages().map((p) => p.url()))}`);
 }
-const panel = await waitPage((u) => u.includes("panel.html"));
+let panel;
+try {
+  panel = await waitPage((u) => u.includes("panel.html"));
+} catch (e) {
+  console.log("[Electron 日志]\n" + electronLog.slice(-2000));
+  throw e;
+}
 const pet = allPages().find((p) => p.url().includes("renderer/index.html"));
 check("面板窗口已打开", true, "panel.html");
 await panel.waitForLoadState("domcontentloaded");
@@ -262,7 +283,7 @@ async function waitHero(test, timeoutMs = 30000) {
 try {
   const beforeHero = await waitHero((t) => t.includes("手写 Promise 并发控制"));
   check("刷新前推荐位是干扰题（证明后续变化来自手机评分）", beforeHero.includes("手写 Promise 并发控制"));
-  await panel.locator("#rd-hero-card").screenshot({ path: path.join(SHOT_DIR, "01-before-review.png") });
+  await panel.locator("#rd-hero-card").screenshot({ path: path.join(SHOT_DIR, "01-before-review.png"), animations: "disabled", timeout: 15000 });
 
   // ---------- 3. 桌面发卡（真实 IPC：含 CA 信任 + POST /api/sync/cards） ----------
   console.log("\n== 3. 桌面发卡 ==");
@@ -295,17 +316,14 @@ try {
   });
   check("同一 operationId 重放不重复计分", replay.sequence === reviewRes.sequence, `seq=${replay.sequence}`);
 
-  // ---------- 5. 桌面刷新 → 推荐变化 ----------
-  console.log("\n== 5. 桌面刷新 ==");
-  const reflow = await fetch(`http://127.0.0.1:${WIDGET_PORT}/api/sync/reflow`, {
-    method: "POST", headers: { Authorization: "Bearer " + WIDGET_TOKEN }, signal: AbortSignal.timeout(20000),
-  }).then((r) => r.json());
-  check("桌面回流消费成功", reflow.ok === true, `applied=${reflow.applied}`);
-  await panel.reload({ waitUntil: "domcontentloaded" });
+  // ---------- 5. 桌面点「刷新」→ 推荐变化（不 reload、不直接调接口） ----------
+  console.log("\n== 5. 桌面点刷新 ==");
+  await panel.locator("#rd-refresh").click();
   const afterHero = await waitHero((t) => t.includes("手机复习标记为未掌握"));
+  check("只点界面刷新即完成回流（窗口未重载）", true);
   check("推荐升到目标题", afterHero.includes("Promise.all 的失败语义"));
   check("推荐理由写明「手机复习标记为未掌握」", afterHero.includes("手机复习标记为未掌握"));
-  await panel.locator("#rd-hero-card").screenshot({ path: path.join(SHOT_DIR, "02-after-review.png") });
+  await panel.locator("#rd-hero-card").screenshot({ path: path.join(SHOT_DIR, "02-after-review.png"), animations: "disabled", timeout: 15000 });
 
   // ---------- 6. 手机短面试漏点 → 加入定点复测 ----------
   console.log("\n== 6. 手机短面试漏点 ==");
@@ -325,12 +343,16 @@ try {
   });
   check("手机加入定点复测", retestReq.ok === true, `request=${retestReq.requestId}`);
 
-  const reflow2 = await fetch(`http://127.0.0.1:${WIDGET_PORT}/api/sync/reflow`, {
-    method: "POST", headers: { Authorization: "Bearer " + WIDGET_TOKEN }, signal: AbortSignal.timeout(20000),
+  // 再点一次界面刷新：同一窗口内应把手机复测请求消费掉，原任务（今天到期）在首页也要更新
+  const dueProbe = await fetch(`http://127.0.0.1:${WIDGET_PORT}/api/retest/due?limit=1`, {
+    headers: { Authorization: "Bearer " + WIDGET_TOKEN }, signal: AbortSignal.timeout(5000),
   }).then((r) => r.json());
-  check("桌面消费复测请求", reflow2.retest?.ok === true && reflow2.retest?.applied === 1, JSON.stringify(reflow2.retest));
+  check("到期复测接口能取到原任务", dueProbe.tasks?.[0]?.id === seed.taskId, JSON.stringify(dueProbe.tasks?.map((t) => t.id)));
+  await panel.locator("#rd-refresh").click();
+  const retestHero = await waitHero((t) => t.includes("手机短面试漏答"));
+  check("刷新后首页复测行更新为手机漏点", retestHero.includes("复测：异步状态机与并发提交控制"));
+  check("复测行仍指向原任务（名称未变）", retestHero.includes("异步状态机与并发提交控制"));
 
-  check("桌面消费结果指向原任务", Array.isArray(reflow2.retest?.tasks) && reflow2.retest.tasks[0] === seed.taskId, JSON.stringify(reflow2.retest?.tasks));
   const taskDetail = await fetch(`http://127.0.0.1:${WIDGET_PORT}/api/retest/detail?taskId=${encodeURIComponent(seed.taskId)}`, {
     headers: { Authorization: "Bearer " + WIDGET_TOKEN }, signal: AbortSignal.timeout(5000),
   }).then((r) => r.json());
@@ -338,11 +360,7 @@ try {
     taskDetail.ok === true && taskDetail.task?.id === seed.taskId && String(taskDetail.task?.reason || "").includes("手机短面试漏答"),
     JSON.stringify(taskDetail.task?.reason || taskDetail.error));
 
-  // 复测任务按设计只在"已学 + 到期当天"进首页 hero（隔天闭卷），这里不伪造到期；
-  // 回到推荐页确认刷新后仍是手机评分后的推荐，且页面无异常。
-  await panel.reload({ waitUntil: "domcontentloaded" });
-  await waitHero((t) => t.includes("手机复习标记为未掌握"));
-  await panel.screenshot({ path: path.join(SHOT_DIR, "03-panel-after-retest.png") });
+  await panel.screenshot({ path: path.join(SHOT_DIR, "03-panel-after-retest.png"), animations: "disabled", timeout: 15000 });
 
   // ---------- 7. 任务归并核对（直接读库） ----------
   console.log("\n== 7. 任务归并 ==");
