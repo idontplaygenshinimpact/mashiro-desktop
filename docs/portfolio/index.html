@@ -161,7 +161,7 @@
     <tr><td>版本差</td><td>本轮修复了短面试续接竞态（源码与浏览器回归已更新），<strong>该修复未包含在上述 APK 中</strong>；重新出包后需更新 SHA-256</td></tr>
     <tr><td>同一张卡跨端接口闭环</td><td>样卡 <code>cmx7f2zt715bb78d9</code>：判错 → 发布 200 → 手机拉 1 张 → 补传 sequence=2 → 查询同步接口读回 version=2 / rating=2 / nextDueAt 一致（非桌面今日推荐 UI 变化）</td></tr>
     <tr><td>跨域预检</td><td><code>OPTIONS</code> 返回 204，<code>Access-Control-Allow-Origin: capacitor://localhost</code>；陌生源 403，无凭据业务请求 401</td></tr>
-    <tr><td>自动化测试</td><td>1550 单元 + 40 集成全绿；lint / typecheck 通过</td></tr>
+    <tr><td>自动化测试</td><td>1575 单元 + 40 集成全绿；lint / typecheck 通过</td></tr>
     <tr><td>旧 WebView 兼容</td><td>用 <code>AbortController</code> + 计时器避免缺失 <code>AbortSignal.timeout</code> 直接崩；实测该 WebView 上 <code>AbortController</code> 不能取消已发出的 fetch，超时只反馈失败、不中断请求</td></tr>
   </table>
   </div>

@@ -325,3 +325,45 @@ test("刷新按钮：窗口不重载也要重新回流并重拉推荐", async ()
     window.close();
   }
 });
+
+test("工单「按岗位备考」：⏱ 15 分钟按钮带 minutes=15 重拉清单；未测/最近练习/JD 原句可见", async () => {
+  const shapes = contractShapes();
+  // 给 today 加上新字段：quote / recentPractice / minutes（一份未测、一份有证据）
+  shapes["/api/readiness/today"] = {
+    ok: true,
+    items: [
+      { point: "http", display: "HTTP 缓存", state: "unknown", reason: "岗位要求，暂无证据", action: "摸底", minutes: 20,
+        quote: "熟悉 HTTP 缓存机制", recentPractice: null, resource: { type: "challenge", id: "ch_9", label: "强缓存协商缓存" } },
+      { point: "debounce", display: "手写防抖 debounce", state: "weak", reason: "岗位要求 + 你答错过", action: "重做该题", minutes: 20,
+        quote: "掌握防抖节流", recentPractice: "2 天前做题「防抖」，未通过", resource: { type: "challenge", id: "ch_1", label: "手写防抖" } },
+    ],
+    generatedAt: 1792179999999,
+  };
+  const { window, calls, errors } = await renderWith(shapes);
+  try {
+    assert.deepEqual(errors, [], "不应有未捕获错误");
+    const html = window.document.getElementById("rd-today").innerHTML;
+    assert.match(html, /JD 原句：「熟悉 HTTP 缓存机制」/, "JD 原句要可见（能对回出处）");
+    assert.match(html, /最近练习：2 天前做题「防抖」，未通过/, "最近练习证据要可见");
+    assert.match(html, /未测——还没有这道考点的练习记录/, "没练过的考点要显示未测");
+    assert.match(html, /未测</, "未测 badge 要出现");
+    assert.match(html, /约 20 分钟/, "估算用时可见");
+    // 摸底文案依赖 rdTabExists("practice")——本 harness 只挂了 readiness 区块，Tab 不存在时回退资源名（契约允许）
+    assert.match(html, /强缓存协商缓存/, "未测考点的资源按钮仍渲染（有题库题可摸底）");
+
+    const before = calls.filter((u) => u.includes("/api/readiness/today")).length;
+    window.document.getElementById("rd-quick").click();
+    await new Promise((r) => setTimeout(r, 120));
+    const todayCalls = calls.filter((u) => u.includes("/api/readiness/today"));
+    assert.equal(todayCalls.length, before + 1, "点 ⏱ 应再拉一次清单");
+    assert.ok(todayCalls.at(-1).includes("minutes=15"), `请求必须带 minutes=15，实得 ${todayCalls.at(-1)}`);
+    // mock 契约里没有 quickPick → 面板不能崩，也不能渲染脏字面量
+    assert.deepEqual(errors, [], "点 ⏱ 后仍不应有未捕获错误");
+    const afterHtml = window.document.getElementById("rd-today").innerHTML;
+    for (const dirty of ["undefined", "NaN", "[object Object]"]) {
+      assert.ok(!afterHtml.includes(dirty), `快速选择后 DOM 不应出现脏字面量「${dirty}」`);
+    }
+  } finally {
+    window.close();
+  }
+});

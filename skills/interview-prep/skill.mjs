@@ -5,7 +5,7 @@
 //     存档 output/interview-prep/项目·xxx-面试准备.md
 import { readFileSync, readdirSync, statSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { runSubagent } from "../../lib/subagent.mjs";
+import { runSubagent, contextOpts } from "../../lib/subagent.mjs";
 import { getPersonalProjects } from "../../lib/personal-projects.mjs";
 
 export const name = "interview-prep";
@@ -186,6 +186,8 @@ export async function prepareProjectInterview({ project, force = false } = {}) {
         name: "项目源码分析",
         task: "分析以下项目源码文件，提取每个文件的核心职责、关键实现（数据结构/算法/设计模式/状态管理）、可能的坑，以及涉及的技术知识点（八股）。精炼输出：每个文件 2-4 行要点，中文。末尾单独输出【八股清单】：每个知识点一行——【八股】<知识点>：项目里怎么用的（真实文件/代码）+ 面试官可能追问的问题。",
         context: content,
+        // 交付一（截断缺陷）：不传 maxContext 会吃默认 6000——24000 预算的组只看到前 6000，组尾证据静默丢失
+        ...contextOpts(content),
       });
       if (r?.ok && r.result) summaries.push(r.result);
     }
@@ -194,10 +196,12 @@ export async function prepareProjectInterview({ project, force = false } = {}) {
     // 3. 八股提取（专门 subagent——全部八股——详细可背）
     let baSection = "";
     try {
+      const baContext = fullSummary.slice(0, 20000);
       const ba = await runSubagent({
         name: "八股提取",
         task: "基于以下项目源码要点，提取项目涉及的全部技术知识点（八股）——覆盖项目所有技术领域（框架/语言/数据库/网络/并发/安全/性能/算法等——项目用什么就提取什么）。每个知识点一行：【八股】<知识点>：项目里怎么用的（真实文件/代码）+ 面试官可能追问的问题。至少 10 个，覆盖核心业务（不只是配置文件）。",
-        context: fullSummary.slice(0, 20000),
+        context: baContext,
+        ...contextOpts(baContext),
       });
       if (ba?.ok && ba.result) baSection = ba.result;
     } catch { /* 八股提取失败——回落从汇总提取 */ }

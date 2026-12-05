@@ -19,6 +19,7 @@ import { registerMailRoutes } from "./routes/mail.mjs";
 import { registerRssRoutes } from "./routes/rss.mjs";
 import { registerReadinessRoutes } from "./routes/readiness.mjs";
 import { registerRetestRoutes } from "./routes/retest.mjs";
+import { registerDeepDiveRoutes } from "./routes/deepdive.mjs";
 import type { Router } from "#lib/routes/router.mjs";
 
 /** 插件元信息（manifest 同源：id/name/version） */
@@ -65,5 +66,6 @@ export function register(api: PluginApi): { ok: boolean } {
   registerReadinessRoutes(router);
   // Spring 迭代：定点复测（复盘错因 → 隔天换问法闭卷复测 → 通过才清薄弱点）
   registerRetestRoutes(router);
+  registerDeepDiveRoutes(router);
   return { ok: true };
 }

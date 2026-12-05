@@ -311,60 +311,29 @@ export async function getProjectArchiveContext(topic: unknown, source = "", forc
     // subagent 失败/超时 → 降级 buildProjectArchive（读头部））
     try {
       const { runSubagent } = await import("./subagent.mjs");
+      const { collectRepoFiles, chunkRepoFile, planRepoGroups, subagentOptsFor } = await import("./repo-analyze.ts");
       const EXCLUDE = /(^|\/)(e2e|__tests__|test|tests)(\/|$)|\.(spec|test)\.|next-env|playwright\.config|vitest\.config|jest\.config|\.d\.ts$/;
-      const srcFiles: string[] = [];
-      const walk = (d: string): void => {
-        for (const e of readdirSync(d, { withFileTypes: true })) {
-          if (e.name.startsWith(".") || IGNORE_DIRS.has(e.name)) continue;
-          const p = path.join(d, e.name);
-          if (e.isDirectory()) walk(p);
-          else if (SRC_EXT.has(path.extname(e.name))) srcFiles.push(path.relative(match.dir, p).replace(/\\/g, "/"));
-        }
-      };
-      walk(match.dir);
-      const coreFiles = srcFiles.filter((f) => !EXCLUDE.test(f));
-      // 核心目录优先（修复：walk 顺序配置文件/app 在前——interview-store/sandbox/fetch-ai 在
-      // fullSummary 的 20000 后——八股提取 context 没含——状态机/postMessage/TextDecoder 漏——
-      // 核心业务文件排前，fullSummary 前 20000 含核心业务）
-      const CORE_DIR = /(^|\/)(stores?|lib|hooks|components|core|services)(\/|$)/;
-      coreFiles.sort((a, b) => {
-        const wa = CORE_DIR.test(a) ? 1 : 0;
-        const wb = CORE_DIR.test(b) ? 1 : 0;
-        return wb - wa;
+      // 共享仓库读取入口（工单交付一）：文件收集/行片段/分组全走 lib/repo-analyze——
+      // 修复两个真实缺陷：① 分组预算 24000 但 runSubagent 吃默认 6000 maxContext（组尾证据静默丢失）；
+      // ② 大文件 slice 头部截断（尾部证据永远看不到）。现在按行范围切块 + maxContext 跟随内容。
+      const coreFiles = collectRepoFiles(match.dir, {
+        extensions: SRC_EXT, exclude: EXCLUDE, ignoreDirs: IGNORE_DIRS,
       });
-      // 分组（修复 2026-09：此前按"8 文件/组 × 前 3000 字符"——大文件只读头部约等于没读。
-      // 改为**按字符预算分组 + 全文读取**：每组累计 ≤24000 字符（subagent 上下文可控），
-      // 大文件全文读（单独/少数组），小文件合并——全部核心文件全文覆盖）
-      const GROUP_BUDGET = 24000;
-      const FILE_CAP = 30000; // 单文件上限（防超大文件爆上下文；>30KB 的文件仍截断——罕见）
-      const groups: string[][] = [];
-      let cur: string[] = [], curLen = 0;
-      for (const f of coreFiles) {
-        let len = 0;
-        try { len = Math.min(statSync(path.join(match.dir, f)).size, FILE_CAP); } catch { len = 0; }
-        if (curLen + len > GROUP_BUDGET && cur.length) { groups.push(cur); cur = []; curLen = 0; }
-        cur.push(f); curLen += len;
-      }
-      if (cur.length) groups.push(cur);
+      const fragments = coreFiles.flatMap((f) => chunkRepoFile(path.join(match.dir, f), f));
+      const groups = planRepoGroups(fragments);
       // 串行执行（修复：并发 4 分批在 Ollama 负载高时排队卡死（120s+ 超时）——串行稳定不卡，
       // 慢但能完成；总超时 90s 兜底降级）
       const summaries: string[] = [];
       const collectAll = (async () => {
-        for (let i = 0; i < groups.length; i += 1) {
-          const batch = groups.slice(i, i + 1);
-          const rs = await Promise.all(batch.map(async (g) => {
-            const content = g.map((f) => {
-              try { return `--- ${f} ---\n${readFileSync(path.join(match.dir, f), "utf8").slice(0, FILE_CAP)}`; } catch { return ""; }
-            }).filter(Boolean).join("\n\n");
-            const r = await runSubagent({
-              name: "项目源码分析",
-              // 任务 1（工单）：subagent task 扩展——除核心职责/实现/坑外，提取涉及的技术知识点（八股）
-              task: "分析以下项目源码文件，提取每个文件的核心职责、关键实现（数据结构/算法/设计模式/状态管理）、可能的坑，以及**涉及的技术知识点（八股）**。精炼输出：每个文件 2-4 行要点，中文。末尾单独输出【八股清单】：每个知识点一行——【八股】<知识点>：项目里怎么用的（真实文件/代码）+ 面试官可能追问的问题。",
-              context: content,
-            }) as { ok?: boolean; result?: string } | null | undefined;
-            return r?.ok ? String(r.result || "") : "";
-          }));
-          summaries.push(...rs);
+        for (const g of groups) {
+          const r = await runSubagent({
+            name: "项目源码分析",
+            // 任务 1（工单）：subagent task 扩展——除核心职责/实现/坑外，提取涉及的技术知识点（八股）
+            task: "分析以下项目源码文件，提取每个文件的核心职责、关键实现（数据结构/算法/设计模式/状态管理）、可能的坑，以及**涉及的技术知识点（八股）**。精炼输出：每个文件 2-4 行要点，中文。末尾单独输出【八股清单】：每个知识点一行——【八股】<知识点>：项目里怎么用的（真实文件/代码）+ 面试官可能追问的问题。",
+            context: g.content,
+            ...subagentOptsFor(g.content), // 修复：不传 maxContext 会吃默认 6000——组尾证据静默丢失（交付一复现缺陷）
+          }) as { ok?: boolean; result?: string } | null | undefined;
+          summaries.push(r?.ok ? String(r.result || "") : "");
         }
       })();
       // 定时器超时 helper（修复：Promise.race 的 setTimeout 不清理 → 定时器保持 open →
@@ -391,10 +360,12 @@ export async function getProjectArchiveContext(topic: unknown, source = "", forc
           // 八股（Zustand/SSE/状态机/iframe 沙箱）没提取——学习文档缺核心八股，不能通过模拟面试）
           let baSection = "";
           try {
+            const baContext = fullSummary.slice(0, 20000);
             const ba = await withTimeout(runSubagent({
               name: "八股提取",
               task: "基于以下项目源码要点，提取项目涉及的全部技术知识点（八股）——包括但不限于：状态管理（Zustand/Redux）、SSE 流式输出、有限状态机、iframe 沙箱、防抖节流、Next.js App Router、Web Worker、postMessage 通信、TextDecoder 流式解码、闭包/事件循环等。每个知识点一行：【八股】<知识点>：项目里怎么用的（真实文件/代码）+ 面试官可能追问的问题。至少 10 个，覆盖核心业务（不只是配置文件）。",
-              context: fullSummary.slice(0, 20000), // 修复：8000 截断——配置文件在前，核心业务（interview-store 等）在 8000 后没进 context——八股提取只基于配置文件
+              context: baContext, // 修复：8000 截断——配置文件在前，核心业务（interview-store 等）在 8000 后没进 context——八股提取只基于配置文件
+              ...subagentOptsFor(baContext), // 交付一：maxContext 跟随内容（默认 6000 会截断 20000 的素材）
             }) as Promise<{ ok?: boolean; result?: string } | null | undefined>, 30000, "八股提取超时");
             if (ba?.ok && ba.result) baSection = String(ba.result);
           } catch { /* 八股提取失败——回落从汇总提取 */ }
@@ -406,10 +377,12 @@ export async function getProjectArchiveContext(topic: unknown, source = "", forc
           // 加 30s 超时（修复：问答 subagent 慢/卡时文档不写入——超时跳过，文档仍含源码要点+八股）
           let qaSection = "";
           try {
+            const qaContext = `${fullSummary.slice(0, 12000)}\n\n${baSection}`;
             const qa = await withTimeout(runSubagent({
               name: "模拟面试问答生成",
               task: "基于以下项目源码要点与八股清单，生成 10-15 个模拟面试高频问题（面试官拷打项目：源码细节 + 八股原理），每个问题带参考答案（2-4 句，基于真实源码，不编造）。输出格式：Q1: 问题\nA1: 答案\nQ2: 问题\nA2: 答案\n...",
-              context: `${fullSummary.slice(0, 12000)}\n\n${baSection}`, // 修复：6000/3000 截断——核心业务八股在后没进问答 context
+              context: qaContext, // 修复：6000/3000 截断——核心业务八股在后没进问答 context
+              ...subagentOptsFor(qaContext),
             }) as Promise<{ ok?: boolean; result?: string } | null | undefined>, 30000, "问答生成超时");
             if (qa?.ok && qa.result) qaSection = String(qa.result);
           } catch { /* 问答生成失败/超时——学习文档仍含源码要点+八股 */ }

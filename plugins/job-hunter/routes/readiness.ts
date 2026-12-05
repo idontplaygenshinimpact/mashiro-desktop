@@ -118,6 +118,7 @@ const RoleQuery = z.object({ roleId: z.string().max(80).optional() });
 const GapSchema = z.object({
   point: z.string(),        // 归一化原子词（readiness_gaps.point，UNIQUE 键）
   display: z.string(),     // 人类可读原词（来自 required_points 展示映射；缺失回退为 point 本身）
+  quote: z.string(),       // JD 原句（工单「按岗位备考」：留档缺失 → 空串，前端不渲染该行）
   need: z.number(),         // 1=岗位要求 / 0=非必须
   state: StateEnum,
   evidence: z.string(),     // `type:id:说明` 文本（前端不得 parse 后依赖）
@@ -139,15 +140,35 @@ const GapsOutput = z.union([
 ]);
 
 // ---------- 契约：GET /api/readiness/today ----------
-/** query 全是 string（评审 V5）：limit 用 z.string() 收，handler 里 Number + clamp；roleId 缺参由 handler 判（见 RoleQuery 注释） */
-const TodayQuery = z.object({ roleId: z.string().max(80).optional(), limit: z.string().optional() });
+/** query 全是 string（评审 V5）：limit/minutes 用 z.string() 收，handler 里 Number + clamp；roleId 缺参由 handler 判（见 RoleQuery 注释） */
+const TodayQuery = z.object({
+  roleId: z.string().max(80).optional(),
+  limit: z.string().optional(),
+  /** 「我只有 N 分钟」（工单「按岗位备考」）：可选，1~480，handler 里 clamp */
+  minutes: z.string().optional(),
+});
 const TodayItemSchema = z.object({
   point: z.string(), display: z.string(), state: StateEnum, need: z.number(), priority: z.number(),
   reason: z.string(), action: z.string(), resource: ResourceSchema,
+  /** JD 原句（工单「按岗位备考」：留档缺失 → 空串，前端不渲染） */
+  quote: z.string().optional(),
+  /** 最近练习证据（learning_events 最近一条的人话；从未练过 → null → 前端显示「未测」+ 摸底） */
+  recentPractice: z.string().nullable().optional(),
+  /** 估算用时（分钟，粗粒度） */
+  minutes: z.number(),
   done: z.boolean(), // S2：当天行动勾选（刷新后回显）
 });
+const QuickPickSchema = z.object({
+  item: TodayItemSchema.nullable(),
+  fits: z.boolean(),
+  note: z.string(),
+});
 const TodayOutput = z.union([
-  z.object({ ok: z.literal(true), items: z.array(TodayItemSchema), generatedAt: z.number(), cached: z.boolean(), roleStatus: z.string() }),
+  z.object({
+    ok: z.literal(true), items: z.array(TodayItemSchema), generatedAt: z.number(), cached: z.boolean(), roleStatus: z.string(),
+    /** 传了 minutes 时回传（「我只有 N 分钟」的选择结果）；没传 → null */
+    quickPick: QuickPickSchema.nullable(),
+  }),
   FailBody,
 ]);
 
@@ -328,7 +349,7 @@ export function registerReadinessRoutes(router: Router): void {
           // 分工写死（Lead 裁决 2026-10-17）：point 是 readiness_gaps 的匹配键（原子词，表里只有它）；
           // display 是用户可见原词，来自 target_roles.required_points 的留档映射（缺失回退为 point）。
           // 表里**没有** point_raw 列（user_version 冻结在 8，不加 v9）——不要在这里找列，也不要另加。
-          gaps: g.gaps.map((x) => ({ point: x.point, display: x.display, need: x.need, state: x.state, evidence: x.evidence, priority: x.priority, dictMiss: x.dictMiss })),
+          gaps: g.gaps.map((x) => ({ point: x.point, display: x.display, quote: x.quote || "", need: x.need, state: x.state, evidence: x.evidence, priority: x.priority, dictMiss: x.dictMiss })),
           summary,
           cached: !g.rebuilt,
           roleStatus: readinessApi.getTargetRole(need.roleId)?.status || "active",
@@ -354,7 +375,13 @@ export function registerReadinessRoutes(router: Router): void {
         // S2：合并当天行动日志 → done 回显（勾选落库后刷新/重启不丢）
         const actions = readinessApi.getDailyActions(need.roleId);
         const items = base.map((it) => ({ ...it, done: !!actions[it.point] }));
-        return { ok: true as const, items, generatedAt: Date.now(), cached: !g.rebuilt, roleStatus: readinessApi.getTargetRole(need.roleId)?.status || "active" };
+        // 「我只有 N 分钟」（工单「按岗位备考」）：传了 minutes 才算 quickPick；没传 → null（契约不造假字段）
+        const rawMinutes = Number(String((input as { minutes?: unknown }).minutes ?? "").trim());
+        const minutes = Number.isFinite(rawMinutes) && rawMinutes > 0
+          ? Math.max(1, Math.min(480, Math.floor(rawMinutes)))
+          : 0;
+        const quickPick = minutes > 0 ? readinessApi.quickPickWithin(items, minutes) : null;
+        return { ok: true as const, items, generatedAt: Date.now(), cached: !g.rebuilt, roleStatus: readinessApi.getTargetRole(need.roleId)?.status || "active", quickPick };
       } catch (e) { return fail(e); }
     },
     { input: TodayQuery, output: TodayOutput, src: "query" }

@@ -2837,11 +2837,137 @@ $("review-submit").addEventListener("click", async () => {
   loadStudyPlan();
 });
 
+// ============ 项目深挖训练（工单「简历与仓库项目追问」交付三） ============
+// 三层追问（实现/异常/证明）→ 逐层闭卷作答 → 提交后才出依据 → 复盘带证据 → 漏点接定点复测。
+// 与真实模拟面试分离：那边面试官只看简历；这边用学习文档证据辅助复盘。
+const _dd = { session: null, cursor: 0, review: null };
 
+function ddEl(id) { return document.getElementById(id); }
 
+async function ddFetch(path, method = "GET", body) {
+  const res = await fetch(API_BASE + path, {
+    method, headers: { "Content-Type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const j = await res.json().catch(() => null);
+  if (!res.ok || j?.ok === false) throw new Error(j?.error || `HTTP ${res.status}`);
+  return j;
+}
 
+const DD_STATE_LABEL = { hit: "✅ 通过", partial: "◐ 只答了一半", miss: "❌ 答漏", review: "⚠️ 待核对", unanswered: "未答" };
 
+async function ddLoadDocs() {
+  const sel = ddEl("dd-doc-select");
+  if (!sel) return;
+  try {
+    const r = await ddFetch("/api/deepdive/docs");
+    const items = r.items || [];
+    sel.innerHTML = '<option value="">（不选——回答会标待核对）</option>' +
+      items.map((d) => `<option value="${esc(d.path)}">${esc(d.name)}${d.hasEvidence ? "（含证据附录）" : "（无证据附录）"}</option>`).join("");
+  } catch { sel.innerHTML = '<option value="">（文档列表加载失败）</option>'; }
+}
 
+function ddShowLayer() {
+  const q = _dd.session?.questions?.[_dd.cursor];
+  if (!q) { ddShowReview(); return; }
+  ddEl("dd-quiz").classList.remove("hidden");
+  ddEl("dd-layer-label").textContent = `第 ${q.layer}/3 层 · ${q.layer === 1 ? "实现" : q.layer === 2 ? "异常" : "取舍/证明"}${q.verifiable ? "" : "（判据待源码佐证——回答将标待核对）"}`;
+  ddEl("dd-question").textContent = q.question;
+  ddEl("dd-answer").value = "";
+  ddEl("dd-verdict").innerHTML = "";
+  ddEl("dd-submit").textContent = "提交本层";
+}
 
+async function ddSubmitAnswer() {
+  if (!_dd.session) return;
+  const q = _dd.session.questions[_dd.cursor];
+  const answer = ddEl("dd-answer").value.trim();
+  if (!answer) { ddEl("dd-status").textContent = "先写点回答再提交——闭卷作答要你自己的表述。"; return; }
+  ddEl("dd-submit").disabled = true;
+  try {
+    const r = await ddFetch("/api/deepdive/answer", "POST", {
+      sessionId: _dd.session.id, layer: q.layer,
+      answer, submissionId: `dd-${_dd.session.id}-${q.layer}-${Date.now()}`,
+    });
+    const a = r.answer;
+    const cls = a.state === "hit" ? "good" : a.state === "review" ? "mid" : "bad";
+    ddEl("dd-verdict").innerHTML =
+      `<div class="rq-verdict ${cls}" style="display:block;">${DD_STATE_LABEL[a.state] || a.state}：${esc(a.basis || "")}</div>` +
+      (a.misses.length ? `<div style="color:#8f2f2f;font-size:12px;margin-top:4px;">遗漏：${esc(a.misses.join("、"))}</div>` : "") +
+      `<button id="dd-next" class="primary" type="button" style="margin-top:6px;">${_dd.cursor < 2 ? "下一层 ▸" : "看复盘 ▸"}</button>`;
+    ddEl("dd-next")?.addEventListener("click", () => {
+      _dd.cursor += 1;
+      if (_dd.cursor < 3) ddShowLayer();
+      else ddShowReview();
+    });
+    ddEl("dd-submit").disabled = false;
+  } catch (e) {
+    ddEl("dd-status").textContent = `提交失败：${String(e?.message || e)}`;
+    ddEl("dd-submit").disabled = false;
+  }
+}
 
+async function ddShowReview() {
+  ddEl("dd-quiz").classList.add("hidden");
+  try {
+    const r = await ddFetch("/api/deepdive/review", "POST", { sessionId: _dd.session.id });
+    _dd.review = r.review;
+    ddEl("dd-review").innerHTML = r.review.map((it) => `
+      <div class="rq" style="border-top:1px solid #e5e2f0;padding-top:6px;margin-top:6px;">
+        <div style="font-size:12px;font-weight:600;">第 ${it.layer} 层 · ${esc(it.question)}</div>
+        <div style="font-size:12px;color:#5f5e5a;margin:4px 0;">${DD_STATE_LABEL[it.state] || it.state}｜你的原话：${it.answer ? esc(it.answer) : "（未答）"}</div>
+        ${it.misses.length ? `<div style="font-size:12px;color:#8f2f2f;">漏点：${esc(it.misses.join("、"))}</div>` : ""}
+        ${it.evidenceRefs.length ? `<div style="font-size:11px;color:#5d48b8;">证据：${it.evidenceRefs.map((e) => `<code>${esc(e.path)}:L${e.startLine}-L${e.endLine}</code>`).join(" ")}</div>` : ""}
+        <div style="font-size:12px;margin-top:4px;">下一步：${esc(it.nextStep)}</div>
+        ${(it.state === "miss" || it.state === "partial") ? `<button class="job-btn" type="button" style="margin-top:4px;" data-dd-retest="${it.layer}">📥 加入定点复测</button><span data-dd-retest-result="${it.layer}" style="font-size:11px;color:#5f5e5a;"></span>` : ""}
+      </div>`).join("");
+    // 漏点接复测（幂等——重复点击复用同一条任务）
+    for (const btn of ddEl("dd-review").querySelectorAll("[data-dd-retest]")) {
+      btn.addEventListener("click", async () => {
+        const layer = Number(btn.dataset.ddRetest);
+        const out = ddEl("dd-review").querySelector(`[data-dd-retest-result="${layer}"]`);
+        btn.disabled = true;
+        try {
+          const r = await ddFetch("/api/deepdive/retest", "POST", { sessionId: _dd.session.id, layer });
+          out.textContent = `已加入定点复测（任务 ${r.task.id}${r.task.reused ? "，复用原任务" : ""}）——隔天换问法闭卷再答`;
+        } catch (e) {
+          out.textContent = `加入失败：${String(e?.message || e)}`;
+          btn.disabled = false;
+        }
+      });
+    }
+  } catch (e) {
+    ddEl("dd-review").innerHTML = `<div style="color:#8f2f2f;font-size:12px;">复盘加载失败：${esc(String(e?.message || e))}</div>`;
+  }
+}
 
+function ddBind() {
+  const toggle = ddEl("dd-toggle");
+  if (!toggle || toggle.dataset.bound === "1") return;
+  toggle.dataset.bound = "1";
+  toggle.addEventListener("click", () => {
+    const body = ddEl("dd-body");
+    body.classList.toggle("hidden");
+    if (!body.classList.contains("hidden")) ddLoadDocs();
+  });
+  ddEl("dd-start")?.addEventListener("click", async () => {
+    const resumeLine = ddEl("dd-resume-line").value.trim();
+    if (!resumeLine) { ddEl("dd-status").textContent = "先填一句要深挖的简历描述。"; return; }
+    const docPath = ddEl("dd-doc-select")?.value || "";
+    ddEl("dd-status").textContent = "生成三层追问中…";
+    try {
+      const r = await ddFetch("/api/deepdive/start", "POST", { resumeLine, docPath: docPath || undefined });
+      _dd.session = r.session;
+      _dd.cursor = 0;
+      ddEl("dd-status").textContent = r.session.questions.some((q) => !q.verifiable)
+        ? "已开始（部分判据待源码佐证——相关回答会标待核对）"
+        : "已开始（判据来自学习文档证据）";
+      ddEl("dd-review").innerHTML = "";
+      ddShowLayer();
+    } catch (e) {
+      ddEl("dd-status").textContent = `开始失败：${String(e?.message || e)}`;
+    }
+  });
+  ddEl("dd-submit")?.addEventListener("click", ddSubmitAnswer);
+}
+ddBind();

@@ -41,6 +41,7 @@ const _rdState = {
   summary: null,        // GET /gaps 的 summary
   today: [],            // GET /today 的 items
   generatedAt: "",      // GET /today 的 generatedAt
+  quickPick: null,      // 「⏱ 只有 15 分钟」的选择结果（GET /today?minutes=15 的 quickPick；点刷新后清空）
   dueCount: 0,          // 今日到期复习卡数（/api/review/due）——服务型推送：首页直接告诉你"该复习了"
   dueCards: [],         // 到期卡原文（抽查弹窗用；stats.due 只是计数，这里要 question/answer）
   nextPractice: null,
@@ -202,6 +203,7 @@ function rdSkeletonHtml() {
           </select>
         </span>
         <button type="button" class="rd-btn" id="rd-refresh" title="重新拉取岗位/缺口/今日行动/就绪度">🔄 刷新</button>
+        <button type="button" class="rd-btn" id="rd-quick" title="时间不够？从今日清单里选一件 15 分钟内可完成的">⏱ 只有 15 分钟</button>
         <span class="rd-muted" id="rd-updated"></span>
       </div>
       <!-- 🎯 今天这 3 件事（服务型改造 P0）：用户打开面板第一眼看到"该做什么"，而不是"数据长什么样"。
@@ -510,7 +512,7 @@ function rdTimeText(v) {
   try { return new Date(n).toLocaleString("zh-CN"); } catch { return "—"; }
 }
 
-/** 今日行动清单：reason + resource 跳转（目标 Tab 存在才可点）+ 勾选完成 */
+/** 今日行动清单：JD 原句 + 最近练习 + 用时 + resource 跳转 + 勾选完成；支持 15 分钟快捷选择高亮 */
 function rdRenderToday() {
   const box = rdEl("rd-today");
   if (!box) return;
@@ -519,6 +521,12 @@ function rdRenderToday() {
     box.innerHTML = `<div class="rd-empty">暂无数据——今日清单为空（岗位解析出考点后会自动生成）。</div>`;
     return;
   }
+  // 15 分钟快捷选择：高亮 quickPick.item（按 point 匹配），并把它的说明放在清单顶部
+  const qp = _rdState.quickPick && _rdState.quickPick.item ? _rdState.quickPick : null;
+  const qpPoint = qp ? String(qp.item.point ?? "") : "";
+  const qpHead = qp
+    ? `<div class="rd-alert ${qp.fits ? "rd-alert-ok" : "rd-alert-warn"}" style="margin-bottom:8px;">⏱ ${rdEsc(qp.note)}${qp.item ? `<button type="button" class="rd-btn rd-btn-primary" style="min-height:24px;padding:2px 8px;margin-left:8px;" data-rd-start="${rdEsc(String(_rdState.today.findIndex((x) => String(x?.point) === qpPoint)))}">${qp.fits ? "做这件 ▸" : "先做一半 ▸"}</button>` : ""}</div>`
+    : "";
   const rows = items.map((it, i) => {
     // 展示用 display（人类可读原词）优先，point 是归一化原子词（勾选完成请求要回传 point）
     const point = rdText(it?.point, "");
@@ -530,8 +538,11 @@ function rdRenderToday() {
     // 资源契约（readiness.ts ResourceSchema）：{type:"challenge"|"card"|"paragraph"|"plan", id, label}
     // → type 决定跳哪个 Tab（题库/复习卡/知识库/清单），label 是按钮文案（按钮带 id 便于回溯）
     const target = rdResourceTab(res);
+    // 工单「按岗位备考」：未测（无任何练习证据）→ 明确标出；有题库题 → 按钮文案改「摸底」
+    const untested = it?.recentPractice == null && String(it?.state) === "unknown";
+    const probeLabel = untested && res?.type === "challenge" ? "摸底 ▸" : null;
     const cid = `rd-today-check-${i}`;
-    return `<div class="rd-row">
+    return `<div class="rd-row"${qp && qpPoint === String(it?.point ?? "") ? ' style="outline:1px dashed rgba(31,107,63,.55);outline-offset:2px;"' : ""}>
       <span class="rd-check-label" style="align-self:flex-start;">
         <input type="checkbox" class="rd-check" id="${cid}" data-point="${rdEsc(key)}"${done ? " checked" : ""}${busy ? " disabled" : ""}
           aria-label="标记今日待办「${rdEsc(shown)}」"${busy ? ' aria-busy="true"' : ""} />
@@ -539,18 +550,22 @@ function rdRenderToday() {
       </span>
       <span class="rd-row-main">
         <span class="rd-point"${done ? ' style="text-decoration:line-through;color:#5a5678;"' : ""}>${rdEsc(shown)}</span>
+        ${untested ? `<span class="rd-badge" style="font-size:11px;color:#7a5a12;background:rgba(200,150,40,.16);border-radius:6px;padding:1px 6px;margin-left:6px;">未测</span>` : ""}
+        ${Number(it?.minutes) > 0 ? `<span class="rd-muted" style="font-size:11px;margin-left:6px;">约 ${rdEsc(String(Math.round(Number(it.minutes))))} 分钟</span>` : ""}
+        ${it?.quote ? `<div class="rd-evidence">JD 原句：「${rdEsc(String(it.quote))}」</div>` : ""}
+        <div class="rd-evidence">最近练习：${it?.recentPractice ? rdEsc(String(it.recentPractice)) : "未测——还没有这道考点的练习记录，先摸个底"}</div>
         ${it?.action ? `<div class="rd-evidence">行动：${rdEsc(String(it.action))}</div>` : ""}
         <div class="rd-evidence">理由：${rdEsc(rdText(it?.reason, "—（后端未给出 reason）"))}</div>
         <div class="rd-evidence">资源：${
           res ? (target
-            ? `<button type="button" class="rd-btn" style="min-height:24px;padding:2px 8px;" data-rd-goto="${rdEsc(target.tab)}" title="跳转到「${rdEsc(target.tab)}」Tab${target.id ? "，资源 " + rdEsc(target.id) : ""}">${rdEsc(rdText(res.label, target.tab))}${target.id ? `（${rdEsc(target.id)}）` : ""} →</button>`
+            ? `<button type="button" class="rd-btn" style="min-height:24px;padding:2px 8px;" data-rd-goto="${rdEsc(target.tab)}" title="跳转到「${rdEsc(target.tab)}」Tab${target.id ? "，资源 " + rdEsc(target.id) : ""}${probeLabel ? "（摸底）" : ""}">${rdEsc(probeLabel || rdText(res.label, target.tab))}${target.id ? `（${rdEsc(target.id)}）` : ""} →</button>`
             : rdEsc(rdText(res.label, `资源 ${rdText(res.id)}`)))
             : "—（后端未给出资源）"}</div>
       </span>
     </div>`;
   }).join("");
   const at = rdTimeText(_rdState.generatedAt);
-  box.innerHTML = `${at !== "—" ? `<div class="rd-muted">生成时间：${rdEsc(at)} · 共 ${items.length} 项</div>` : `<div class="rd-muted">共 ${items.length} 项</div>`}${rows}`;
+  box.innerHTML = `${qpHead}${at !== "—" ? `<div class="rd-muted">生成时间：${rdEsc(at)} · 共 ${items.length} 项</div>` : `<div class="rd-muted">共 ${items.length} 项</div>`}${rows}`;
 }
 
 // ============ 🎯 定点复测单题弹窗（春招迭代） ============
@@ -907,7 +922,7 @@ function rdQuery(extra = {}) {
 }
 function rdSetBusy(on) {
   _rdState.busy = !!on;
-  for (const id of ["rd-refresh", "rd-add-role", "rd-extract"]) {
+  for (const id of ["rd-refresh", "rd-add-role", "rd-extract", "rd-quick"]) {
     const b = rdEl(id);
     if (b) b.disabled = !!on;
   }
@@ -1043,6 +1058,8 @@ async function loadReadiness(force = false) {
     if (todayR.ok) {
       _rdState.today = Array.isArray(todayR.json.items) ? todayR.json.items : [];
       _rdState.generatedAt = todayR.json.generatedAt || "";
+      // 全量重载（刷新/切岗位）会重拉清单 → 旧的 15 分钟高亮已过时，清掉（点「⏱」按钮重新生成）
+      _rdState.quickPick = null;
     } else { _rdState.today = []; _rdState.generatedAt = ""; errors.push(todayR.error); }
     rdRenderReadiness(); rdRenderGaps(); rdRenderToday(); rdRenderHero();
     rdRenderError(errors.join("；"));
@@ -1059,6 +1076,32 @@ async function loadReadiness(force = false) {
 }
 
 // ============ 交互动作 ============
+/**
+ * 「⏱ 只有 15 分钟」（工单「按岗位备考」）：
+ * 带 minutes=15 重拉今日清单，服务端选预算内可执行的一项，前端高亮 + 顶部给结论。
+ * 不改清单本身（items 原样回传）——选完仍能看到全量，只是把"现在就做这件"标出来。
+ */
+async function rdQuickPick() {
+  if (_rdState.busy || !_rdState.roleId) return;
+  rdSetBusy(true);
+  try {
+    const q = rdQuery();
+    const r = await rdFetch("/api/readiness/today" + q + (q ? "&" : "?") + "limit=20&minutes=15");
+    if (r.ok) {
+      _rdState.today = Array.isArray(r.json.items) ? r.json.items : _rdState.today;
+      _rdState.quickPick = r.json.quickPick && r.json.quickPick.item ? r.json.quickPick : null;
+      rdRenderToday();
+      if (!_rdState.quickPick) rdFormMsg("warn", "清单里没有可执行项（可能都已完成）——先做题/复习攒一条证据再回来。");
+    } else {
+      rdFormMsg("err", r.error || "15 分钟选择失败——稍后再试");
+    }
+  } catch (e) {
+    rdFormMsg("err", "15 分钟选择失败：" + rdText(e?.message, String(e)));
+  } finally {
+    rdSetBusy(false);
+  }
+}
+
 /** 新增目标岗位（company + title 必填；jdText 可选，后端留空也接受） */
 async function rdAddRole() {
   if (_rdState.busy) return;
@@ -1175,6 +1218,7 @@ function rdBind() {
     const rec = t.closest("[data-rd-rec]");
     if (rec) { rdApplyRecommend(rec.dataset.rdRec); return; }
     if (t.closest("#rd-refresh")) { _rdState.loaded = false; loadReadiness(true); return; }
+    if (t.closest("#rd-quick")) { rdQuickPick(); return; }
     if (t.closest("#rd-add-role")) { rdAddRole(); return; }
     if (t.closest("#rd-extract")) { rdExtract(); return; }
     if (t.closest("#rd-gaps-toggle")) { _rdState.showAllGaps = !_rdState.showAllGaps; rdRenderGaps(); return; }

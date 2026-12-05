@@ -82,7 +82,7 @@ async function genStep(name, system, task, context, maxResult = 12000) {
  * 生成/强化项目学习文档（分步 + 打磨 + 覆盖校验）
  * 导出供测试直测（工具层经 callSkillTool 走同一实现）
  * @param {{project: string, force?: boolean}} args 项目名（personal_projects 配置）
- * @returns {Promise<{ok?: boolean, docPath?: string, coverage?: string, rounds?: Array<{round: number, passed: boolean, review: string, revisedLength: number, shrink: boolean} | {round: string, patched: string, patchLength: number}>, chars?: number, error?: string}>}Array, error?: string}>}
+ * @returns {Promise<{ok?: boolean, docPath?: string, coverage?: string, rounds?: Array<{round: number, passed: boolean, review: string, revisedLength: number, shrink: boolean} | {round: string, patched: string, patchLength: number}>, chars?: number, error?: string, status?: string, previousPath?: string, warning?: string}>}
  */
 export async function generateProjectDoc({ project, force = false }) {
   const proj = (getPersonalProjects() || []).find((p) => p.name === project || p.name.includes(project) || project.includes(p.name));
@@ -150,8 +150,38 @@ export async function generateProjectDoc({ project, force = false }) {
 要求：结合本项目真实模块（不套模板空话）。`,
     `${overview.slice(0, 4000)}\n\n${srcPoints.slice(0, 6000)}`, 8000);
 
-  // ③ 组装草稿
-  const docText = `# 项目·${proj.name} 学习文档（强化版：分步生成 + 打磨 + 覆盖校验）\n\n${overview}\n\n## 源码要点\n${srcPoints}\n\n## 涉及的全部八股\n${baSection}\n\n## 模拟面试拷打问答\n${qaSections.join("\n\n")}\n\n## 讲述方法论\n${talkMethod || "（生成失败）"}\n`;
+  // ③ 组装草稿（工单交付二：附结构化证据附录——每条结论带可点开的文件:行范围 + 出处 + 待核对清单）
+  let evidenceBlock = "";
+  try {
+    const RA = await import("../../lib/repo-analyze.mjs");
+    const PE = await import("../../lib/project-evidence.mjs");
+    // 结构化提取：按 repo-analyze 分组逐组跑（mockable——LLM 不可用时 parse 得 0 条，附录如实省略）
+    const extractRunner = async (group) => {
+      const r = await runSubagent({
+        name: "证据提取",
+        system: "你是代码证据提取器。只输出合法 JSON，结论必须能对到给定源码片段的文件与行范围。",
+        task: `基于以下源码片段，提取结构化结论（每条：claim 一句话结论；refs 文件+行范围数组；evidenceType: source|test|acceptance|user；conditions 适用条件；boundaries 已知边界）。
+只提取片段里真实可定位的内容——片段里没有的不要编。
+只输出 JSON：{"conclusions":[{"claim":"","refs":[{"path":"","startLine":1,"endLine":10}],"evidenceType":"source","conditions":"","boundaries":""}]}（片段里的文件头已标路径与行范围，直接引用）`,
+        context: group.content,
+        ...RA.subagentOptsFor(group.content),
+      });
+      return r?.ok ? String(r.result || "") : "";
+    };
+    const analysis = await RA.runRepoAnalysis(proj.dir, {
+      runner: async (group, _index) => {
+        const text = await extractRunner(group);
+        return text ? { ok: true, result: text } : { ok: false, error: "证据提取失败" };
+      },
+    });
+    const parsedGroups = analysis.results.filter(Boolean).map((text, i) => PE.parseConclusions(text, `证据组 ${i + 1}`));
+    if (parsedGroups.length) {
+      const merged = PE.mergeConclusions(parsedGroups, proj.dir);
+      evidenceBlock = PE.evidenceAppendix(merged);
+    }
+  } catch { /* 证据层失败不阻断文档主线（八股/问答仍可生成） */ }
+
+  const docText = `# 项目·${proj.name} 学习文档（强化版：分步生成 + 打磨 + 覆盖校验）\n\n${overview}\n\n## 源码要点\n${srcPoints}\n\n## 涉及的全部八股\n${baSection}\n\n## 模拟面试拷打问答\n${qaSections.join("\n\n")}\n\n## 讲述方法论\n${talkMethod || "（生成失败）"}\n${evidenceBlock ? `\n---\n\n${evidenceBlock}\n` : ""}`;
 
   // ④ 草稿先落盘（Subagent v2 修正者用 read_file/edit_file 编辑文件——必须先写入才能被编辑）
   try { mkdirSync(DOC_DIR, { recursive: true }); } catch { /* ignore */ }
@@ -220,10 +250,28 @@ ${baSection.slice(0, 4000)}
   const finalMissing = STRUCTURE_SECTIONS.filter((s) => !s.markers.some((m) => current.includes(m)));
   const coverage = `${STRUCTURE_SECTIONS.length - finalMissing.length}/${STRUCTURE_SECTIONS.length} 章（${Math.round(((STRUCTURE_SECTIONS.length - finalMissing.length) / STRUCTURE_SECTIONS.length) * 100)}%）${finalMissing.length ? `，缺：${finalMissing.map((s) => s.key).join("、")}` : ""}`;
 
-  // ⑥ 存档
+  // ⑥ 发布（工单交付二：草稿 → 校验 → 发布；失败保留上一份可用版本，成功时旧版留档 prev）
+  // 校验口径：章节出现率（17 章缺 ≤1 = ≥95% 即 completed，否则 partial）+ 证据附录存在（有则加分不强制）
   try { mkdirSync(DOC_DIR, { recursive: true }); } catch { /* ignore */ }
-  writeFileSync(docPath, current, "utf8");
-  return { ok: true, docPath, coverage, rounds, chars: current.length };
+  const ratio = (STRUCTURE_SECTIONS.length - finalMissing.length) / STRUCTURE_SECTIONS.length;
+  let status = "completed";
+  let publish = { ok: true, docPath };
+  try {
+    const PE = await import("../../lib/project-evidence.mjs");
+    publish = PE.publishDocDraft(docPath, current, (content) => {
+      if (!content || content.length < 500) return { ok: false, error: "文档过短（生成失败态）" };
+      return { ok: true, status: ratio >= 0.95 ? "completed" : "partial" };
+    });
+    status = publish.status || (ratio >= 0.95 ? "completed" : "partial");
+  } catch {
+    // 证据库不可用 → 直接写盘（与旧行为一致，不让文档生成整体失败）
+    writeFileSync(docPath, current, "utf8");
+  }
+  return {
+    ok: true, docPath: publish.docPath || docPath, coverage, rounds, chars: current.length,
+    status, previousPath: publish.previousPath || "",
+    ...(publish.ok ? {} : { warning: publish.error }),
+  };
 }
 
 export const tools = [

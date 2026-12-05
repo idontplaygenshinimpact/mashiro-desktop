@@ -37,6 +37,18 @@ export interface SubagentResult {
 }
 
 /**
+ * 按实际内容长度推导 maxContext（工单「仓库证据与项目拷打」交付一）：
+ * 历史 bug——多处 runSubagent 调用传了长 context 却没传 maxContext，吃默认 6000 截断：
+ * 分组预算 24000 的源码组只看到前 6000（**组尾证据静默丢失**），模型"扫描到文件"但"没收到内容"。
+ * 用法：`runSubagent({ context, ...contextOpts(context) })`——maxContext 永远 ≥ 实际内容，
+ * 不再有"预算一块、上限另一块"的两套数字。extra 用于同调点的 maxResult/maxTokens。
+ */
+export function contextOpts(content: unknown, extra: { maxResult?: number; maxTokens?: number } = {}): { maxContext: number; maxResult?: number; maxTokens?: number } {
+  const len = String(content ?? "").length;
+  return { maxContext: Math.max(6000, len + 512), ...extra };
+}
+
+/**
  * 运行一个子任务（v2：有 tools 则启用工具循环——读/写/编辑/列举/搜索）
  */
 export async function runSubagent(opts: SubagentOpts = {}): Promise<SubagentResult> {

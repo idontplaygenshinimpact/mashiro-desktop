@@ -163,12 +163,13 @@ export const tools = [
             exp.ok ? `【${file} 导出/签名清单】\n${exp.content}` : "",
           ].filter(Boolean).join("\n\n");
           // 子任务：基于读到的内容做结构化摘要（不调工具；truncated 状态由主侧传入并上报）
-          const { runSubagent } = await import("../../lib/subagent.mjs");
+          const { runSubagent, contextOpts } = await import("../../lib/subagent.mjs");
           const r = await runSubagent({
             name: `读模块 ${file}`,
             system: "你是代码阅读助手。基于给定源码摘录提炼模块职责与关键实现。只依据摘录内容，摘录里没有的不许编造。输出 JSON：{\"keyFindings\":[\"...\"],\"truncated\":true/false}（truncated 必须如实反映摘录是否被截断——主侧已注明）。",
             task: `阅读模块 ${file} 的源码摘录，提炼：①模块职责（一句话）②关键实现/设计要点 3-5 条（具体到函数/类/机制）③对外接口（导出名）。\n注意：摘录可能被截断（head 只读前 ${readOpts.headLines} 行 / export 只列签名）——若摘录明显不完整，truncated 必须为 true。`,
             context: material,
+            ...contextOpts(material), // 交付一：不吃默认 6000 截断
           });
           if (!r.ok) return { file, ok: false, error: r.error };
           let parsed = null;

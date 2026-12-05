@@ -124,6 +124,37 @@
           <button id="iv-resume-btn" class="secondary hidden" title="继续上一场未结束的模拟面试（关面板/杀进程不丢进度）">🔄 继续上一场面试</button>
         </div>
         <div class="iv-hint">面试会参考你的学习清单 + 最近面经 + 薄弱点出题；简历自动联动（设置里上传的 / 本框粘贴的都会用于项目拷打）</div>
+
+        <!-- 项目深挖训练（工单「简历与仓库项目追问」）：从学习文档进入三层追问，用仓库材料辅助复盘。
+             与上面的真实模拟面试分离——那边只看简历，这边看仓库证据。 -->
+        <div class="mastery-box" style="margin-top:10px;" id="dd-card">
+          <button class="mastery-toggle" id="dd-toggle" type="button">🔎 项目深挖训练（三层追问 · 仓库证据辅助复盘）▸</button>
+          <div class="mastery-body hidden" id="dd-body">
+            <div class="form-row">
+              <label>简历描述（要深挖的那一句）</label>
+              <input id="dd-resume-line" type="text" placeholder="如：实现了手机离线评分与桌面推荐回流" />
+            </div>
+            <div class="form-row">
+              <label>学习文档（可选——选了就从文档证据出判据；不选则回答会标「待核对」）</label>
+              <select id="dd-doc-select"><option value="">（加载中…）</option></select>
+            </div>
+            <div class="form-row">
+              <button id="dd-start" class="primary" type="button">🔎 开始三层追问</button>
+              <span id="dd-status" style="font-size:11px;color:#5f5e5a;"></span>
+            </div>
+            <div id="dd-quiz" class="hidden" style="margin-top:8px;">
+              <div style="font-size:12px;font-weight:600;color:#5d48b8;" id="dd-layer-label"></div>
+              <div style="font-size:13px;margin:6px 0;" id="dd-question"></div>
+              <textarea id="dd-answer" rows="4" placeholder="凭理解作答——提交前不显示判据和证据"></textarea>
+              <div style="margin-top:6px;">
+                <button id="dd-submit" class="primary" type="button">提交本层</button>
+              </div>
+              <div id="dd-verdict" style="margin-top:8px;font-size:12px;"></div>
+            </div>
+            <div id="dd-review" style="margin-top:8px;"></div>
+          </div>
+        </div>
+
         <!-- 历史复盘回看（C6 闭环：复盘不只弹窗一次，随时可回看，复用毛玻璃复盘弹窗） -->
         <div class="mastery-box" style="margin-top:10px;">
           <button class="mastery-toggle" id="iv-history-toggle" type="button">📜 历史复盘（<span id="iv-history-count">-</span> 场）▸</button>

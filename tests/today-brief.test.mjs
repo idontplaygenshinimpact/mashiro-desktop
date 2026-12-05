@@ -61,3 +61,19 @@ test("buildBriefText：全空兜底 + 部分数据文案", () => {
   const done = buildBriefText({ plan: { hasPlan: true, todayDone: 3, todayQuota: 3 } });
   assert.match(done, /今天计划已完成/, "配额完成文案");
 });
+
+test("工单「按岗位备考」：Agent 复用就绪度 quickPick（有岗位说 15 分钟项，无岗位不说）", async () => {
+  const { R } = { R: await import("../lib/readiness.mjs") };
+  const now = Date.now();
+  db.prepare(`INSERT INTO challenges (id,title,category,difficulty,frequency,time_limit,description,done,wrong_count,created_at)
+    VALUES (?,?,?,?,?,?,?,?,?,?)`).run("c-brief", "防抖", "handwrite", 2, 3, 20, "", 0, 0, now);
+  const role = R.createTargetRole({ company: "A", title: "前端", jdText: "要求防抖与节流。" });
+  assert.equal(role.ok, true);
+  R.saveRolePoints(role.role.id, [{ point: "防抖", weight: 0.9 }]);
+
+  const b = buildTodayBrief();
+  assert.ok(b.quickPick, "有目标岗位时 Agent 也能拿到 15 分钟推荐");
+  assert.equal(b.quickPick.display, "防抖");
+  assert.ok(b.quickPick.minutes > 0);
+  assert.match(b.text, /15 分钟/, "播报文案带 15 分钟动作");
+});

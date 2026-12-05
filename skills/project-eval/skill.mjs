@@ -4,7 +4,7 @@
 //     打磨循环（评审/修正——上下文累积）→ 存档 output/project-evals/项目·xxx-评估报告.md
 import { readFileSync, readdirSync, statSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { runSubagent } from "../../lib/subagent.mjs";
+import { runSubagent, contextOpts } from "../../lib/subagent.mjs";
 import { getPersonalProjects } from "../../lib/personal-projects.mjs";
 
 export const name = "project-eval";
@@ -133,6 +133,7 @@ export async function evaluateProject({ project, force = false } = {}) {
         name: "项目源码分析",
         task: "分析以下项目源码文件，提取每个文件的核心职责、关键实现、可能的坑、明显的代码问题（重复/复杂度/错误处理/安全风险）。精炼输出：每个文件 2-4 行要点，中文。",
         context: content,
+        ...contextOpts(content), // 交付一：不吃默认 6000 截断
       });
       if (r?.ok && r.result) summaries.push(r.result);
     }
@@ -162,6 +163,7 @@ export async function evaluateProject({ project, force = false } = {}) {
 - 建议（可落地——不是'优化性能'——是'xxx 处用 memo 避免重渲染——预计收益'）
 ${BASE_RULES}`,
         context: ctx,
+        ...contextOpts(ctx), // 交付一：不吃默认 6000 截断
       });
       if (r?.ok && r.result) parts.push(r.result);
     }
