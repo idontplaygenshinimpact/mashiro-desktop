@@ -1,0 +1,56 @@
+{
+  "sampleId": "p0-acceptance-20261210",
+  "backfill": {
+    "opencode": 391,
+    "dsh": {
+      "sessions": 200,
+      "remaining": 481
+    },
+    "codex": 23,
+    "claude-code": 1,
+    "total": 615
+  },
+  "elapsedMs": 71377,
+  "timelineTotals": {
+    "sessions": 188,
+    "minutes": 6400.2,
+    "turns": 3235,
+    "toolCalls": 7348,
+    "projects": 26,
+    "activeDays": 22
+  },
+  "bySource": [
+    {
+      "source": "codex",
+      "sessions": 23,
+      "minutes": 2284.7,
+      "toolCalls": 3306
+    },
+    {
+      "source": "opencode",
+      "sessions": 125,
+      "minutes": 2107.8,
+      "toolCalls": 4042
+    },
+    {
+      "source": "dsh",
+      "sessions": 40,
+      "minutes": 2007.8,
+      "toolCalls": 0
+    }
+  ],
+  "concurrencyIsolation": {
+    "a": {
+      "days": 7,
+      "sessions": 43,
+      "limit": 5
+    },
+    "b": {
+      "days": 30,
+      "sessions": 55,
+      "limit": 10
+    },
+    "ok": true
+  },
+  "note": "四源数据均来自本机真实会话文件/SQLite（只读元数据）；DSH 回填限 200 个会话以控制耗时。"
+}

@@ -1,0 +1,49 @@
+{
+  "sampleId": "p0-acceptance-20261210",
+  "commit": "ae51c2d4e8f2f3ebd00d46907434ffece9b99f81",
+  "chain": {
+    "taskId": "rt_mxhk0yelrbe8",
+    "openTaskCount": 1,
+    "firstVariant": 0,
+    "firstQuestion": "手机断网时评分先存在哪里？恢复网络后怎么保证不重复计分？",
+    "retestVariant": 1,
+    "retestQuestion": "桌面怎么证明一次评分只被消费一次，而且推荐确实因此变了？",
+    "finalState": "verified",
+    "gapState": "mastered"
+  },
+  "weekly": {
+    "startedAfterRecommendation": {
+      "numerator": 1,
+      "denominator": 1,
+      "percent": 100,
+      "basis": "分子=本周已勾选/完成的推荐考点数；分母=岗位推荐考点数（need=1）。无曝光事件表，分母为近似口径。"
+    },
+    "dueRetestCompleted": {
+      "numerator": 1,
+      "denominator": 1,
+      "percent": 100,
+      "basis": "分子=本周到期且有作答的复测任务数；分母=本周到期复测任务数。"
+    },
+    "passedAmongCompleted": {
+      "numerator": 1,
+      "denominator": 1,
+      "percent": 100,
+      "basis": "分子=本周到期且有效评分通过的复测数；分母=本周有有效评分(passed 非 NULL)的到期复测数。"
+    }
+  },
+  "records": [
+    {
+      "point": "离线同步",
+      "display": "离线同步",
+      "kind": "practiced",
+      "entry": "daily_action_log:离线同步:2026-12-10"
+    },
+    {
+      "point": "离线同步",
+      "display": "离线同步",
+      "kind": "verified",
+      "entry": "retest:rt_mxhk0yelrbe8"
+    }
+  ],
+  "note": "隔天换场景为同一天可控样例（round 递增）验证 variant 变化；真实自然日观察待连续使用一周后复跑。"
+}

@@ -1,0 +1,93 @@
+{
+  "sampleId": "p0-acceptance-20261210",
+  "commit": "ae51c2d4e8f2f3ebd00d46907434ffece9b99f81",
+  "verifiedRefs": [
+    {
+      "claim": "手机端评分先写进端侧同步库 changes 流，断网时不丢",
+      "verified": true,
+      "refs": [
+        {
+          "path": "lib/card-sync.ts",
+          "startLine": 74,
+          "endLine": 74
+        }
+      ]
+    },
+    {
+      "claim": "服务端按 operationId 唯一去重，断网重试不会重复计分",
+      "verified": true,
+      "refs": [
+        {
+          "path": "lib/card-sync.ts",
+          "startLine": 79,
+          "endLine": 79
+        }
+      ]
+    },
+    {
+      "claim": "带来源后缀的卡曾导致桌面推荐识别失败，回归测试断言目标题升到首位",
+      "verified": true,
+      "refs": [
+        {
+          "path": "lib/card-source.ts",
+          "startLine": 17,
+          "endLine": 17
+        },
+        {
+          "path": "tests/practice-phone-review.test.mjs",
+          "startLine": 45,
+          "endLine": 45
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "layer": 1,
+      "question": "结合「手机端评分先写进端侧同步库 changes 流，断网时不丢」：具体实现是什么？（数据/状态先写到哪里、核心步骤）",
+      "evidenceRefs": [
+        {
+          "path": "lib/card-sync.ts",
+          "startLine": 74,
+          "endLine": 74
+        }
+      ]
+    },
+    {
+      "layer": 2,
+      "question": "「服务端按 operationId 唯一去重，断网重试不会重复」——失败/边界场景怎么处理？为什么不会出错？",
+      "evidenceRefs": [
+        {
+          "path": "lib/card-sync.ts",
+          "startLine": 79,
+          "endLine": 79
+        }
+      ]
+    },
+    {
+      "layer": 3,
+      "question": "你怎么证明「带来源后缀的卡曾导致桌面推荐识别失败，回归测试断言目标题升到」是对的？拿什么测试/记录说服面试官？",
+      "evidenceRefs": [
+        {
+          "path": "lib/card-source.ts",
+          "startLine": 17,
+          "endLine": 17
+        },
+        {
+          "path": "tests/practice-phone-review.test.mjs",
+          "startLine": 45,
+          "endLine": 45
+        }
+      ]
+    }
+  ],
+  "judgments": {
+    "layer1_good": "hit",
+    "layer2_miss": "miss",
+    "layer2_replay": true,
+    "layer3_review": "review"
+  },
+  "reviewItems": 3,
+  "retestTaskId": "rt_mxhhyuvnmvt2",
+  "openTaskCount": 1
+}

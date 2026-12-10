@@ -58,6 +58,20 @@ function resolveOfficialApiKey() {
 // 优先级：环境变量 MIANSHI_PROVIDERS（JSON 数组 [{name,baseUrl,apiKey,model},...]）> 默认双端点（主 + 官方 failover）
 // 示例：
 //   MIANSHI_PROVIDERS=[{"name":"deepseek","baseUrl":"https://api.deepseek.com/v1","apiKey":"sk-xxx","model":"deepseek-flash"},{"name":"local","baseUrl":"http://127.0.0.1:11434/v1","apiKey":"ollama","model":"qwen2.5"}]
+// 自定义请求头（如 opencode go 通道要求 x-opencode-session 才能路由）。
+// 只接受字符串值，并过滤 CR/LF 防止 header 注入；键名同样过滤。配置来自 .env/环境变量，
+// 属于本机可信输入，但保持最小防御。返回空对象表示无需附加头（默认端点行为不变）。
+function normalizeHeaders(raw) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
+  const out = {};
+  for (const [k, v] of Object.entries(raw)) {
+    if (typeof v !== "string" || !k) continue;
+    if (/[\r\n]/.test(k) || /[\r\n]/.test(v)) continue;
+    out[k] = v;
+  }
+  return out;
+}
+
 function resolveProviders() {
   const env = process.env.MIANSHI_PROVIDERS;
   if (env && env.trim()) {
@@ -69,7 +83,7 @@ function resolveProviders() {
             typeof p.apiKey === "string" && p.apiKey && typeof p.model === "string" && p.model
         );
         if (valid) {
-          return list.map((p, i) => ({ name: String(p.name || `provider${i + 1}`), baseUrl: p.baseUrl, apiKey: p.apiKey, model: p.model }));
+          return list.map((p, i) => ({ name: String(p.name || `provider${i + 1}`), baseUrl: p.baseUrl, apiKey: p.apiKey, model: p.model, headers: normalizeHeaders(p.headers) }));
         }
       }
     } catch { /* 非法 JSON 走默认双端点 */ }

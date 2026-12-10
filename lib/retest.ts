@@ -124,6 +124,15 @@ export const RETEST_QUESTIONS: RetestQuestion[] = [
       { question: "debounce 的 immediate 参数怎么实现？为什么要注意 this 指向？", keyPoints: ["首次立即执行", "冷却期内不重复", "apply 透传 this", "剩余参数透传"] },
     ],
   },
+  {
+    // P2 贯穿考点：离线同步（与 P0 项目深挖三层追问同源判据，来自真实源码证据）
+    id: "q_offline_sync", point: "离线同步", title: "手机离线评分与桌面推荐回流", note: "output/study_notes/项目·Mashiro-学习文档.md",
+    referenceAnswer: "【参考答案】① 手机评分先写进端侧同步库的 changes 流（sync_changes 表），断网时先落本地不丢；② 每条评分带 operation_id，服务端 UNIQUE 约束去重，重放同一操作不重复计分；③ 桌面按游标消费评分，先写 sync_consumed_reviews(card_id, version) 证据再推进游标，只前进不回退；④ 带来源后缀的卡曾导致推荐识别失败，修复用 challengeIdFromSource 只取 practice: 后的稳定题目 ID，回归测试断言目标题升到首位。答对标准：说清端侧 changes 流、operationId 去重、消费游标幂等、稳定题目 ID 与回归证明。",
+    variants: [
+      { question: "手机断网时评分先存在哪里？恢复网络后怎么保证不重复计分？", keyPoints: ["changes 流", "operationId", "唯一", "去重"] },
+      { question: "桌面怎么证明一次评分只被消费一次，而且推荐确实因此变了？", keyPoints: ["游标", "sync_consumed_reviews", "幂等", "稳定题目 ID", "回归测试"] },
+    ],
+  },
 ];
 
 /** 本地日期 YYYY-MM-DD（不用 toISOString——UTC 会让"隔天"错一天） */

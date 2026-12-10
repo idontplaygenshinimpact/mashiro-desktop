@@ -20,6 +20,8 @@ import { registerRssRoutes } from "./routes/rss.mjs";
 import { registerReadinessRoutes } from "./routes/readiness.mjs";
 import { registerRetestRoutes } from "./routes/retest.mjs";
 import { registerDeepDiveRoutes } from "./routes/deepdive.mjs";
+import { registerCandidateRoutes } from "./routes/candidates.mjs";
+import { registerWeeklyRoutes } from "./routes/weekly.mjs";
 import type { Router } from "#lib/routes/router.mjs";
 
 /** 插件元信息（manifest 同源：id/name/version） */
@@ -67,5 +69,9 @@ export function register(api: PluginApi): { ok: boolean } {
   // Spring 迭代：定点复测（复盘错因 → 隔天换问法闭卷复测 → 通过才清薄弱点）
   registerRetestRoutes(router);
   registerDeepDiveRoutes(router);
+  // P1：岗位缺口 → 候选题（来源/判据）→ 纳入练习 → 结果写回原考点
+  registerCandidateRoutes(router);
+  // P2：周回顾三项闭环指标（规则统计，不调模型）
+  registerWeeklyRoutes(router);
   return { ok: true };
 }

@@ -573,6 +573,33 @@ CREATE INDEX IF NOT EXISTS idx_retest_attempt_task ON retest_attempts(task_id, c
       `);
     },
   },
+  {
+    version: 14,
+    name: "岗位缺口候选题：question_candidates（来源/判据/考点归并/幂等采集）+ 采纳写回",
+    up() {
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS question_candidates (
+          id TEXT PRIMARY KEY,
+          role_id TEXT NOT NULL,
+          point TEXT NOT NULL,
+          display TEXT NOT NULL DEFAULT '',
+          question TEXT NOT NULL,
+          source_type TEXT NOT NULL DEFAULT 'ai',
+          source_url TEXT NOT NULL DEFAULT '',
+          source_quote TEXT NOT NULL DEFAULT '',
+          reason TEXT NOT NULL DEFAULT '',
+          criteria_json TEXT NOT NULL DEFAULT '[]',
+          status TEXT NOT NULL DEFAULT 'pending',
+          dedupe_key TEXT NOT NULL,
+          adopted_challenge_id TEXT NOT NULL DEFAULT '',
+          created_at INTEGER NOT NULL,
+          updated_at INTEGER NOT NULL,
+          UNIQUE(dedupe_key)
+        );
+        CREATE INDEX IF NOT EXISTS idx_qc_role_point ON question_candidates(role_id, point);
+      `);
+    },
+  },
 ];
 
 /** 当前 schema 版本（PRAGMA user_version） */

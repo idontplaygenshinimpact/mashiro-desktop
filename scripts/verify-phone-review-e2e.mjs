@@ -28,7 +28,9 @@ const DB = path.join(ACC_DIR, "mianshi.db");
 const SYNC_DB = path.join(ACC_DIR, "card-sync.db");
 const SHOT_DIR = path.join(ROOT, "docs", "assets", "phone-review");
 const OUT_JSON = path.join(ACC_DIR, "result.json");
-const CERT_DIR = path.join(ROOT, "data", "card-sync-cert");
+// 默认沿用真机验收环境（APK 内配置的地址 + 预置证书）；本机无该网段时用环境变量覆盖，
+// 并指向一张 SAN 含目标地址的临时证书目录（默认证书 SAN 只覆盖真机网段，不含 127.0.0.1）。
+const CERT_DIR = process.env.MIANSHI_E2E_CERT_DIR || path.join(ROOT, "data", "card-sync-cert");
 const TOKEN = "acceptance-token-0123456789abcdef-phone";
 const WIDGET_TOKEN = "acceptance-widget-token";
 const SYNC_PORT = 8911;
@@ -59,8 +61,9 @@ function killTree(pid) {
 
 // 每次用不同端口：避免上次残留的 widget/调试端口把新实例顶到旧库上
 const WIDGET_PORT = await freePort(18899);
-// APK 里配置的联机地址（CI 构建参数）；证书 SAN 已覆盖该 IP
-const SYNC_URL = "https://172.16.12.137:8911";
+// APK 里配置的联机地址（CI 构建参数）；默认证书 SAN 已覆盖该 IP。
+// 本机复验用 MIANSHI_E2E_SYNC_URL 覆盖为 https://127.0.0.1:8911（配合 MIANSHI_E2E_CERT_DIR）。
+const SYNC_URL = process.env.MIANSHI_E2E_SYNC_URL || "https://172.16.12.137:8911";
 const DESKTOP_POINT = "异步状态机与并发提交控制";
 const { createCaFetch } = await import(pathToFileURL(path.join(ROOT, "lib", "card-sync-tls.ts")).href);
 // 联机服务是自签证书：脚本自身的请求也要显式带 CA（与桌面同一套信任口径）
@@ -71,6 +74,21 @@ async function syncJson(pathname, init = {}) {
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// 元素截图：桌宠/面板有持续动画时 locator.screenshot 会卡在「等待元素稳定」超时。
+// 改为取 boundingBox 后用整页 clip，绕开稳定性等待；先冻结 CSS 动画保证画面干净。
+async function shotElement(page, selector, filePath) {
+  try {
+    await page.addStyleTag({ content: "*,*::before,*::after{animation:none!important;transition:none!important}" });
+  } catch { /* 页面切换中，忽略 */ }
+  const box = await page.locator(selector).boundingBox();
+  if (!box) throw new Error(`元素不可见：${selector}`);
+  await page.screenshot({
+    path: filePath,
+    clip: { x: Math.max(0, box.x), y: Math.max(0, box.y), width: Math.ceil(box.width), height: Math.ceil(box.height) },
+    animations: "disabled",
+    timeout: 15000,
+  });
+}
 let pass = 0;
 const failures = [];
 function check(name, ok, detail = "") {
@@ -283,7 +301,7 @@ async function waitHero(test, timeoutMs = 30000) {
 try {
   const beforeHero = await waitHero((t) => t.includes("手写 Promise 并发控制"));
   check("刷新前推荐位是干扰题（证明后续变化来自手机评分）", beforeHero.includes("手写 Promise 并发控制"));
-  await panel.locator("#rd-hero-card").screenshot({ path: path.join(SHOT_DIR, "01-before-review.png"), animations: "disabled", timeout: 15000 });
+  await shotElement(panel, "#rd-hero-card", path.join(SHOT_DIR, "01-before-review.png"));
 
   // ---------- 3. 桌面发卡（真实 IPC：含 CA 信任 + POST /api/sync/cards） ----------
   console.log("\n== 3. 桌面发卡 ==");
@@ -323,7 +341,7 @@ try {
   check("只点界面刷新即完成回流（窗口未重载）", true);
   check("推荐升到目标题", afterHero.includes("Promise.all 的失败语义"));
   check("推荐理由写明「手机复习标记为未掌握」", afterHero.includes("手机复习标记为未掌握"));
-  await panel.locator("#rd-hero-card").screenshot({ path: path.join(SHOT_DIR, "02-after-review.png"), animations: "disabled", timeout: 15000 });
+  await shotElement(panel, "#rd-hero-card", path.join(SHOT_DIR, "02-after-review.png"));
 
   // ---------- 6. 手机短面试漏点 → 加入定点复测 ----------
   console.log("\n== 6. 手机短面试漏点 ==");
@@ -360,6 +378,7 @@ try {
     taskDetail.ok === true && taskDetail.task?.id === seed.taskId && String(taskDetail.task?.reason || "").includes("手机短面试漏答"),
     JSON.stringify(taskDetail.task?.reason || taskDetail.error));
 
+  try { await panel.addStyleTag({ content: "*,*::before,*::after{animation:none!important;transition:none!important}" }); } catch { /* ignore */ }
   await panel.screenshot({ path: path.join(SHOT_DIR, "03-panel-after-retest.png"), animations: "disabled", timeout: 15000 });
 
   // ---------- 7. 任务归并核对（直接读库） ----------

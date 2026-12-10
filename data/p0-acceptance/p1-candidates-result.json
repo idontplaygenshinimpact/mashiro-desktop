@@ -1,0 +1,86 @@
+{
+  "sampleId": "p0-acceptance-20261210",
+  "commit": "ae51c2d4e8f2f3ebd00d46907434ffece9b99f81",
+  "scenarios": {
+    "interview": {
+      "id": "qc_y8c1g8_mxhj479a",
+      "status": "ready",
+      "quote": "一面：讲讲宏任务微任务执行顺序，Promise 回调什么时候执行"
+    },
+    "repeat": {
+      "reused": true,
+      "sameId": true,
+      "sources": "https://www.nowcoder.com/discuss/123456;https://juejin.cn/post/999"
+    },
+    "noInterview": {
+      "bankBacked": {
+        "status": "ready",
+        "type": "bank"
+      },
+      "aiPending": {
+        "status": "pending",
+        "aiWritten": true
+      }
+    }
+  },
+  "loop": {
+    "adoptedChallengeId": "cand_qc_y8c1g8_mxhj479a",
+    "writeBackGapId": "rg_role_p1_事件循环"
+  },
+  "judging": [
+    {
+      "label": "完整答案",
+      "expected": "pass",
+      "actual": "pass",
+      "state": "pass",
+      "matches": true,
+      "basis": "命中全部 3 条判据。"
+    },
+    {
+      "label": "等价正确答法",
+      "expected": "pass",
+      "actual": "fail",
+      "state": "partial",
+      "matches": false,
+      "basis": "命中 1/3 条，遗漏 2 条：微任务、宏任务。"
+    },
+    {
+      "label": "漏答",
+      "expected": "fail",
+      "actual": "fail",
+      "state": "partial",
+      "matches": true,
+      "basis": "命中 1/3 条，遗漏 2 条：宏任务、Promise。"
+    },
+    {
+      "label": "关键词堆砌",
+      "expected": "fail",
+      "actual": "pass",
+      "state": "pass",
+      "matches": false,
+      "basis": "命中全部 3 条判据。"
+    },
+    {
+      "label": "证据不足",
+      "expected": "fail",
+      "actual": "fail",
+      "state": "fail",
+      "matches": true,
+      "basis": "没有命中任何判据（3 条全部遗漏）。"
+    }
+  ],
+  "misjudgements": [
+    {
+      "label": "等价正确答法",
+      "expected": "pass",
+      "actual": "fail",
+      "basis": "命中 1/3 条，遗漏 2 条：微任务、宏任务。"
+    },
+    {
+      "label": "关键词堆砌",
+      "expected": "fail",
+      "actual": "pass",
+      "basis": "命中全部 3 条判据。"
+    }
+  ]
+}

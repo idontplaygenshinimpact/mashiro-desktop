@@ -1,0 +1,138 @@
+{
+  "sampleId": "p0-acceptance-20261210",
+  "commit": "ae51c2d4e8f2f3ebd00d46907434ffece9b99f81",
+  "extraction": {
+    "A": {
+      "role": "性能方向",
+      "degraded": true,
+      "points": [
+        {
+          "point": "TypeScript",
+          "quote": "任职要求：熟悉 TypeScript、IndexedDB、HTTPS 与端到端验证"
+        },
+        {
+          "point": "事件循环与微任务",
+          "quote": "2. 排查事件循环与微任务顺序导致的交互卡顿，给出可复现的判据"
+        },
+        {
+          "point": "防抖与节流",
+          "quote": "1. 负责 C 端核心页面性能优化，构建缓存体系，熟悉防抖与节流的使用场景"
+        },
+        {
+          "point": "事件循环",
+          "quote": "2. 排查事件循环与微任务顺序导致的交互卡顿，给出可复现的判据"
+        },
+        {
+          "point": "http",
+          "quote": "任职要求：熟悉 TypeScript、IndexedDB、HTTPS 与端到端验证"
+        },
+        {
+          "point": "离线同步",
+          "quote": "3. 设计离线同步链路：弱网下评分先落本地，恢复网络后补传，重试不得重复生效"
+        },
+        {
+          "point": "微任务",
+          "quote": "2. 排查事件循环与微任务顺序导致的交互卡顿，给出可复现的判据"
+        },
+        {
+          "point": "缓存",
+          "quote": "1. 负责 C 端核心页面性能优化，构建缓存体系，熟悉防抖与节流的使用场景"
+        },
+        {
+          "point": "防抖",
+          "quote": "1. 负责 C 端核心页面性能优化，构建缓存体系，熟悉防抖与节流的使用场景"
+        },
+        {
+          "point": "节流",
+          "quote": "1. 负责 C 端核心页面性能优化，构建缓存体系，熟悉防抖与节流的使用场景"
+        },
+        {
+          "point": "IndexedDB",
+          "quote": "任职要求：熟悉 TypeScript、IndexedDB、HTTPS 与端到端验证"
+        }
+      ]
+    },
+    "B": {
+      "role": "组件库方向",
+      "degraded": true,
+      "points": [
+        {
+          "point": "React 状态管理",
+          "quote": "2. 主导 React 状态管理方案选型，沉淀可维护的状态分层"
+        },
+        {
+          "point": "状态管理",
+          "quote": "2. 主导 React 状态管理方案选型，沉淀可维护的状态分层"
+        },
+        {
+          "point": "跨端组件",
+          "quote": "1. 负责跨端组件库的设计与落地，封装可复用组件并维护设计规范"
+        },
+        {
+          "point": "React",
+          "quote": "2. 主导 React 状态管理方案选型，沉淀可维护的状态分层"
+        }
+      ]
+    }
+  },
+  "todayA": [
+    {
+      "point": "防抖",
+      "quote": "1. 负责 C 端核心页面性能优化，构建缓存体系，熟悉防抖与节流的使用场景",
+      "recentPractice": "昨天做题「防抖」，未通过",
+      "reason": "challenge:p0-debounce:题库「防抖」错过 2 次且尚未完成；命中L2 归一化一致"
+    },
+    {
+      "point": "防抖节流",
+      "quote": "1. 负责 C 端核心页面性能优化，构建缓存体系，熟悉防抖与节流的使用场景",
+      "recentPractice": "昨天做题「防抖」，未通过",
+      "reason": "challenge:p0-debounce:题库「防抖」错过 2 次且尚未完成；命中L3 词边界包含「防抖」⊂「防抖节流」"
+    },
+    {
+      "point": "节流",
+      "quote": "1. 负责 C 端核心页面性能优化，构建缓存体系，熟悉防抖与节流的使用场景",
+      "recentPractice": null,
+      "reason": "challenge:p0-debounce:题库「防抖」错过 2 次且尚未完成；命中L4 词典原子「防抖节流」"
+    },
+    {
+      "point": "缓存",
+      "quote": "1. 负责 C 端核心页面性能优化，构建缓存体系，熟悉防抖与节流的使用场景",
+      "recentPractice": null,
+      "reason": "unknown:-:题库/清单/复习卡/知识库均无证据"
+    },
+    {
+      "point": "离线同步",
+      "quote": "3. 设计离线同步链路：弱网下评分先落本地，恢复网络后补传，重试不得重复生效",
+      "recentPractice": null,
+      "reason": "challenge:p0-offline-sync:未测：题库有可摸底的题「离线同步」（没做过也没错过）；命中L2 归一化一致"
+    }
+  ],
+  "todayB": [
+    {
+      "point": "跨端组件",
+      "quote": "1. 负责跨端组件库的设计与落地，封装可复用组件并维护设计规范",
+      "recentPractice": null,
+      "reason": "challenge:p0-component:未测：题库有可摸底的题「跨端组件」（没做过也没错过）；命中L2 归一化一致"
+    },
+    {
+      "point": "状态管理",
+      "quote": "2. 主导 React 状态管理方案选型，沉淀可维护的状态分层",
+      "recentPractice": null,
+      "reason": "challenge:p0-react-state:未测：题库有可摸底的题「React 状态管理」（没做过也没错过）；命中L3 词边界包含「状态管理」⊂「react状态管理」"
+    },
+    {
+      "point": "react",
+      "quote": "2. 主导 React 状态管理方案选型，沉淀可维护的状态分层",
+      "recentPractice": null,
+      "reason": "challenge:p0-react-state:dictMiss=true；未测：题库有可摸底的题「React 状态管理」（没做过也没错过）；命中L3 词边界包含「react」⊂「react状态管理」"
+    },
+    {
+      "point": "react状态管理",
+      "quote": "2. 主导 React 状态管理方案选型，沉淀可维护的状态分层",
+      "recentPractice": null,
+      "reason": "challenge:p0-react-state:未测：题库有可摸底的题「React 状态管理」（没做过也没错过）；命中L2 归一化一致"
+    }
+  ],
+  "firstA": "防抖",
+  "firstB": "跨端组件"
+}

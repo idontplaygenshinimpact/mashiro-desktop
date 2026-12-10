@@ -1,0 +1,42 @@
+[
+  {
+    "label": "完整答案",
+    "expected": "pass",
+    "actual": "pass",
+    "state": "pass",
+    "matches": true,
+    "basis": "命中全部 3 条判据。"
+  },
+  {
+    "label": "等价正确答法",
+    "expected": "pass",
+    "actual": "fail",
+    "state": "partial",
+    "matches": false,
+    "basis": "命中 1/3 条，遗漏 2 条：微任务、宏任务。"
+  },
+  {
+    "label": "漏答",
+    "expected": "fail",
+    "actual": "fail",
+    "state": "partial",
+    "matches": true,
+    "basis": "命中 1/3 条，遗漏 2 条：宏任务、Promise。"
+  },
+  {
+    "label": "关键词堆砌",
+    "expected": "fail",
+    "actual": "pass",
+    "state": "pass",
+    "matches": false,
+    "basis": "命中全部 3 条判据。"
+  },
+  {
+    "label": "证据不足",
+    "expected": "fail",
+    "actual": "fail",
+    "state": "fail",
+    "matches": true,
+    "basis": "没有命中任何判据（3 条全部遗漏）。"
+  }
+]

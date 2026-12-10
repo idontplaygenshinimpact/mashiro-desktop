@@ -46,6 +46,7 @@ const _rdState = {
   dueCards: [],         // 到期卡原文（抽查弹窗用；stats.due 只是计数，这里要 question/answer）
   nextPractice: null,
   retestTasks: [],      // 今日到期定点复测（隔天闭卷验证，首页最高优先级）
+  candidates: [],       // 岗位缺口候选题（来源/判据/待核对）
   showAllGaps: false,   // 缺口列表默认只展示前 N 条（长列表不淹没今日清单）
   busy: false,          // 提交中（新增岗位 / 解析考点 / 勾选完成）
   pending: {},          // 勾选完成的乐观锁：point → true 表示"提交中"
@@ -228,6 +229,12 @@ function rdSkeletonHtml() {
     <div class="rd-card">
       <div class="rd-card-title">🧩 缺口（按 priority 降序 · weak 红标）</div>
       <div id="rd-gaps"></div>
+    </div>
+
+    <div class="rd-card">
+      <div class="rd-card-title">💡 岗位候选题（缺口 → 有依据的练习）</div>
+      <div class="rd-muted" style="margin-top:4px;">从岗位缺口生成，带来源原句与评分判据；判据不足的题标「待核对」，不进可评分题库。</div>
+      <div id="rd-candidates"></div>
     </div>
 
     <div class="rd-card">
@@ -489,6 +496,66 @@ function rdRenderGaps() {
     : "";
   box.innerHTML = `<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">${chips}</div>${rows}${more}`;
 }
+/** 候选题「纳入练习」：先采纳进题库（幂等），已纳入则直接深链到题目。 */
+async function rdAdoptCandidate(candidateId, challengeId) {
+  if (!candidateId) return;
+  if (challengeId) {
+    if (typeof gotoChallenge === "function") gotoChallenge(challengeId);
+    else rdGoto("practice");
+    return;
+  }
+  try {
+    const r = await rdFetch("/api/candidates/adopt", { method: "POST", body: { candidateId } });
+    if (!r.ok) { rdFormMsg("err", r.error || "纳入练习失败"); return; }
+    const cid = r.json?.challengeId;
+    rdFormMsg("ok", `已纳入题库：${cid || "完成"}——可到「专项练习」作答，结果会写回原岗位考点。`);
+    await loadReadiness(true); // 重新拉一次，按钮变成「已纳入 · 去做题」
+    if (cid && typeof gotoChallenge === "function") gotoChallenge(cid);
+  } catch (e) { rdFormMsg("err", "纳入练习失败：" + rdText(e?.message, String(e))); }
+}
+
+/** 岗位缺口候选题：来源/原句/判据/待核对/纳入练习。依据不足的题不进可评分题库。 */
+function rdRenderCandidates() {
+  const box = rdEl("rd-candidates");
+  if (!box) return;
+  const list = Array.isArray(_rdState.candidates) ? _rdState.candidates : [];
+  if (!list.length) {
+    box.innerHTML = `<div class="rd-empty">暂无候选题——解析 JD 后，可从岗位缺口生成带来源与判据的练习题。</div>`;
+    return;
+  }
+  box.innerHTML = list.map((c) => {
+    const status = String(c.status || "pending");
+    const pending = status === "pending";
+    const srcLabel = { interview: "面经", bank: "题库", project: "项目证据", ai: "AI 拟写" }[String(c.sourceType)] || "未知来源";
+    const source = c.sourceUrl
+      ? (/^https?:\/\//i.test(String(c.sourceUrl))
+        ? `<a href="${rdEsc(String(c.sourceUrl))}" target="_blank" rel="noopener">${rdEsc(String(c.sourceUrl)).slice(0, 60)}</a>`
+        : rdEsc(String(c.sourceUrl)))
+      : "—";
+    const quote = c.sourceQuote ? `<div class="rd-evidence">相关原句：${rdEsc(String(c.sourceQuote)).slice(0, 140)}</div>` : "";
+    const reason = c.reason ? `<div class="rd-evidence">纳入理由：${rdEsc(String(c.reason)).slice(0, 140)}</div>` : "";
+    const criteria = Array.isArray(c.criteria) && c.criteria.length
+      ? `<div class="rd-evidence">判据：${rdEsc(c.criteria.join("；")).slice(0, 160)}</div>` : "";
+    const adopted = c.adoptedChallengeId;
+    const btn = pending
+      ? `<span class="rd-chip rd-chip-unknown" title="缺参考依据或评分判据，保留待人工核对">待核对</span>`
+      : adopted
+        ? `<button type="button" class="rd-btn" data-rd-adopt="${rdEsc(String(c.id))}" data-rd-challenge="${rdEsc(String(adopted))}">已纳入 · 去做题 ▸</button>`
+        : `<button type="button" class="rd-btn rd-btn-primary" data-rd-adopt="${rdEsc(String(c.id))}">纳入练习 ▸</button>`;
+    return `<div class="rd-row">
+      <span class="rd-chip rd-chip-plain">${rdEsc(srcLabel)}</span>
+      ${c.aiWritten ? `<span class="rd-chip rd-chip-unknown" title="问法由 AI 拟写">AI 拟写</span>` : ""}
+      <span class="rd-row-main">
+        <span class="rd-point">${rdEsc(rdText(c.display || c.point))}</span>
+        <div class="rd-evidence">${rdEsc(rdText(c.question))}</div>
+        ${quote}${reason}${criteria}
+        <div class="rd-evidence">出处：${source}</div>
+      </span>
+      ${btn}
+    </div>`;
+  }).join("");
+}
+
 /**
  * 资源 → 可跳转 Tab（契约 ResourceSchema.type：challenge|card|paragraph|plan）。
  * 映射依据是"该资源在哪个 Tab 里能被消费"：题库题→专项练习、复习卡→复习、知识段落→知识库、清单条目→清单。
@@ -1003,7 +1070,8 @@ async function loadReadiness(force = false) {
       rdRenderRoles();
       rdRenderRecommend();
       rdRenderError(rolesR.error);
-      rdRenderReadiness(); rdRenderGaps(); rdRenderToday(); rdRenderHero(); // 空态也要渲染（不留"加载中…"）
+      _rdState.candidates = [];
+      rdRenderReadiness(); rdRenderGaps(); rdRenderCandidates(); rdRenderToday(); rdRenderHero(); // 空态也要渲染（不留"加载中…"）
       return;
     }
     const roles = Array.isArray(rolesR.json.roles) ? rolesR.json.roles : [];
@@ -1026,27 +1094,30 @@ async function loadReadiness(force = false) {
     rdRenderRoles();
     if (!roles.length) {
       // 空库：无目标岗位——不是错误，明确引导新增（AC8 的"可渲染"分支）
-      _rdState.readiness = null; _rdState.history = []; _rdState.gaps = []; _rdState.summary = null; _rdState.today = [];
+      _rdState.readiness = null; _rdState.history = []; _rdState.gaps = []; _rdState.summary = null; _rdState.today = []; _rdState.candidates = [];
       // 复习卡/到期复测是全局的（不依赖目标岗位）——即使还没设岗位，"今天该复习/复测"也成立
       await Promise.all([rdSyncDue(), rdSyncRetest()]);
-      rdRenderReadiness(); rdRenderGaps(); rdRenderToday(); rdRenderHero();
+      rdRenderReadiness(); rdRenderGaps(); rdRenderCandidates(); rdRenderToday(); rdRenderHero();
       const at = rdEl("rd-updated"); if (at) at.textContent = new Date().toLocaleTimeString("zh-CN") + " 更新";
       return;
     }
     const q = rdQuery();
     const errors = [];
-    const [readyR, gapsR, todayR, dueR, retestR] = await Promise.all([
+    const [readyR, gapsR, todayR, dueR, retestR, candR] = await Promise.all([
       rdFetch("/api/readiness/readiness" + q),
       rdFetch("/api/readiness/gaps" + q),
       rdFetch("/api/readiness/today" + q + (q ? "&" : "?") + "limit=20"),
       // 到期复习数（服务型推送）：失败不影响就绪度主流程，静默降级为 0
       rdFetch("/api/review/due"),
       rdFetch("/api/retest/due?limit=1"),
+      // 岗位缺口候选题（增强）：失败静默降级为空，不阻断主流程
+      rdFetch("/api/candidates/list" + q),
     ]);
     if (gen !== _rdState.gen) return;
     _rdState.dueCount = rdDueOf(dueR);
     _rdState.dueCards = dueR.ok && Array.isArray(dueR.json?.due) ? dueR.json.due : [];
     _rdState.retestTasks = retestR.ok && Array.isArray(retestR.json?.tasks) ? retestR.json.tasks : [];
+    _rdState.candidates = candR.ok && Array.isArray(candR.json?.candidates) ? candR.json.candidates : [];
     if (readyR.ok) {
       _rdState.readiness = readyR.json.readiness || null;
       _rdState.history = Array.isArray(readyR.json.history) ? readyR.json.history : [];
@@ -1061,7 +1132,7 @@ async function loadReadiness(force = false) {
       // 全量重载（刷新/切岗位）会重拉清单 → 旧的 15 分钟高亮已过时，清掉（点「⏱」按钮重新生成）
       _rdState.quickPick = null;
     } else { _rdState.today = []; _rdState.generatedAt = ""; errors.push(todayR.error); }
-    rdRenderReadiness(); rdRenderGaps(); rdRenderToday(); rdRenderHero();
+    rdRenderReadiness(); rdRenderGaps(); rdRenderCandidates(); rdRenderToday(); rdRenderHero();
     rdRenderError(errors.join("；"));
     const at = rdEl("rd-updated");
     if (at) at.textContent = new Date().toLocaleTimeString("zh-CN") + " 更新";
@@ -1217,6 +1288,8 @@ function rdBind() {
     if (goto) { rdGoto(goto.dataset.rdGoto); return; }
     const rec = t.closest("[data-rd-rec]");
     if (rec) { rdApplyRecommend(rec.dataset.rdRec); return; }
+    const adopt = t.closest("[data-rd-adopt]");
+    if (adopt) { void rdAdoptCandidate(adopt.dataset.rdAdopt, adopt.dataset.rdChallenge); return; }
     if (t.closest("#rd-refresh")) { _rdState.loaded = false; loadReadiness(true); return; }
     if (t.closest("#rd-quick")) { rdQuickPick(); return; }
     if (t.closest("#rd-add-role")) { rdAddRole(); return; }

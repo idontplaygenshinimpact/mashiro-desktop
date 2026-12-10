@@ -3,6 +3,8 @@ node_modules/
 
 # 密钥（绝不提交）
 .env
+*.key
+*.pem
 
 # 数据/产出/日志
 # data/ 目录整体忽略，但 4 个静态配置资产随仓库发布（代码运行时读取，缺失则功能/测试失效）
@@ -11,6 +13,10 @@ data/*
 !data/career-sites.json
 !data/knowledge-trees.json
 !data/plugin-market.json
+# 备考教练 P0/P1/P2 验收样例与结果（脱敏、可复跑）；密钥与日志不入库
+!data/p0-acceptance/
+data/p0-acceptance/cert-local/
+data/p0-acceptance/logs/
 output/
 progress.json
 widget-run.log

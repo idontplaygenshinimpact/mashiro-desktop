@@ -197,12 +197,13 @@ async function llmFetch(messages: LLMMessage[], opts: LLMChatOpts = {}, stream =
   const settingsKey = getSettingsApiKey();
   const settingsBaseUrl = getSettingsBaseUrl();
   const settingsModel = getSettingsModel();
-  const endpoints: Array<{ url: string; key: string; model: string; name: string }> = [];
+  const endpoints: Array<{ url: string; key: string; model: string; name: string; headers?: Record<string, string> }> = [];
   // 端点构建改为"叠加 + 去重"（修复：settings 存在时 providers 被跳过 → 只有单端点 →
   // 401/410 等端点级失败无备用可切 → 对话报"流式传输中断"却无从自动尝试）。
   // 每个端点用自己的 key（providers 用 p.apiKey，不被设置中心的 key 污染——
   // 此前 settingsKey="ollama" 会覆盖 providers 的有效 key，导致全部端点失败）。
-  const addEp = (ep: { url: string; key: string; model: string; name: string }) => {
+  // headers：provider 可带自定义头（如 opencode go 通道的 x-opencode-session）；随端点走，failover 各用各的。
+  const addEp = (ep: { url: string; key: string; model: string; name: string; headers?: Record<string, string> }) => {
     if (!ep.url || !/^https?:\/\//i.test(ep.url)) return;
     if (endpoints.some((e) => e.url === ep.url)) return; // 同地址去重（保留首个=优先级最高者）
     endpoints.push(ep);
@@ -210,8 +211,8 @@ async function llmFetch(messages: LLMMessage[], opts: LLMChatOpts = {}, stream =
   // 1) 设置中心显式配置（优先尝试）
   if (settingsBaseUrl) addEp({ url: settingsBaseUrl, key: settingsKey || config.apiKey, model: settingsModel || config.model, name: "custom" });
   // 2) .env providers（设置中心失败后自动继续尝试）
-  for (const p of (config.providers || []) as Array<{ baseUrl: string; apiKey: string; model: string; name: string }>) {
-    addEp({ url: p.baseUrl, key: p.apiKey, model: p.model, name: p.name });
+  for (const p of (config.providers || []) as Array<{ baseUrl: string; apiKey: string; model: string; name: string; headers?: Record<string, string> }>) {
+    addEp({ url: p.baseUrl, key: p.apiKey, model: p.model, name: p.name, headers: p.headers });
   }
   // 3) 兜底：主端点 + 备用端点（config 来源：.env / 环境变量 / opencode auth.json）
   addEp({ url: config.baseUrl, key: config.apiKey, model: config.model, name: "main" });
@@ -248,9 +249,15 @@ async function llmFetch(messages: LLMMessage[], opts: LLMChatOpts = {}, stream =
       const timer = setTimeout(() => controller.abort(), timeoutMs);
       let delivered = false; // 流式是否已通过 onChunk 交付过内容（交付过再出错就不能重试/切端点，否则 UI 重复）
       try {
+        // 自定义头（如 opencode go 的 x-opencode-session）随端点走；关键头后置覆盖，防止被 provider 配置篡改。
+        const extraHeaders: Record<string, string> = {};
+        for (const [k, v] of Object.entries(ep.headers || {})) {
+          if (/^(authorization|content-type|host|connection|content-length)$/i.test(k)) continue;
+          extraHeaders[k] = v;
+        }
         const res = await fetch(`${ep.url}/chat/completions`, {
           method: "POST",
-          headers: { "Content-Type": "application/json", Authorization: `Bearer ${ep.key}` },
+          headers: { ...extraHeaders, "Content-Type": "application/json", Authorization: `Bearer ${ep.key}` },
           body: JSON.stringify(body),
           signal: controller.signal,
         });
