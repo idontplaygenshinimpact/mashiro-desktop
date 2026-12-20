@@ -4,19 +4,19 @@ window.__RENDERER_SIZES = {
   "measuredAt": "2026-12-20",
   "unit": "KB（1KB = 1024 字节；gzip = zlib 压缩后大小，与浏览器传输量同口径）",
   "native": {
-    "bytes": 535770,
-    "gzip": 168035,
+    "bytes": 538743,
+    "gzip": 168834,
     "files": 7,
     "note": "panel-*.js 直引，无打包无依赖"
   },
   "react": {
-    "bytes": 768571,
-    "gzip": 255529,
+    "bytes": 768764,
+    "gzip": 255566,
     "note": "Vite 构建的 react-panel.js（含 React 运行时）"
   },
   "vue": {
-    "bytes": 689628,
-    "gzip": 237150,
+    "bytes": 689940,
+    "gzip": 237209,
     "note": "Vite 构建的 vue-review.js（含 Vue 运行时）"
   }
 };

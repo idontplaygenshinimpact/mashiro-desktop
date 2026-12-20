@@ -110,15 +110,15 @@ const eventSummary = computed(() => {
     <div class="rf-card">
       <div class="rf-head">
         <b class="rf-title">💬 对话 · Vue 版</b>
-        <span style="display:flex;gap:6px;align-items:center">
-          <select class="rf-input" :value="sid" aria-label="选择会话" @change="chooseSid($event.target.value)">
+        <span style="display:flex;gap:6px;align-items:center;flex-wrap:nowrap;justify-content:flex-end;flex-shrink:0">
+          <select class="rf-input" style="min-width:140px;max-width:220px" :value="sid" aria-label="选择会话" @change="chooseSid($event.target.value)">
             <option v-if="sid && !sessions.some((s) => (s.id || s.sessionId) === sid)" :value="sid">新对话（未发送）</option>
             <option v-if="!sid" value="">加载中…</option>
             <option v-for="s in sessions" :key="s.id || s.sessionId" :value="s.id || s.sessionId">{{ s.title || s.id || s.sessionId }}</option>
           </select>
-          <button type="button" class="rf-btn" title="新对话（新建独立会话）" @click="newChat">➕ 新对话</button>
-          <button type="button" class="rf-btn" :disabled="!sid" title="删除当前会话" @click="delSession">🗑 删除</button>
-          <button type="button" class="rf-btn" title="审批/工具确认等阻塞式交互在原生渲染层处理" @click="window.switchRenderer?.('chat', 'native')">⚖️ 审批（原生）</button>
+          <button type="button" class="rf-btn" style="white-space:nowrap;flex-shrink:0" title="新对话（新建独立会话）" @click="newChat">＋ 新对话</button>
+          <button type="button" class="rf-btn" style="white-space:nowrap;flex-shrink:0" :disabled="!sid || !sessions.some((s) => (s.id || s.sessionId) === sid)" title="删除当前会话" @click="delSession">🗑 删除</button>
+          <button type="button" class="rf-btn" style="white-space:nowrap;flex-shrink:0" title="审批/工具确认等阻塞式交互在原生渲染层处理" @click="window.switchRenderer?.('chat', 'native')">⚖️ 审批（原生）</button>
         </span>
       </div>
       <div v-if="err" class="rf-muted rf-chip-warn">⚠️ {{ err }}</div>

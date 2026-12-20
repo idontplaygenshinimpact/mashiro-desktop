@@ -7,6 +7,7 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 
 const SESSION_KEY = "mianshi-chat-last-session";
+const noWrapBtn = { whiteSpace: "nowrap", flexShrink: 0 };
 const newSessionId = () => "s-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const rememberSession = (sid) => { try { if (sid) localStorage.setItem(SESSION_KEY, sid); } catch { /* ignore */ } };
 
@@ -134,15 +135,15 @@ export function ChatPanel() {
       <div className="rf-card">
         <div className="rf-head">
           <b className="rf-title">💬 对话 · React 版</b>
-          <span style={{ display: "flex", gap: 6, alignItems: "center" }}>
-            <select className="rf-input" value={sid} onChange={(e) => chooseSid(e.target.value)} aria-label="选择会话">
+          <span style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "nowrap", justifyContent: "flex-end", flexShrink: 0 }}>
+            <select className="rf-input" style={{ minWidth: 140, maxWidth: 220 }} value={sid} onChange={(e) => chooseSid(e.target.value)} aria-label="选择会话">
               {sid && !sessions.some((s) => (s.id || s.sessionId) === sid) && <option value={sid}>新对话（未发送）</option>}
               {!sid && <option value="">加载中…</option>}
               {sessions.map((s) => { const id = s.id || s.sessionId; return <option key={id} value={id}>{s.title || id}</option>; })}
             </select>
-            <button type="button" className="rf-btn" onClick={newChat} title="新对话（新建独立会话）">➕ 新对话</button>
-            <button type="button" className="rf-btn" onClick={delSession} disabled={!sid} title="删除当前会话">🗑 删除</button>
-            <button type="button" className="rf-btn" onClick={() => window.switchRenderer?.("chat", "native")} title="审批/工具确认等阻塞式交互在原生渲染层处理">⚖️ 审批（原生）</button>
+            <button type="button" className="rf-btn" style={noWrapBtn} onClick={newChat} title="新对话（新建独立会话）">＋ 新对话</button>
+            <button type="button" className="rf-btn" style={noWrapBtn} onClick={delSession} disabled={!sid || !sessions.some((s) => (s.id || s.sessionId) === sid)} title="删除当前会话">🗑 删除</button>
+            <button type="button" className="rf-btn" style={noWrapBtn} onClick={() => window.switchRenderer?.("chat", "native")} title="审批/工具确认等阻塞式交互在原生渲染层处理">⚖️ 审批（原生）</button>
           </span>
         </div>
         {err && <div className="rf-muted rf-chip-warn">⚠️ {err}</div>}

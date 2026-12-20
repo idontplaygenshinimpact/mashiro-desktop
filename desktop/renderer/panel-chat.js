@@ -35,18 +35,33 @@ async function renderChatSessionMessages(sid) {
   }
 }
 
+/** 渲染会话列表（药丸签：标题截断 + 消息数徽标；当前会话白底高亮；删除按钮随会话有效性启停） */
+function renderChatSessionChips() {
+  const list = $("chat-session-list");
+  if (!list) return;
+  if (!sessions.length) {
+    list.innerHTML = `<div class="chat-session-empty">暂无历史会话</div>`;
+  } else {
+    list.innerHTML = sessions.map((s) => {
+      const active = s.id === curSession;
+      const count = Math.max(0, Number(s.count) || 0);
+      const title = String(s.title || "新对话");
+      return `<button type="button" class="chat-session-chip${active ? " active" : ""}" data-sid="${esc(s.id)}" title="${esc(title)}（${count} 条消息）" aria-pressed="${active ? "true" : "false"}"><span class="chat-session-title">${esc(title)}</span>${count ? `<span class="chat-session-count">${count}</span>` : ""}</button>`;
+    }).join("");
+    list.querySelectorAll(".chat-session-chip").forEach((el) => {
+      el.addEventListener("click", () => { void switchChatSession(el.dataset.sid); });
+    });
+  }
+  const del = $("chat-del-session");
+  if (del) del.disabled = !sessions.some((s) => s.id === curSession);
+}
+
 async function loadChatSessions() {
   try {
     const r = await window.kanban.chatSessions();
     sessions = (r.sessions || []);
-    const list = $("chat-session-list");
-    list.innerHTML = sessions.map((s) =>
-      `<div class="chat-session-chip${s.id === curSession ? " active" : ""}" data-sid="${esc(s.id)}" title="${esc(s.title)}">${esc(s.title)}</div>`
-    ).join("");
-    list.querySelectorAll(".chat-session-chip").forEach((el) => {
-      el.addEventListener("click", () => switchChatSession(el.dataset.sid));
-    });
   } catch { /* 会话列表失败不影响对话 */ }
+  renderChatSessionChips();
 }
 
 async function switchChatSession(sid) {

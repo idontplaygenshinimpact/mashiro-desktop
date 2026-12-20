@@ -538,23 +538,67 @@ input:focus, select:focus, textarea:focus { border-color: rgba(109,79,216,0.6); 
 .sd-modal-head .sd-font-btn:hover { background: rgba(109,79,216,0.12); }
 .sd-modal-body::-webkit-scrollbar { width: 6px; }
 .sd-modal-body::-webkit-scrollbar-thumb { background: rgba(109,79,216,0.35); border-radius: 3px; }
-/* 对话多会话栏：新建/切换/删除（测试与真实对话隔离） */
+/* 对话多会话栏：新建/切换/删除（测试与真实对话隔离）
+   视觉口径：毛玻璃浅底板 + 紫色渐变主按钮 + 药丸会话签；不用 .sd-close（它只在弹窗头部有样式，
+   单独用会退回浏览器默认灰色按钮——2026-12-20 视觉复核修复）。 */
 .chat-session-bar {
-  display: flex; gap: 6px; align-items: center; margin-bottom: 6px; padding: 0 2px;
+  display: flex; align-items: center; gap: 8px;
+  margin: 4px 0 10px; padding: 6px 8px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.58);
+  border: 1px solid rgba(109, 79, 216, 0.16);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 1px 3px rgba(74, 58, 157, 0.05);
+}
+.chat-new-btn {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 3px;
+  height: 28px; padding: 0 12px; border: none; border-radius: 8px;
+  background: linear-gradient(135deg, #8a5adc, #6d4fd8);
+  color: #fff; font-size: var(--sd-fs-sm); font-weight: 600; cursor: pointer;
+  box-shadow: 0 2px 8px rgba(109, 79, 216, 0.25);
+  transition: transform .12s, filter .12s;
+}
+.chat-new-btn:hover { filter: brightness(1.06); transform: translateY(-1px); }
+.chat-new-btn:active { transform: none; }
+.chat-del-btn {
+  flex: 0 0 auto; width: 28px; height: 28px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 8px; border: 1px solid transparent; background: transparent;
+  color: #8a6a7e; font-size: var(--sd-fs-md); line-height: 1; cursor: pointer;
+  transition: background .12s, color .12s, border-color .12s;
+}
+.chat-del-btn:hover:not(:disabled) { color: #b91c1c; background: rgba(201, 58, 63, 0.08); border-color: rgba(201, 58, 63, 0.22); }
+.chat-del-btn:disabled { opacity: .35; cursor: default; }
+.chat-new-btn:focus-visible, .chat-del-btn:focus-visible, .chat-session-chip:focus-visible {
+  outline: 2px solid rgba(109, 79, 216, 0.55); outline-offset: 1px;
 }
 .chat-session-list {
-  flex: 1; display: flex; gap: 4px; overflow-x: auto; padding-bottom: 2px;
-  scrollbar-width: thin; scrollbar-color: rgba(109,79,216,0.3) transparent;
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px;
+  overflow-x: auto; padding: 1px 2px 2px;
+  scrollbar-width: thin; scrollbar-color: rgba(109, 79, 216, 0.3) transparent;
 }
+.chat-session-empty { font-size: var(--sd-fs-sm); color: #6a6790; padding: 0 4px; white-space: nowrap; }
 .chat-session-chip {
-  flex-shrink: 0; min-width: 0; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  /* min-width:0 修复 flex 子项 min-width:auto 陷阱——否则内容宽度撑破 max-width，ellipsis 不生效 */
-  font-size: var(--sd-fs-xs); padding: 3px 10px; border-radius: 12px; cursor: pointer;
-  border: 1px solid rgba(109,79,216,.2); background: rgba(255,255,255,.7); color: #6a6790;
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px;
+  height: 28px; max-width: 200px; padding: 0 10px;
+  font: inherit; font-size: var(--sd-fs-sm); line-height: 1;
+  color: #57546b; background: transparent; border: 1px solid transparent; border-radius: 8px;
+  cursor: pointer; white-space: nowrap;
+  transition: background .12s, color .12s, border-color .12s;
 }
+.chat-session-chip:hover { background: rgba(109, 79, 216, 0.08); color: #4a3a9d; }
 .chat-session-chip.active {
-  background: rgba(109,79,216,.12); border-color: rgba(109,79,216,.45); color: #5d48b8; font-weight: 600;
+  background: #fff; color: #4a3a9d; font-weight: 700;
+  border-color: rgba(109, 79, 216, 0.35);
+  box-shadow: 0 1px 4px rgba(109, 79, 216, 0.14);
 }
+.chat-session-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-session-count {
+  flex: 0 0 auto; min-width: 18px; padding: 0 5px; border-radius: 9px;
+  font-size: var(--sd-fs-xs); font-weight: 600; line-height: 16px; text-align: center;
+  color: #5d5878; background: rgba(109, 79, 216, 0.10);
+}
+.chat-session-chip.active .chat-session-count { color: #5d48b8; background: rgba(109, 79, 216, 0.14); }
 
 /* 对话 agent 过程可视化：工具调用 chips（正在调/完成/失败） */
 .chat-tools { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
@@ -1394,7 +1438,7 @@ input, select, textarea { background: rgba(255,255,255,.62); backdrop-filter: bl
 .rf-chip { background: rgba(255,255,255,.85); border: 1px solid rgba(109,79,216,.25); border-radius: 4px; padding: 1px 6px; font-size: 11px; color: #5d48b8; white-space: nowrap; }
 .rf-chip-warn { color: #9a7b1a; }
 .rf-chip-ok { color: #1f6b3f; }
-.rf-btn { min-height: 24px; background: rgba(255,255,255,.85); color: #5d48b8; border: 1px solid rgba(109,79,216,.25); border-radius: 6px; padding: 5px 10px; cursor: pointer; font-size: 12px; }
+.rf-btn { min-height: 24px; background: rgba(255,255,255,.85); color: #5d48b8; border: 1px solid rgba(109,79,216,.25); border-radius: 6px; padding: 5px 10px; cursor: pointer; font-size: 12px; white-space: nowrap; }
 .rf-btn:hover { filter: brightness(1.04); }
 .rf-btn:disabled { opacity: .55; cursor: not-allowed; }
 .rf-btn:focus-visible, .rf-input:focus-visible, .renderer-compare-btn:focus-visible, .renderer-switch-btn:focus-visible { outline: 2px solid rgba(109,79,216,.55); outline-offset: 1px; }
