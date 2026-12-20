@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### CI 修复（依赖安全门禁）
+
+- 🔒 **`npm audit` 门禁长期红（最近 5 次 CI 唯一失败项）**：`npm audit fix` 升级锁文件（electron 43.2→43.10.1、zod 4.4.3→4.6.7、undici 7.29→7.30.5、ws 8.21.1→8.23.4、@modelcontextprotocol/sdk 1.30→1.32.3、express 传递链 cross-spawn/proxy-addr/body-parser 等）→ 漏洞 **39 → 13**（2 critical / 11 high 清零）；运行依赖 `npm audit --omit=dev` 现为 **0 漏洞**
+- 🧭 CI 审计拆两道：运行时依赖 `--omit=dev` 保持 moderate+ 严格阻断；devDependencies 的 electron-builder 打包链（最新 26.18.x 仍固定 `@electron/asar@3.4.1`/`@electron/universal@2.0.3`/`temp@0.9.4`，上游无修复版本）改为只报告不阻断，并写明原因
+
 ### 判分规则与评测数据集（第二批）
 
 - 🎯 **判分器难例一致率 82.5% → 98.0%（49/50），基础集保持 25/25**：否定语境收窄到命中前 5 字（修「未命中」误当否定把 `LRU 淘汰` 判反）；答反短语按小句主语跳过其他判据点 + 中英同义归一（防抖/节流对比句不再互相误伤）；通用路径加否定感知（判据被直接否定 → 答反而非命中）；`AUDITED_RUBRICS` 新增防抖/节流/闭包正反说法并补 `提前 reject`/`微任务优先于下一个宏任务` 的中英文答反改写；`isExplicitRefusal` 覆盖「没复习到/不太会」。仅剩 H33（答非所问但提到"原型链"）如实保留
