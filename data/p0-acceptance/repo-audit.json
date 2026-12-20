@@ -1,17 +1,17 @@
 {
-  "generatedAt": "2026-12-20T11:08:50.304Z",
+  "generatedAt": "2026-12-20T11:58:28.405Z",
   "totals": {
-    "files": 698,
+    "files": 700,
     "routes": 163,
-    "tests": 214
+    "tests": 215
   },
   "buckets": {
-    "lib": 228,
+    "lib": 229,
     "plugins": 42,
     "desktop": 81,
     "mobile": 10,
     "scripts": 100,
-    "tests": 222,
+    "tests": 223,
     "skills": 9,
     "(root)": 6
   },
@@ -942,6 +942,21 @@
       "hasRoute": false
     },
     {
+      "file": "lib/electron-permission-policy.ts",
+      "lines": 47,
+      "bytes": 2616,
+      "exports": 3,
+      "prodReferrers": 1,
+      "prodReferencedBy": [
+        "desktop/main.ts"
+      ],
+      "testFiles": [
+        "tests/electron-security.test.mjs"
+      ],
+      "testCount": 1,
+      "hasRoute": false
+    },
+    {
       "file": "lib/emotions.ts",
       "lines": 40,
       "bytes": 1757,
@@ -1717,10 +1732,11 @@
       ],
       "testFiles": [
         "tests/agent.test.mjs",
+        "tests/electron-security.test.mjs",
         "tests/mcp-client.test.mjs",
         "tests/permission.test.mjs"
       ],
-      "testCount": 3,
+      "testCount": 4,
       "hasRoute": false
     },
     {
@@ -2317,9 +2333,9 @@
     },
     {
       "file": "lib/scoring-rubric.ts",
-      "lines": 342,
-      "bytes": 15101,
-      "exports": 13,
+      "lines": 402,
+      "bytes": 20407,
+      "exports": 16,
       "prodReferrers": 4,
       "prodReferencedBy": [
         "lib/project-deep-dive.ts",
@@ -2964,8 +2980,8 @@
     },
     {
       "file": "lib/widget-core.ts",
-      "lines": 246,
-      "bytes": 10829,
+      "lines": 255,
+      "bytes": 11351,
       "exports": 15,
       "prodReferrers": 16,
       "prodReferencedBy": [

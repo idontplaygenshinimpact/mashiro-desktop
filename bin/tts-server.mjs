@@ -4,7 +4,7 @@
 // 协议（与 worker 通信）：stdin/stdout JSON 行；请求 {id,text}，响应 {id,ok,wav,sr,ms}
 import { createServer } from "node:http";
 import { spawn } from "node:child_process";
-import { randomUUID } from "node:crypto";
+import { randomUUID, createHash, timingSafeEqual } from "node:crypto";
 
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -72,7 +72,10 @@ function pump() {
 // ---------- HTTP ----------
 const server = createServer((req, res) => {
   const url = new URL(req.url, `http://${req.headers.host}`);
-  const authOk = !TOKEN || req.headers.authorization === `Bearer ${TOKEN}`;
+  // 常量时间比较（安全工单）：摘要等长 + timingSafeEqual，防本机计时侧信道探测 token
+  const providedDigest = createHash("sha256").update(String(req.headers.authorization || ""), "utf8").digest();
+  const expectedDigest = createHash("sha256").update(`Bearer ${TOKEN}`, "utf8").digest();
+  const authOk = !TOKEN || timingSafeEqual(providedDigest, expectedDigest);
   if (!authOk) { res.writeHead(401); res.end(JSON.stringify({ error: "unauthorized" })); return; }
 
   if (url.pathname === "/api/tts/status" && req.method === "GET") {

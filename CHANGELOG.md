@@ -4,6 +4,14 @@
 
 ## [Unreleased]
 
+### Electron 与前端安全加固
+
+- 🛡️ **Web 权限默认放行 → 最小权限**：此前未注册 `setPermissionRequestHandler`（Electron 默认放行全部权限请求）。新增 `lib/electron-permission-policy.ts`（纯函数 `decidePermission`）与主进程 `registerPermissionPolicy()`：仅 `KNOWN_WINDOWS` 中登记的本应用页面可申请，且只放行**音频采集**（语音作答；含 `video`/`unknown` 即拒）与**纯文本剪贴板写入**（复制命令）；摄像头/定位/通知/MIDI/openExternal/全屏/剪贴板读等一律拒绝
+- 🧱 **CSP 收紧 + 修掉 React 面板连不上本机服务的真缺陷**：6 个入口 HTML 统一补 `object-src/base-uri/form-action/frame-src 'none'`；**React 面板原 CSP 缺 `connect-src`**（降级到 `default-src 'self' file:`）→ 真实 Chromium 实测旧 CSP 下 `fetch("http://127.0.0.1:…")` 直接 `Failed to fetch`（2 条 CSP 违规），补 `connect-src 'self' file: http://127.0.0.1:* http://localhost:*` 后 `ok:true`；源码入口与 `dist` 同步并加一致性断言。桌宠窗口保留 `'unsafe-eval'`（PixiJS uniform 同步器用 `new Function`，已记录为接受风险）
+- 🔒 **高权限 IPC 参数白名单补漏**：`tts:play-file` 原先接受渲染层任意路径交给 `ffplay` → 改为只接受语音包目录（`VOICE_DIR`，`voice-pack.ts` 导出）或系统临时目录 `mashiro-tts-<ts>.wav`，删除条件同步收窄；`registerWindow` 增 `will-attach-webview` 拦截
+- ⏱️ **常量时间鉴权比较**：`checkBearerAuth`（widget 本地服务）与 `tts-server` token 比较由 `===` 改为 SHA-256 摘要 + `timingSafeEqual`
+- 🧪 新增 `tests/electron-security.test.mjs`（15 项）：权限策略 5 项 + CSP 3 项 + 主进程/preload 静态护栏 5 项 + 高权限 IPC 白名单 + 常量时间鉴权；评估与残余风险见 [Electron 与前端安全评估](docs/Mashiro-Electron与前端安全评估-20261220.md)
+
 ### 全量 TS 升级（四阶段完成：核心业务 → 编排层 → 服务入口 → 插件/桌面）
 
 - 🧱 **实现全覆盖**：`lib` 122 `.ts`（含 `contracts/` `routes/` `tools/` `adapters/` `platforms/`）、`plugins` 14 `.ts`（job-hunter 12 个路由域 + 模板插件）、`desktop` 11 `.ts`（widget-server / tts-edge / foreground / voice-pack / main / speech-queue / api-client）。**迁移后每个模块都保留同名 `.mjs` 一行桶**（`export * from "./X.ts"`）——插件协议入口（`server.mjs`）、Electron `main`（`package.json` 的 `main`）、`#lib/*` 子路径导入、Vite 子项目、esbuild 入口全部零改动

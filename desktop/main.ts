@@ -10,6 +10,7 @@ import { Worker } from "node:worker_threads";
 import type { ChildProcess } from "node:child_process";
 import { writeFileSync, readFileSync, createWriteStream, existsSync, mkdirSync } from "node:fs";
 import { WIDGET_URL, loadTokenFromFile, shouldInjectAuth, widgetFetchFactory, healthUrl } from "../lib/widget-auth.ts";
+import { decidePermission } from "../lib/electron-permission-policy.ts";
 // 纵向拆分：widget 服务守护 / 窗口位置持久化 / 重启设施（desktop/lib/*.mjs，无 electron 依赖可单测）
 import { safeSpawn, createWidgetServer } from "./lib/widget-server.mjs";
 import { readWindowState as readWinState, scheduleSaveWindowState as scheduleSaveWinState, isOnScreen as isRectOnScreen } from "./lib/window-state.ts";
@@ -280,6 +281,8 @@ function registerWindow(win: BrowserWindow | null): void {
     try { if (/^https?:/i.test(url)) shell.openExternal(url); } catch { /* ignore */ }
     return { action: "deny" };
   });
+  // 纵深防御：禁止任何渲染页面附着 <webview>（即便未来误开 webviewTag 也不放行）
+  win.webContents.on("will-attach-webview", (e) => { e.preventDefault(); });
   // 页面导航限制：只允许本应用页面（file:// 或本地 dev server）——外链导航拦截
   win.webContents.on("will-navigate", (e, url) => {
     const ok = url.startsWith("file://") || url.startsWith("http://127.0.0.1") || url.startsWith("http://localhost");
@@ -1133,12 +1136,20 @@ safeHandle("tts:synth", async (_e, { text }: { text?: unknown }) => {
 safeHandle("tts:play-file", async (_e, { path: wavPath }: { path?: unknown }) => {
   if (!wavPath || !String(wavPath).trim()) return { ok: false, error: "no path" };
   try {
-    const { resolveFfplay }: VoicePackModule = await import("./voice-pack.mjs");
-    const ffplay = resolveFfplay();
+    const vp: VoicePackModule = await import("./voice-pack.mjs");
+    const ffplay = vp.resolveFfplay();
+    // 路径白名单（安全工单）：只接受①语音包预设文件（VOICE_DIR 内）②tts:synth 刚写入系统临时目录的
+    // mashiro-tts-<ts>.wav。渲染层可传任意字符串 → 不能把任意本地文件交给 ffplay 解析。
+    const abs = path.resolve(String(wavPath));
+    const isSynthTmp = path.dirname(abs).toLowerCase() === path.resolve(app.getPath("temp")).toLowerCase()
+      && /^mashiro-tts-\d+\.wav$/.test(path.basename(abs));
+    const presetDir = path.resolve(vp.VOICE_DIR);
+    const inPresetDir = path.dirname(abs).toLowerCase().startsWith(presetDir.toLowerCase() + path.sep);
+    if (!isSynthTmp && !inPresetDir) return { ok: false, error: "路径不在允许范围" };
     // ffplay 不可用（resolveFfplay 返回 false）→ 明确报错，别把 false 当命令传给 spawn（同步抛错走 catch，日志里看不出根因）
     if (!ffplay) return { ok: false, error: "ffplay 不可用（可设 FFPLAY_PATH 指定路径）" };
     await new Promise<void>((resolve) => {
-      const proc = safeSpawn(ffplay, ["-nodisp", "-autoexit", "-volume", "80", String(wavPath)], { stdio: "ignore" });
+      const proc = safeSpawn(ffplay, ["-nodisp", "-autoexit", "-volume", "80", abs], { stdio: "ignore" });
       ttsPlayingProc = proc;
       const done = () => { ttsPlayingProc = null; resolve(); };
       // safeSpawn 失败（返回 null）时原实现会在 proc.on 上抛 TypeError 走 catch——这里显式判空，
@@ -1148,8 +1159,8 @@ safeHandle("tts:play-file", async (_e, { path: wavPath }: { path?: unknown }) =>
       proc.on("error", done);
     });
     // 合成临时文件播完即删（预设资产路径不删）
-    if (String(wavPath).includes("mashiro-tts-")) {
-      try { const { unlinkSync } = await import("node:fs"); unlinkSync(String(wavPath)); } catch { /* ignore */ }
+    if (isSynthTmp) {
+      try { const { unlinkSync } = await import("node:fs"); unlinkSync(abs); } catch { /* ignore */ }
     }
     return { ok: true };
   } catch (err) {
@@ -1653,9 +1664,37 @@ const _companionPoller = startCompanionPoller({
   shouldSuppress: () => expressionForeground === "fullscreen" || focusPrevPhase === "focus",
 });
 
+// ---------- Web 权限策略（安全工单：最小权限） ----------
+// 未设置处理器时 Electron 默认放行全部 Web 权限请求（摄像头/麦克风/定位/通知/剪贴板/MIDI…）。
+// 策略纯函数在 lib/electron-permission-policy.ts：仅对 KNOWN_WINDOWS 中登记的本应用页面
+// 放行「音频采集（语音作答）」与「纯文本剪贴板写入（复制命令）」，其余一律拒绝。
+function registerPermissionPolicy(): void {
+  const trusted = (wc: unknown): boolean => {
+    try {
+      const id = (wc as { id?: unknown } | null)?.id;
+      return typeof id === "number" && KNOWN_WINDOWS.has(id);
+    } catch { return false; }
+  };
+  session.defaultSession.setPermissionRequestHandler((wc, permission, callback, details) => {
+    const d = (details || {}) as { mediaTypes?: string[]; requestingUrl?: string };
+    callback(decidePermission(
+      { permission, mediaTypes: d.mediaTypes, requestingUrl: d.requestingUrl },
+      { trusted: trusted(wc) },
+    ));
+  });
+  session.defaultSession.setPermissionCheckHandler((wc, permission, requestingOrigin, details) => {
+    const d = (details || {}) as { mediaType?: string };
+    return decidePermission(
+      { permission, mediaTypes: d.mediaType ? [d.mediaType] : [], requestingUrl: requestingOrigin },
+      { trusted: trusted(wc) },
+    );
+  });
+}
+
 // ---------- 生命周期 ----------
 app.whenReady().then(() => {
   if (!gotSingleInstanceLock) return;
+  registerPermissionPolicy();
   registerWidgetAuth();
   loadWidgetToken();
   widgetServer.ensure();

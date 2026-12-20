@@ -1,24 +1,24 @@
 # Mashiro 全仓逐文件审计报告
 
-生成时间：2026-12-20T11:08:51.179Z · 方式：静态扫描（零模型调用）
+生成时间：2026-12-20T11:58:29.275Z · 方式：静态扫描（零模型调用）
 数据：`data/p0-acceptance/repo-audit.json`、`repo-coverage.json`、`route-noUI-classified.json`
 
 ## 一、总览
 
 | 指标 | 数值 |
 |---|---|
-| 源码文件总数 | 703 |
-| lib/*.ts（实现） | 148 |
+| 源码文件总数 | 705 |
+| lib/*.ts（实现） | 149 |
 | lib/*.mjs（桶） | 80 |
 | 路由条数 | 163 |
-| 测试文件 | 214 |
-| lib 测试可达（传递） | 142 / 148 |
+| 测试文件 | 215 |
+| lib 测试可达（传递） | 143 / 149 |
 | lib 无测试（传递） | 6 |
 | lib 孤岛（生产不可达） | 6 |
 | 无 UI 调用方的路由 | 9 |
 | TODO/待办标记 | 165 |
 
-目录分布：lib=228 · plugins=42 · desktop=81 · mobile=10 · scripts=100 · tests=222 · skills=9 · bin=5 · (root)=6
+目录分布：lib=229 · plugins=42 · desktop=81 · mobile=10 · scripts=100 · tests=223 · skills=9 · bin=5 · (root)=6
 
 ## 二、关键发现（按严重度）
 
@@ -55,7 +55,7 @@
 - `lib/tts-gpt-sovits.ts`
 > 说明：acm-bank 被 scripts/import-acm-bank.mjs 用；eval-* 被 scripts/bench*.mjs 用；speech 被 speech-worker（路径加载）用；tts-gpt-sovits 仅测试。
 
-## 三、lib 逐文件表（148 个实现文件）
+## 三、lib 逐文件表（149 个实现文件）
 
 | 文件 | 行 | 导出 | 生产引用 | 测试文件 | 路由 | 判定 |
 |---|---|---|---|---|---|---|
@@ -98,6 +98,7 @@
 | `lib/dreaming.ts` | 305 | 8 | 2 | 1 |  | ✓ |
 | `lib/edge-session.ts` | 286 | 5 | 2 | 0 |  | ✓ |
 | `lib/egress-policy.ts` | 95 | 7 | 2 | 1 |  | ✓ |
+| `lib/electron-permission-policy.ts` | 47 | 3 | 1 | 1 |  | ✓ |
 | `lib/emotions.ts` | 40 | 2 | 2 | 1 |  | ✓ |
 | `lib/eval-cost.ts` | 91 | 5 | 2 | 1 |  | ⚠仅脚本引用 |
 | `lib/eval-scoring.ts` | 132 | 11 | 2 | 1 |  | ⚠仅脚本引用 |
@@ -137,7 +138,7 @@
 | `lib/oj.ts` | 321 | 15 | 7 | 9 | ✓ | ✓ |
 | `lib/output-import.ts` | 45 | 1 | 1 | 1 |  | ✓ |
 | `lib/patrol.ts` | 411 | 9 | 2 | 2 |  | ✓ |
-| `lib/permission.ts` | 148 | 9 | 5 | 3 |  | ✓ |
+| `lib/permission.ts` | 148 | 9 | 5 | 4 |  | ✓ |
 | `lib/personal-projects.ts` | 398 | 9 | 9 | 5 | ✓ | ✓ |
 | `lib/pii-mask.ts` | 45 | 3 | 3 | 1 |  | ✓ |
 | `lib/pipeline.ts` | 78 | 5 | 1 | 2 |  | ✓ |
@@ -167,7 +168,7 @@
 | `lib/sandbox-worker.ts` | 227 | 0 | 0 | 0 |  | ⚠无测试 |
 | `lib/scenarios.ts` | 112 | 7 | 2 | 1 |  | ✓ |
 | `lib/scheduler.ts` | 406 | 12 | 2 | 1 |  | ✓ |
-| `lib/scoring-rubric.ts` | 342 | 13 | 4 | 3 |  | ✓ |
+| `lib/scoring-rubric.ts` | 402 | 16 | 4 | 3 |  | ✓ |
 | `lib/security-events.ts` | 188 | 11 | 8 | 3 | ✓ | ✓ |
 | `lib/self-check.ts` | 264 | 7 | 3 | 2 | ✓ | ✓ |
 | `lib/short-interview.ts` | 376 | 8 | 1 | 3 |  | ✓ |
@@ -204,7 +205,7 @@
 | `lib/web-search.ts` | 182 | 4 | 3 | 2 |  | ✓ |
 | `lib/weekly-review.ts` | 157 | 6 | 3 | 2 | ✓ | ✓ |
 | `lib/widget-auth.ts` | 143 | 9 | 1 | 1 |  | ✓ |
-| `lib/widget-core.ts` | 246 | 15 | 16 | 2 | ✓ | ✓ |
+| `lib/widget-core.ts` | 255 | 15 | 16 | 2 | ✓ | ✓ |
 | `lib/win-toast.ts` | 30 | 2 | 1 | 1 |  | ✓ |
 | `lib/zhenti.ts` | 436 | 16 | 6 | 1 | ✓ | ✓ |
 
@@ -282,7 +283,7 @@
 | `desktop/lib/widget-server.ts` | 6927 | // desktop/lib/widget-server.mjs —— 后端 widget 服务守护（纵向拆分：从 desktop/main |
 | `desktop/lib/window-state.ts` | 2579 | // desktop/lib/window-state.ts —— 窗口位置持久化（纵向拆分：从 desktop/main.mjs 迁出）  |
 | `desktop/main.mjs` | 350 | // 看板娘 Electron 主进程（实现已迁至 main.ts，此处仅保留同名薄桶） // 全量 TS 升级工单阶段 4（桌面）：实现迁 |
-| `desktop/main.ts` | 85914 | // 看板娘 Electron 主进程 // 透明无边框窗口 + 置顶 + 拖拽 + 系统托盘 // 全量 TS 升级工单阶段 4（桌面）： |
+| `desktop/main.ts` | 88247 | // 看板娘 Electron 主进程 // 透明无边框窗口 + 置顶 + 拖拽 + 系统托盘 // 全量 TS 升级工单阶段 4（桌面）： |
 | `desktop/preload.js` | 11432 | // preload：安全桥接 IPC // Phase 2 §3.5：类型契约（kanban-api.d.ts 声明全量 API；chec |
 | `desktop/renderer/api-client.mjs` | 264 | // 全量 TS 升级工单阶段 4：desktop/renderer/api-client.mjs → .ts 后保留的一行桶（Vite 子 |
 | `desktop/renderer/api-client.ts` | 3154 | // 渲染层统一 API client（Phase 2 §3.5）：收编 120 处硬编码 8899 直连的基址单一来源。 // 用法：ap |
@@ -290,12 +291,12 @@
 | `desktop/renderer/app.js` | 14482 | // 桌宠渲染层（精简版）：Live2D 真白 + 气泡 + 点击开面板 + 部位反应 + 时间问候 // 学习清单/对话/爬取/模拟面试全 |
 | `desktop/renderer/error-text.mjs` | 97 | // 桶（全量 TS 迁移兼容层）：实现在 error-text.ts export * from "./error-text.ts";  |
 | `desktop/renderer/error-text.ts` | 2307 | // 产品化 P0-4：错误文案脱水（前端上屏前的最后一道防线） // 背景：后端契约层 catch(e) 会把 `String(e.mes |
-| `desktop/renderer/index.html` | 1561 | <!DOCTYPE html> <html lang="zh-CN"> <head> |
+| `desktop/renderer/index.html` | 1634 | <!DOCTYPE html> <html lang="zh-CN"> <head> |
 | `desktop/renderer/lib/live2d.min.js` | 129056 |  (function(){var j=true;function aa(){if(j){return;}this._$MT=null;thi |
-| `desktop/renderer/panel-chat.js` | 48930 | // 真白面板 · 对话/产出/杂项域（纵向拆分） /* exported checkServiceVersion, loadMascotM |
+| `desktop/renderer/panel-chat.js` | 49732 | // 真白面板 · 对话/产出/杂项域（纵向拆分） /* exported checkServiceVersion, loadMascotM |
 | `desktop/renderer/panel-core.js` | 52117 | // 真白面板 · 核心（纵向拆分：desktop/renderer/panel.js → 5 个文件，普通 script 按序加载共享全局 |
 | `desktop/renderer/panel-jobs.js` | 96024 | // 真白面板 · 求职/设置域（纵向拆分） /* exported loadLoop, loadLoopBar, loadTodayBar |
-| `desktop/renderer/panel-react/index.html` | 411 | <!DOCTYPE html> <html lang="zh-CN"> <head> |
+| `desktop/renderer/panel-react/index.html` | 613 | <!DOCTYPE html> <html lang="zh-CN"> <head> |
 | `desktop/renderer/panel-react/public/mic-worklet.js` | 575 | /* global AudioWorkletProcessor, registerProcessor */ // 麦克风采集 AudioWo |
 | `desktop/renderer/panel-react/src/api.js` | 621 | // React 版面板的数据入口（前端三态并行展示工单任务 2） // 复用渲染层统一 client（api-client.mjs）：端口 |
 | `desktop/renderer/panel-react/src/main.jsx` | 3528 | // React 版面板入口（渲染层可替换性验证）：同一 preload IPC 桥（window.kanban），只换渲染层 // 入口参 |
@@ -303,7 +304,7 @@
 | `desktop/renderer/panel-react/src/panel.jsx` | 26917 | // React 版模拟面试面板（渲染层可替换性验证的核心交互） // 全部交互经 window.kanban IPC 桥（同一 prelo |
 | `desktop/renderer/panel-react/src/panel.test.jsx` | 4141 | // React 版模拟面试面板测试（Vitest + Testing Library） // mock window.kanban IPC |
 | `desktop/renderer/panel-react/src/score.jsx` | 3497 | // 五维评分可视化：评分条 + SVG 雷达图（React 版模拟面试） // 框架特色展示工单任务 2②：雷达图几何计算 useMemo |
-| `desktop/renderer/panel-react/src/tabs/Chat.jsx` | 9384 | // React 版对话 Tab（前端三态并行展示工单任务 2 · S4：会话列表 + 消息流 + 流式发送 + 工具事件展示） // 同一 |
+| `desktop/renderer/panel-react/src/tabs/Chat.jsx` | 9850 | // React 版对话 Tab（前端三态并行展示工单任务 2 · S4：会话列表 + 消息流 + 流式发送 + 工具事件展示） // 同一 |
 | `desktop/renderer/panel-react/src/tabs/Crawl.jsx` | 7390 | // React 版爬取 Tab（前端三态并行展示工单任务 2 · S2②：表单/工具栏 + 进度 + 产出列表 + 今日推荐 + 运行监控 |
 | `desktop/renderer/panel-react/src/tabs/Dashboard.jsx` | 8004 | // React 版求职驾驶舱（前端三态并行展示工单任务 2 · S1 数据展示型 Tab） // 同一数据源 /api/dashboard |
 | `desktop/renderer/panel-react/src/tabs/Jobs.jsx` | 11210 | // React 版校招 Tab（前端三态并行展示工单任务 2 · S3：岗位列表 + 筛选 + 投递状态） // 同一数据源与路由（与原  |
@@ -317,7 +318,7 @@
 | `desktop/renderer/panel-rest.js` | 95359 | // 真白面板 · 个人/题库/专注/初始化域（纵向拆分） /* exported gotoChallenge */ // 跨文件共享全局（ |
 | `desktop/renderer/panel-state.js` | 4356 | // 原生面板状态收敛工单：模块级状态对象 + 事件总线（渲染层状态管理真空区补课） // 背景：panel-study.js 的 sdGe |
 | `desktop/renderer/panel-study.js` | 149376 | // 真白面板 · 学习/复习/面试域（纵向拆分） // 原生面板状态收敛工单：模块级状态对象（studyDetailState/inter |
-| `desktop/renderer/panel-vue-review/index.html` | 599 | <!DOCTYPE html> <html lang="zh-CN"> <head> |
+| `desktop/renderer/panel-vue-review/index.html` | 672 | <!DOCTYPE html> <html lang="zh-CN"> <head> |
 | `desktop/renderer/panel-vue-review/public/mic-worklet.js` | 579 | /* global AudioWorkletProcessor, registerProcessor */ // 麦克风采集 AudioWo |
 | `desktop/renderer/panel-vue-review/src/api.js` | 260 | // Vue 版面板的数据入口（任务 3）：复用渲染层统一 client（api-client.mjs，端口解析单一来源）。 // 三态（原 |
 | `desktop/renderer/panel-vue-review/src/App.vue` | 21109 | <template> <div class="vr-wrap"> <div class="vr-head"> |
@@ -326,7 +327,7 @@
 | `desktop/renderer/panel-vue-review/src/components/ReviewCard.vue` | 7928 | <template> <!-- 算法题：手写模式（看题 → 手写代码 → 对照关键点；不翻转看答案） --> <div v-if="card |
 | `desktop/renderer/panel-vue-review/src/components/ScheduleTimeline.vue` | 1741 | <template> <div class="st-wrap"> <div class="st-title">调度时间线（interval  |
 | `desktop/renderer/panel-vue-review/src/main.js` | 2357 | // Vue 复习卡入口：独立窗口挂 #app；同窗内嵌由 panel-core 调 __mountVueReview 挂指定容器 impo |
-| `desktop/renderer/panel-vue-review/src/tabs/Chat.vue` | 7251 | <!-- Vue 版对话（前端三态并行展示工单任务 3）：同一 IPC 桥（chatSessions/chatMessages/chatSt |
+| `desktop/renderer/panel-vue-review/src/tabs/Chat.vue` | 7681 | <!-- Vue 版对话（前端三态并行展示工单任务 3）：同一 IPC 桥（chatSessions/chatMessages/chatSt |
 | `desktop/renderer/panel-vue-review/src/tabs/Crawl.vue` | 6745 | <!-- Vue 版爬取（前端三态并行展示工单任务 3）：同一 IPC 桥（getData/getStats/runDiscover/ope |
 | `desktop/renderer/panel-vue-review/src/tabs/Dashboard.vue` | 6510 | <!-- Vue 版求职驾驶舱（前端三态并行展示工单任务 3 起步：Vue 侧从只有复习扩到全 Tab） --> <!-- 同一数据源 /a |
 | `desktop/renderer/panel-vue-review/src/tabs/Interview.vue` | 9261 | <!-- Vue 版模拟面试（前端三态并行展示工单任务 3 最后一块）：同一 IPC 桥，状态机在 useInterview.js -->  |
@@ -338,8 +339,8 @@
 | `desktop/renderer/panel-vue-review/src/useInterview.js` | 10262 | // Vue 版面试状态机（composable 组织：会话/评分/复盘集中一处，组件只做渲染） // 同一 IPC 桥（invStart/ |
 | `desktop/renderer/panel-vue-review/src/useReview.js` | 16646 | // 复习卡业务状态（FSRS 调度可视化） // 数据源：面板环境走 window.kanban.reviewDue/reviewSubm |
 | `desktop/renderer/panel-vue-review/vite.config.js` | 693 | // 独立 Vite 项目（Vue 版复习卡：FSRS 调度可视化） // 生产构建：vite build → dist/（固定产物名 as |
-| `desktop/renderer/panel.css` | 79052 |  /* ===== 字号设计 token（2026-08-27 归一化：13 种 → 5 级）===== */ :root { |
-| `desktop/renderer/panel.html` | 72245 | <!DOCTYPE html> <html lang="zh-CN"> <head> |
+| `desktop/renderer/panel.css` | 81377 |  /* ===== 字号设计 token（2026-08-27 归一化：13 种 → 5 级）===== */ :root { |
+| `desktop/renderer/panel.html` | 72379 | <!DOCTYPE html> <html lang="zh-CN"> <head> |
 | `desktop/renderer/pcm-worklet.js` | 845 | // desktop/renderer/pcm-worklet.js —— AudioWorklet 处理器：采集麦克风 PCM 到主线程  |
 | `desktop/renderer/practice-editor.bundle.js` | 505964 | var PracticeEditor=(()=>{var br=Object.defineProperty;var Nd=Object.ge |
 | `desktop/renderer/practice-editor.ts` | 3717 | // 判题代码编辑器（CodeMirror 6 封装）——三态渲染层共用的唯一编辑器实现 // 为什么单独成文件 + esbuild IIF |
@@ -353,7 +354,7 @@
 | `desktop/tts-edge.mjs` | 110 | // 真白语音（实现已迁至 tts-edge.ts，此处仅保留同名薄桶） export * from "./tts-edge.ts";  |
 | `desktop/tts-edge.ts` | 3031 | // 真白语音：日语预设台词（GPT-SoVITS 真白声线 wav）优先 + 实时合成兜底 // 显示中文 → 按关键词匹配场景 → 播放 |
 | `desktop/voice-pack.mjs` | 129 | // 真白固定日语语音包（实现已迁至 voice-pack.ts，此处仅保留同名薄桶） export * from "./voice-pac |
-| `desktop/voice-pack.ts` | 15551 | // 真白固定日语语音包：预先合成的角色台词（wav），运行时零模型、毫秒级播放 // 模式1：中文文本关键词 → 场景 → 随机播放该场景 |
+| `desktop/voice-pack.ts` | 15674 | // 真白固定日语语音包：预先合成的角色台词（wav），运行时零模型、毫秒级播放 // 模式1：中文文本关键词 → 场景 → 随机播放该场景 |
 
 ### mobile（10）
 | 文件 | 字节 | 首行说明 |
@@ -389,7 +390,7 @@
 | `bin/card-sync-cert.mjs` | 4669 | // M4：生成局域网自签名证书（手机通过 HTTPS 访问同步服务的第一步） // 用法：node bin/card-sync-cert. |
 | `bin/card-sync-server.mjs` | 2341 | import { mkdirSync, readFileSync } from "node:fs"; import path from "n |
 | `bin/mashiro-mcp.mjs` | 1491 | #!/usr/bin/env node // Mashiro 秋招助手 MCP Server 入口（npm 全局安装后 `mashiro-m |
-| `bin/tts-server.mjs` | 5134 | // 实时 TTS 服务（GPT-SoVITS 本地）：spawn python worker + HTTP :8900 + 串行请求管理  |
+| `bin/tts-server.mjs` | 5479 | // 实时 TTS 服务（GPT-SoVITS 本地）：spawn python worker + HTTP :8900 + 串行请求管理  |
 
 ### scripts（100）
 | 文件 | 字节 | 首行说明 |
@@ -495,7 +496,7 @@
 | `scripts/_verify-vue.mjs` | 1438 | // 验证：tab-review 恢复原生独占（无 Vue 叠加） import { _electron } from "playwrigh |
 | `scripts/_worker-asr-probe.mjs` | 968 | // scripts/_worker-asr-probe.mjs —— 被 Electron 主进程 fork 的 worker：加载 sh |
 
-### tests（222）
+### tests（223）
 | 文件 | 字节 | 首行说明 |
 |---|---|---|
 | `tests/acm-mode.test.mjs` | 10351 | // ACM 模式（标准输入输出判题）回归护栏 // 背景：秋招笔试（牛客/赛码等）绝大多数是 ACM 模式——自己读输入、自己输出、多组用 |
@@ -535,6 +536,7 @@
 | `tests/discover.test.mjs` | 4747 | // discover 管线阶段测试：collectPostsStage（列表提取/去重/历史过滤/AI挑帖）+ classifyStage |
 | `tests/dreaming.test.mjs` | 9866 | // dreaming.mjs 单测：候选收集（origin 门禁）/ 加权筛选 / 巩固流程（真实临时 DB + 注入 fake LLM） |
 | `tests/egress-policy.test.mjs` | 3152 | // 出境策略单测：端点地域分类 + all/no-overseas/local-only + 显式白名单 import test, { a |
+| `tests/electron-security.test.mjs` | 11115 | // Electron 与前端安全护栏测试（安全工单）： // 1) 渲染层 Web 权限策略纯函数（lib/electron-permis |
 | `tests/emotions.test.mjs` | 1003 | // emotions.ts 单测 import { test } from "node:test"; import assert from |
 | `tests/error-text.test.mjs` | 2731 | // 产品化 P0-4 护栏：错误文案上屏前脱水。 // 锁死：① 中文人话原样透传（保护 readiness 域既有的人话断言）；② 英文 |
 | `tests/eval-metrics.test.mjs` | 6364 | // 评测指标层单测（Phase 评测 W2）：eval-cost 汇总 / eval-summary CSV / bench-compar |
@@ -566,7 +568,7 @@
 | `tests/job-collect.test.mjs` | 4372 | // job-collect.mjs 测试：官网搜集/公司档案/公司名单/中厂兜底/每日门控（mock fetch-page/LLM） // |
 | `tests/job-platforms.test.mjs` | 6576 | // 平台注册表单测：注册/路由/启用检查/投递频率限制链路（fake 平台 + 临时账号文件） import { test, before |
 | `tests/jobs.test.mjs` | 20661 | // jobs.mjs 测试：岗位入库/去重/推荐/状态 + 公司档案 + 官网搜集（mock fetch-page/LLM） import |
-| `tests/judging-calibration.test.mjs` | 4345 | // 判分校准回归：加载人工标注校准集，逐条跑 judgeAnswer，核对状态与通过语义。 // 输出结构化结果到 data/p0-acc |
+| `tests/judging-calibration.test.mjs` | 8188 | // 判分校准回归：基础校准集（25 条）+ 难例校准集（40 条，对抗/边界形态）。 // 逐条跑 judgeAnswer，核对状态与通过 |
 | `tests/knowledge-base.test.mjs` | 12572 | // 个人学习知识库工单任务 1：段落级索引 + 混合检索测试 // 覆盖：段落切分（主文按标题/追问按 💬 标记）/ 混合检索（BM25 |
 | `tests/knowledge.test.mjs` | 7613 | // knowledge.mjs 单测：知识树匹配 + 掌握度记录（临时 DB 隔离） import { test, beforeEach, |
 | `tests/lane.test.mjs` | 2390 | // lane.ts 测试：串行执行/错误隔离/状态 // 2026-09：用 createLane 独立实例——lane 是全局单例，测试 |

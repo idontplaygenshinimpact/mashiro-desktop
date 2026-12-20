@@ -39,7 +39,8 @@ type VoiceChild = ChildProcess & { killedByUs?: boolean };
 //   3) 源码树相对路径 <repo>/assets/voice
 // 背景：打包后本文件位于 app.asar 内，`import.meta.dirname/../assets/voice` 会指向 asar 里
 // 不存在的路径 → loadLines() 静默 catch 成 {} → 所有场景都匹配不到语音，且**不报任何错**。
-const VOICE_DIR =
+// 导出供主进程 IPC 做路径白名单（tts:play-file 只允许播放语音包目录与合成临时文件）
+export const VOICE_DIR =
   process.env.MIANSHI_TEST_VOICE_DIR
   || (process.env.MIANSHI_ASSETS_DIR
     ? path.join(process.env.MIANSHI_ASSETS_DIR, "voice")

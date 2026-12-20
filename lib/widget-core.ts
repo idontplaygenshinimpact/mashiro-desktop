@@ -4,6 +4,7 @@
 // fs 依赖均可注入，便于测试模拟目录缺失/文件扫描中被删除等竞态。
 // 全量 TS 升级工单阶段 3：lib/widget-core.mjs → .ts（调用方多处：widget.mjs / lib/routes/*.mjs / 测试 → 桶化零改动）
 import path from "node:path";
+import { createHash, timingSafeEqual } from "node:crypto";
 import { existsSync, readdirSync, statSync } from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
 
@@ -137,9 +138,17 @@ export function loadOrCreateToken(tokenFile: string, { randomUUID, existsSync, r
 
 // ============ 认证门禁 ============
 
-/** 校验 Authorization 头是否为 `Bearer <token>`（精确匹配）。 */
+/**
+ * 校验 Authorization 头是否为 `Bearer <token>`（精确匹配）。
+ * 常量时间比较（安全工单）：先各自取 SHA-256 摘要，再 timingSafeEqual——
+ * 摘要等长，既不泄露 token 长度，也不因逐字节提前返回暴露匹配前缀（防本机计时侧信道）。
+ */
 export function checkBearerAuth(authHeader: string | undefined, token: string): boolean {
-  return (authHeader || "") === `Bearer ${token}`;
+  const provided = typeof authHeader === "string" ? authHeader : "";
+  const expected = `Bearer ${token}`;
+  const a = createHash("sha256").update(provided, "utf8").digest();
+  const b = createHash("sha256").update(expected, "utf8").digest();
+  return timingSafeEqual(a, b);
 }
 
 // ============ 健康检查 ============
