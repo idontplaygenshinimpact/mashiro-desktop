@@ -16,7 +16,7 @@
 | **岗位候选题与周回顾** | 从岗位缺口生成候选题：题库匹配取测试断言作判据，无匹配则拟写并标「待核对」；采纳 → 入题库 → 作答结果自动写回原考点。周回顾展示三项指标（推荐后开始练习 / 到期复测完成 / 完成复测通过）与已练/仍漏答/已验证记录；推荐曝光记入 `recommendation_events`（v15），无曝光数据时退回近似口径并标注。 | 候选与复测脚本通过；`tests/recommendation-exposure.test.mjs`；真实面经抓取与一周自然观察待验。[P1 验收](docs/Mashiro-备考教练P1-验收记录.md) · [P2 验收](docs/Mashiro-备考教练P2-验收记录.md) |
 | **本机 Agent 伴侣** | 桌宠汇总 DSH、OpenCode、Codex 与 Claude Code 的本地会话。驾驶舱能回看时间线、处理提醒或关联任务。并行会话分别限频，勿扰结束后可收到一条汇总。 | 四源真实数据只读回填 615 会话；两路并发时间线查询互不串扰；逐源明细由 `scripts/verify-agent-sources.mjs` 复跑。[陪伴验收](docs/Mashiro-数据回流与本机Agent陪伴-验收记录.md) |
 | **安全与隐私底座** | 安全事件哈希链（可定位篡改）+ 自检项 + `/api/security/report`；`MIANSHI_EGRESS_POLICY` 模型端点出境策略；`MIANSHI_MASK_PII=1` 出站脱敏；`/api/privacy/export`（排除 settings/密钥）与 `/api/privacy/clear`（需 `confirm="DELETE"`）；驾驶舱安全块。 | 8 个安全/隐私回归文件覆盖；口径与未做项见 [安全设施与风控方案](docs/Mashiro-安全设施现状与风险管控方案-20261220.md)。 |
-| **工程质量与产品审计** | 全仓逐文件审计（703 文件 / 148 个 lib 实现 / 163 条路由 / 214 个测试文件）；无 UI 调用方路由均为内部/自动化/框架调用，无 DEAD 功能断点；判分校准集 25 条 + 回归门禁；对话支持多会话并记住上次会话。 | [全仓审计报告](docs/Mashiro-全仓文件审计报告.md) · [产品问题与解决方法](docs/Mashiro-产品问题与解决方法-20261220.md) |
+| **工程质量与产品审计** | 全仓逐文件审计（703 文件 / 148 个 lib 实现 / 163 条路由 / 214 个测试文件）；无 UI 调用方路由均为内部/自动化/框架调用，无 DEAD 功能断点；判分校准集 65 条（基础 25 + 难例 40）+ 回归门禁；对话支持多会话并记住上次会话。 | [全仓审计报告](docs/Mashiro-全仓文件审计报告.md) · [产品问题与解决方法](docs/Mashiro-产品问题与解决方法-20261220.md) |
 
 **当前待办（均需真实环境或自然时间，不伪造结论）**：
 
@@ -32,7 +32,7 @@
 - [作品集案例页（本地浏览器打开）](docs/portfolio/index.html) · [演示启动、APK 下载与复现](docs/春招作品集-启动与复现.md) · [90 秒视频分镜](docs/春招作品集-90秒视频分镜.md)
 - [评分回流前的桌面推荐](docs/assets/phone-review/01-before-review.png) · [评分回流后的桌面推荐](docs/assets/phone-review/02-after-review.png)
 - [自动化命令与历史测量](#工程质量门禁)
-- [产品问题与解决方法](docs/Mashiro-产品问题与解决方法-20261220.md) · [产品差异与竞品对标](docs/Mashiro-产品差异与竞品对标-20261220.md) · [安全设施与风控方案](docs/Mashiro-安全设施现状与风险管控方案-20261220.md)
+- [产品问题与解决方法](docs/Mashiro-产品问题与解决方法-20261220.md) · [产品差异与竞品对标](docs/Mashiro-产品差异与竞品对标-20261220.md) · [安全设施与风控方案](docs/Mashiro-安全设施现状与风险管控方案-20261220.md) · [判分评测升级](docs/Mashiro-判分评测升级-20261220.md)
 
 **本地复跑（2026-12-20）**。`npm test` 全绿（最新数字见[工程质量门禁](#工程质量门禁)）；`npm run lint`、`npm run typecheck`、`npm run typecheck:desktop` 均 0；`npm run verify:card-sync-e2e` 通过；`node --experimental-strip-types scripts/verify-mobile-sim.mjs` 11/11。**注意**：宿主若预设 `NODE_TLS_REJECT_UNAUTHORIZED=0`，2 项 TLS 测试会假红，请用 `env -u NODE_TLS_REJECT_UNAUTHORIZED npm test`。
 
@@ -407,10 +407,10 @@ mashiro-desktop/                    # 宿主 + 插件（插件化架构，见 do
 ├── mcp-server.mjs                  # MCP Server（13 工具 → 外部 agent）
 ├── skills/                         # 12 个技能（SKILL.md 声明 + 可选 skill.mjs 可编程）
 ├── project-guide-skill/            # 可移植 skill 包（纯提示词，任意 agent 加载即用）
-├── benchmark/                      # 双层评测数据集（questions 38 / classify 16 / detect 12 / judge-gold 20 / static 12 / web-tasks 19；Layer B mock agent 场景 19）+ 报告 + 趋势
+├── benchmark/                      # 双层评测数据集（questions 45 / classify 16 / detect 12 / judge-gold 30 / static 12 / web-tasks 19；Layer B mock agent 场景 19）+ 报告 + 趋势
 ├── scripts/                        # 评测/导入/语音/发布/巡检工具（76 个 .mjs + 语音训练 26 个 Python：含 shot-panel UI 审计、
 │                                   #   _asr-ab ASR 回归、kb-eval 检索三条基线对比、gen-renderer-sizes 体积实测、web-task-bench 端到端任务）
-├── tests/                          # 214 个测试文件（2026-12-20：1630 单元 + 40 集成，mock LLM 无 key 可跑）
+├── tests/                          # 214 个测试文件（2026-12-20：1632 单元 + 40 集成，mock LLM 无 key 可跑）
 ├── docs/                           # 公开文档（mcp 分发/CC 伴侣/插件架构/技术方案；内部评估审计文档本地留存不上仓库）
 ├── assets/voice/                   # 自训练声线（112 短句 + 26 长句 + nanami 声线）
 └── .github/workflows/              # ci.yml（全量门禁）+ weekly-eval.yml（每周评测）+ release.yml（双源发布）
@@ -498,11 +498,11 @@ $19/9（同上） | **673.8KB**（gzip 231.6KB，含 Vue 运行时 + CodeMirror 
 
 ## 工程质量门禁
 
-> **2026-12-20 最新全量门禁**：`npm run lint` / `npm run typecheck` / `npm run typecheck:desktop` 均 exit 0；`npm test` **1630 单元 + 40 集成全绿，0 失败 / 0 跳过**（日志 `data/p0-acceptance/logs/product-fix-gates.log`）；`npm run verify:card-sync-e2e` 通过。下表保留 **2026-09-11 工程快照**作为历史对照。
+> **2026-12-20 最新全量门禁**：`npm run lint` / `npm run typecheck` / `npm run typecheck:desktop` 均 exit 0；`npm test` **1632 单元 + 40 集成全绿，0 失败 / 0 跳过**（日志 `data/p0-acceptance/logs/product-fix-gates.log`）；`npm run verify:card-sync-e2e` 通过。下表保留 **2026-09-11 工程快照**作为历史对照。
 
 | 门禁 | 命令 | 当前状态 |
 |---|---|---|
-| 单元/集成测试 | `npm test` | ✅ 2026-09-11 快照 **1284/1284**（1245 单元 + 39 集成，148 个测试文件）；当前 1630 单元 + 40 集成，见上方 2026-12-20 记录 |
+| 单元/集成测试 | `npm test` | ✅ 2026-09-11 快照 **1284/1284**（1245 单元 + 39 集成，148 个测试文件）；当前 1632 单元 + 40 集成，见上方 2026-12-20 记录 |
 | 类型检查（lib，双 tsc） | `npm run typecheck` | ✅ 0 错误（宽松 checkJs 覆盖 `.mjs` + `tsconfig.strict.json` 查 `lib/plugins/desktop` 的 `.ts`，strict 下同样 0） |
 | 桌面端类型检查 | `npm run typecheck:desktop` | ✅ 0 错误（`kanban-api.d.ts` 83 个接口方法与 preload 实现**双向一致**——实测 83=83，子集关系由 `tests/ipc-declaration.test.mjs` 强制）——**2026-09-11 修复**：该配置此前漏开 `allowImportingTsExtensions`，被 133 处 TS5097 噪音掩盖了真实的 `MusicResult.catch` 类型错（该步骤以前从未在 CI 上跑到） |
 | Lint | `npm run lint` | ✅ **0 error 0 warning**（全仓库，含面板/渲染层/脚本/测试） |
@@ -556,7 +556,7 @@ npm run dist    # release/ 下 NSIS 安装包 + 便携版
 - [x] Android 复习卡与短面试、桌面评分回流和定点复测归并（逻辑与模拟环境）
 - [x] 按岗位推荐练习、仓库证据核对、项目追问接复测
 - [x] 岗位缺口候选题（来源/判据/待核对/采纳写回）与周回顾三项指标
-- [x] 推荐曝光埋点（v15 `recommendation_events`）+ 判分校准集 25 条与回归门禁
+- [x] 推荐曝光埋点（v15 `recommendation_events`）+ 判分校准集 65 条（基础 25 + 难例 40）与回归门禁
 - [x] 安全与隐私底座：安全事件哈希链、模型端点出境策略、出站 PII 脱敏、隐私导出/清除、驾驶舱安全块
 - [x] 对话多会话（原生/React/Vue：记住上次会话 + 新建独立会话）
 - [ ] 最新 APK 的物理真机全流程与录屏（飞行模式评分 / 强杀重开 / 补传）
@@ -585,7 +585,7 @@ npm run dist    # release/ 下 NSIS 安装包 + 便携版
 - [x] 三态渲染层补口：Vue 侧全 Tab 渲染护栏（`tests/vue-tabs.render.test.mjs`）+ 未登记 Tab 不再静默挂错面板（与 React 侧同形守卫）
 - [ ] 开机自启（写注册表 / `app.setLoginItemSettings`，当前需手动双击启动或桌面快捷方式）
 - [x] 知识库精排接 UI（`/api/knowledge/paragraphs/search-reranked` 与 `/api/knowledge/followups-to-cards` 已接入 KB 面板，含段落索引统计）
-- [ ] 判官长官方差控制（金标回归 + 更多抽检）
+- [ ] 判官长官方差控制（金标已扩到 30 组，待有模型重跑校验 + 更多抽检）
 - [ ] 评测集全量扩容（questions → 60+，渐进积累）
 - [ ] P2 动作层（情绪→Live2D 动作映射）、P3 反思闭环（trace 失败模式 → 调整技能/提示词）
 - [ ] Monorepo / PKCE / 受信任面板宿主（放后可选）
@@ -596,7 +596,7 @@ npm run dist    # release/ 下 NSIS 安装包 + 便携版
 
 - **许可证**：MIT（见 [LICENSE](LICENSE)）
 - **仓库不含**：本地数据（`data/`）、ASR 模型（`models/`）、`.env`（密钥）；**含**自训练声线（`assets/voice/`，开箱即用）
-- **测试**：`npm test` 当前 **1630 单元 + 40 集成全绿**（2026-12-20；mock LLM，CI 零成本）；评测体系见上文
+- **测试**：`npm test` 当前 **1632 单元 + 40 集成全绿**（2026-12-20；mock LLM，CI 零成本）；评测体系见上文
 - **插件化路线**：宿主（真白）+ 插件（面试陪练）架构见 [`docs/plugin-architecture.md`](docs/plugin-architecture.md)
 
 ---

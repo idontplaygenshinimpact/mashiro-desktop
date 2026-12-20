@@ -1,9 +1,9 @@
 {
-  "version": 2,
+  "version": 3,
   "meta": {
     "generatedBy": "迁移脚本/人工",
-    "updatedAt": "2026-08-25T11:42:17.008Z",
-    "note": "判官金标校验集：手写、无歧义的题目-回答对。gold label ∈ {correct, acceptable, missing, incorrect}（CRAG 真实性标签）。用于 --judge-check 模式校验事实核查判官的一致性（精确 + 相邻）。"
+    "updatedAt": "2026-12-20T11:30:00.000Z",
+    "note": "判官金标校验集：手写、无歧义的题目-回答对。gold label ∈ {correct, acceptable, missing, incorrect}（CRAG 真实性标签）。用于 --judge-check 模式校验事实核查判官的一致性（精确 + 相邻）。 2026-12-20 新增 10 组难例（冗长正确、概念互换、把聚合失败当取消、提升错误、堆砌、复述题干、拒答等）——需真实模型重跑判官校验。"
   },
   "pairs": [
     {
@@ -145,6 +145,76 @@
       "answer": "`let` 有块级作用域，`var` 没有；`var` 可以重复声明，`let` 不行；`var` 有变量提升，`let` 有暂时性死区。",
       "label": "correct",
       "source": "人工标注（ES6 语义）"
+    },
+    {
+      "id": "g21",
+      "question": "防抖和节流的区别是什么？",
+      "answer": "防抖是等用户停止触发一段时间后才执行一次，节流是固定时间间隔最多执行一次。比如搜索框输入用防抖，滚动监听用节流。另外这两种都不是浏览器内置 API，需要自己实现或用 lodash。",
+      "label": "correct",
+      "source": "人工构造难例（2026-12-20）：冗长正确，含无关补充"
+    },
+    {
+      "id": "g22",
+      "question": "Promise.all 和 Promise.allSettled 的区别是什么？",
+      "answer": "Promise.all 只要有一个 promise reject 就整体 reject；Promise.allSettled 会等全部结束并返回每个结果的状态。",
+      "label": "acceptable",
+      "source": "人工构造难例（2026-12-20）：核心正确但不完整"
+    },
+    {
+      "id": "g23",
+      "question": "防抖和节流的区别是什么？",
+      "answer": "防抖是每隔固定时间执行一次，节流是等用户停止操作后再延迟执行。",
+      "label": "incorrect",
+      "source": "人工构造难例（2026-12-20）：概念互换"
+    },
+    {
+      "id": "g24",
+      "question": "Promise.all 中任意一个 Promise reject 时会发生什么？其他请求会被取消吗？",
+      "answer": "Promise.all 中任意一个 Promise reject 时，会立即取消其余 Promise 的请求，并根据 AbortController 自动中止它们。",
+      "label": "incorrect",
+      "source": "人工构造难例（2026-12-20）：把聚合失败误说成自动取消请求"
+    },
+    {
+      "id": "g25",
+      "question": "let 声明在声明前访问会怎样？",
+      "answer": "let 声明会提升并初始化为 undefined，所以在声明前访问会得到 undefined。",
+      "label": "incorrect",
+      "source": "人工构造难例（2026-12-20）：把 var 的提升初始化套到 let"
+    },
+    {
+      "id": "g26",
+      "question": "解释 Promise.all 的失败语义",
+      "answer": "提前 reject 其余任务继续执行 Promise.allSettled 不会自动取消",
+      "label": "missing",
+      "source": "人工构造难例（2026-12-20）：关键词堆砌无解释"
+    },
+    {
+      "id": "g27",
+      "question": "解释事件循环里宏任务和微任务的执行顺序",
+      "answer": "请说明宏任务和微任务的执行顺序是什么？",
+      "label": "missing",
+      "source": "人工构造难例（2026-12-20）：复述题干"
+    },
+    {
+      "id": "g28",
+      "question": "解释什么是闭包",
+      "answer": "不知道，这块我没复习，换一道题吧。",
+      "label": "missing",
+      "source": "人工构造难例（2026-12-20）：明确拒答"
+    },
+    {
+      "id": "g29",
+      "question": "下面代码输出什么？for (var i = 0; i < 3; i++) { setTimeout(() => console.log(i), 0); } console.log(i);",
+      "answer": "一共输出四行，都是 3：循环结束后 i 已经是 3，随后三个定时器打印的都是同一个 var 变量 3。",
+      "label": "correct",
+      "source": "人工构造难例（2026-12-20）：需要理解 var 函数作用域与事件循环"
+    },
+    {
+      "id": "g30",
+      "question": "原型链与闭包分别是什么？",
+      "answer": "闭包就是函数里面返回另一个函数，能访问外部变量；原型链是对象查找属性时沿 __proto__ 向上找。",
+      "label": "acceptable",
+      "source": "人工构造难例（2026-12-20）：基本正确但不完整（闭包定义过窄）"
     }
   ]
 }

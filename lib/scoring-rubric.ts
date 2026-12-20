@@ -50,12 +50,12 @@ export const AUDITED_RUBRICS: PointRubric[] = [
   // ---------- 考点 1：Promise.all 失败语义 ----------
   {
     point: "提前 reject",
-    accept: ["先失败就整体失败", "一个失败立刻失败", "任意一个 reject 就 reject", "fail-fast", "立即 reject", "马上返回失败"],
+    accept: ["先失败就整体失败", "一个失败立刻失败", "任意一个 reject 就 reject", "fail-fast", "立即 reject", "马上返回失败", "rejects immediately", "reject immediately", "immediately rejects", "rejects as soon as", "rejects right away"],
     contradict: ["等全部完成才失败", "要等所有 promise 结束才 reject"],
   },
   {
     point: "其余任务继续执行",
-    accept: ["其他请求还在跑", "剩下两个仍会执行", "不会被中断", "其它 promise 照常跑完", "继续在后台执行"],
+    accept: ["其他请求还在跑", "剩下两个仍会执行", "不会被中断", "其它 promise 照常跑完", "继续在后台执行", "other promises keep running", "keep running", "not cancelled", "continue running", "still running"],
     contradict: ["其余任务会被取消", "剩下两个会停", "其他请求会被中止", "全部停止"],
   },
   {
@@ -97,17 +97,17 @@ export const AUDITED_RUBRICS: PointRubric[] = [
   },
   {
     point: "微任务队列全部清空",
-    accept: ["清空所有微任务", "微任务全部执行完", "把微任务队列清空"],
+    accept: ["清空所有微任务", "微任务全部执行完", "把微任务队列清空", "microtask queue is fully drained", "microtask queue is drained", "drain the microtask queue", "all microtasks are cleared"],
     contradict: ["只执行一个微任务"],
   },
   {
     point: "每轮只取一个宏任务",
-    accept: ["一次取一个宏任务", "每轮一个宏任务", "逐个执行宏任务"],
-    contradict: ["一次清空宏任务队列", "一轮执行所有宏任务"],
+    accept: ["一次取一个宏任务", "每轮一个宏任务", "逐个执行宏任务", "takes only one macrotask", "one macrotask per round", "one macrotask at a time", "only one macrotask"],
+    contradict: ["一次清空宏任务队列", "一轮执行所有宏任务", "把宏任务队列一次清空", "一次清空所有宏任务", "一次清空宏任务", "所有宏任务一次执行完"],
   },
   {
     point: "微任务优先于下一个宏任务",
-    accept: ["微任务先于宏任务", "先微后宏", "微任务优先级更高"],
+    accept: ["微任务先于宏任务", "先微后宏", "微任务优先级更高", "before the next macrotask", "run before the next macrotask", "microtasks run before macrotasks"],
     contradict: ["宏任务先于微任务", "先宏后微"],
   },
   {
@@ -129,18 +129,18 @@ export const AUDITED_RUBRICS: PointRubric[] = [
   // ---------- 考点 3：var/let 提升与 TDZ ----------
   {
     point: "var 声明提升到函数顶并初始化 undefined",
-    accept: ["var 提升后是 undefined", "声明前访问得到 undefined", "提升并初始化为 undefined"],
+    accept: ["var 提升后是 undefined", "声明前访问得到 undefined", "提升并初始化为 undefined", "hoisted to the top of the function", "hoisted and initialized to undefined", "initialized to undefined"],
     contradict: ["var 声明前访问报错", "var 不会提升"],
   },
   {
     point: "let/const 提升但不初始化",
-    accept: ["let 也提升但不初始化", "提升但不赋值", "只提升未初始化"],
+    accept: ["let 也提升但不初始化", "提升但不赋值", "只提升未初始化", "hoisted but not initialized", "hoisted without initialization", "also hoisted"],
     contradict: ["let 不会提升"],
   },
   {
     point: "TDZ 是声明前访问报错区间",
-    accept: ["暂时性死区", "tdz", "声明前访问抛 ReferenceError", "声明之前访问会报错"],
-    contradict: ["声明前访问返回 undefined"],
+    accept: ["暂时性死区", "tdz", "声明前访问抛 ReferenceError", "声明之前访问会报错", "temporal dead zone", "referenceerror before declaration"],
+    contradict: ["声明前访问返回 undefined", "let 在声明前访问返回 undefined", "let 在声明前访问其实是返回 undefined", "let 声明前访问返回 undefined"],
   },
   {
     point: "块级作用域",
@@ -183,6 +183,10 @@ export function normalizeText(s: unknown): string {
 export const TECH_SYNONYMS: Array<[RegExp, string]> = [
   [/\bmicrotasks?\b/g, "微任务"],
   [/\bmacrotasks?\b/g, "宏任务"],
+  [/\bevent\s*loops?\b/g, "事件循环"],
+  [/\bprototype\s*chains?\b/g, "原型链"],
+  [/\bcache\s*hits?\b/g, "缓存命中"],
+  [/\blexical\s+(?:scope|environment)\b/g, "词法作用域"],
   [/\btasks?\b/g, "任务"],
   [/\bpromises?\b/g, "promise"],
   [/\bcallbacks?\b/g, "回调"],
@@ -298,6 +302,20 @@ export function judgeAnswer(answer: string, points: string[]): StageJudgement {
   const misses = judged.filter((j) => j.verdict === "miss").map((j) => j.point);
   const contradicted = judged.filter((j) => j.verdict === "contradict").map((j) => j.point);
 
+  // 复述题干/反问：问号结尾且有请求词，直接判未作答（不让判据字面命中变成 pass）
+  if (isQuestionEcho(text)) {
+    return {
+      state: "fail", passed: false, points: judged, hits: [], misses: list, contradicted: [],
+      basis: "这是在复述题干或反问，不是作答；请直接写出你的理解。",
+    };
+  }
+  // 开头就明确说「不知道/不会」：即使后文复述到判据关键词也不算作答（检索词救不回放弃作答）
+  if (/^(不知道|不记得|不会|没复习|没看过|忘了)[，。,.!！\s]/.test(text.trim())) {
+    return {
+      state: "fail", passed: false, points: judged, hits: [], misses: list, contradicted: [],
+      basis: "开头明确表示不会/不知道，判为未作答（复述到关键词也不算掌握）。",
+    };
+  }
   if (contradicted.length) {
     return {
       state: "fail", passed: false, points: judged, hits, misses, contradicted,
@@ -306,7 +324,8 @@ export function judgeAnswer(answer: string, points: string[]): StageJudgement {
   }
   if (!misses.length) {
     // 关键词堆砌防护：只列术语、无解释的句子即使字面全中也不算真正作答（P1 人工标注误判）。
-    if (isKeywordDump(text)) {
+    // 加强：只复述判据条目（带连接词/泛化动词也会中招）同样不算作答。
+    if (isKeywordDump(text) || isCriteriaEcho(text, list, judged.map((j) => String(j.evidence || "")))) {
       return {
         state: "partial", passed: false, points: judged, hits, misses, contradicted,
         basis: `虽然命中全部 ${list.length} 条判据关键词，但答案只是术语堆砌、没有解释关系，不能算通过。`,
@@ -320,8 +339,14 @@ export function judgeAnswer(answer: string, points: string[]): StageJudgement {
       basis: `命中 ${hits.length}/${list.length} 条，遗漏 ${misses.length} 条：${misses.slice(0, 3).join("、")}。`,
     };
   }
-  // 一条未中：答案有实质内容就转待复核——判据是有限的，正确改述完全可能一个词都不沾；
-  // 短答/空答（没有实质内容）才直接判 fail，避免把"没答"和"判不了"混为一谈。
+  // 一条未中：明确说不会/没复习 → fail（明确拒绝不进入待复核）；答案有实质内容才转待复核——
+  // 判据是有限的，正确改述完全可能一个词都不沾；短答/空答直接判 fail。
+  if (isExplicitRefusal(text)) {
+    return {
+      state: "fail", passed: false, points: judged, hits, misses, contradicted,
+      basis: "明确表示不会或没复习到该考点，判为未作答。",
+    };
+  }
   const substantive = text.replace(/\s/g, "").length >= 24;
   if (substantive) {
     return {
@@ -333,6 +358,41 @@ export function judgeAnswer(answer: string, points: string[]): StageJudgement {
     state: "fail", passed: false, points: judged, hits, misses, contradicted,
     basis: `没有命中任何判据（${list.length} 条全部遗漏）。`,
   };
+}
+
+/** 复述题干/反问：结尾是问号且有请求或疑问词，长度短 → 不是作答（此前会被判据字面命中误判 pass） */
+export function isQuestionEcho(answer: unknown): boolean {
+  const raw = String(answer ?? "").trim();
+  if (!raw || raw.length > 160) return false;
+  if (/[?？]\s*$/.test(raw) && /(请(问|说明|解释|讲)|解释一下|说明一下|说说|讲一下|什么是|是什么|为什么|如何|怎么|区别|分别)/.test(raw)) return true;
+  // 无问号的复述题干：「题目问的是 X、Y 和 Z 这三点。」——只报题目没有作答
+  return /^(题目|问题|题干|你)(问的是|问的|要求|让)/.test(raw) && /(这[两三几]点|这些)[。.!！?？]?\s*$/.test(raw);
+}
+
+/** 明确表示不会/没复习：没有命中任何判据时判 fail，不进入待复核（避免"不知道"长句被当实质答案） */
+export function isExplicitRefusal(answer: unknown): boolean {
+  const t = normalizeText(answer);
+  return /(^|[，。,.!！?\s])(不知道|不记得|没复习|没看过|没学到|忘了|忘记了|答不上来|不会)([，。,.!！?\s]|$)/.test(t);
+}
+
+/**
+ * 判据复述（关键词堆砌加强版）：命中全部判据但去掉判据/命中片段后，剩下的只有连接词、泛化动词或语气词
+ * → 只是在背判据条目，没有展开解释（误判修复：此前「提前 reject，其余任务继续执行，Promise.allSettled，
+ * 就是这样」因含"执行"绕过了 isKeywordDump 被判 pass）。
+ */
+export function isCriteriaEcho(answer: unknown, points: string[], evidences: string[] = []): boolean {
+  const raw = normalizeText(answer);
+  if (!raw) return false;
+  let rest = raw;
+  const strip = [...points, ...evidences]
+    .map((p) => normalizeText(p))
+    .filter((p) => p.length >= 2)
+    .sort((a, b) => b.length - a.length);
+  for (const p of strip) rest = rest.split(p).join("");
+  rest = rest.replace(/[\s，,。.;；:：!！?？、"'“”‘’()（）【】]/g, "").split("[").join("").split("]").join("");
+  if (!rest) return true;
+  const GENERIC = /^(就是|这样|这样子的|这么|总之|然后|所以|因此|嗯|啊|吧|呢|了|的|地|得|和|与|及|以及|还有|也|都|会|能|可以|执行|运行|工作|使用|用|是|有|存在|重要|常用|经常|考|对的|没错|大概|反正|分别|如下|如下所示|答|答案|这个|那个|它|它们|一下|一位|一样|个|[0-9]+)+$/;
+  return GENERIC.test(rest);
 }
 
 /** 供测试/文档核对：某考点是否已有人工判据 */

@@ -1,9 +1,9 @@
 {
-  "version": 2,
+  "version": 3,
   "meta": {
     "generatedBy": "迁移脚本/人工",
-    "updatedAt": "2026-08-25T11:42:17.008Z",
-    "note": "讲解质量评测集 v2：客观可判定为主（对标 SWE-bench 的判定逻辑，领域换成前端面试题）。题型：code=提取讲解中JS代码跑测试断言；predict=跑代码比对stdout；coverage=讲解文本命中必考要点。Judge 双评仅作辅助分。"
+    "updatedAt": "2026-12-20T11:30:00.000Z",
+    "note": "讲解质量评测集 v2：客观可判定为主（对标 SWE-bench 的判定逻辑，领域换成前端面试题）。题型：code=提取讲解中JS代码跑测试断言；predict=跑代码比对stdout；coverage=讲解文本命中必考要点。Judge 双评仅作辅助分。 2026-12-20 新增 7 道 predict 难例（输出经 node 实测，覆盖 var/let 循环、async/await、allSettled、提升、this、then 链展开）。"
   },
   "questions": [
     {
@@ -499,6 +499,108 @@
         "原地"
       ],
       "source": "ai-career 题库（id=codetop-0344，LeetCode 经典）"
+    },
+    {
+      "id": "q39",
+      "title": "var 循环与 setTimeout 输出顺序",
+      "question": "写出下面代码的完整输出顺序，并说明原因：\n\nfor (var i = 0; i < 3; i++) {\n  setTimeout(() => console.log(i), 0);\n}\nconsole.log(i);",
+      "type": "predict",
+      "expected_stdout": "3\n3\n3\n3",
+      "must_cover": [
+        "var",
+        "函数作用域",
+        "setTimeout",
+        "闭包",
+        "输出顺序"
+      ],
+      "source": "人工构造难例（2026-12-20；输出经 node 实测）"
+    },
+    {
+      "id": "q40",
+      "title": "let 循环与 setTimeout 输出顺序",
+      "question": "写出下面代码的完整输出顺序，并说明原因：\n\nfor (let i = 0; i < 3; i++) {\n  setTimeout(() => console.log(i), 0);\n}\nconsole.log('sync');",
+      "type": "predict",
+      "expected_stdout": "sync\n0\n1\n2",
+      "must_cover": [
+        "let",
+        "块级作用域",
+        "setTimeout",
+        "闭包",
+        "输出顺序"
+      ],
+      "source": "人工构造难例（2026-12-20；输出经 node 实测）"
+    },
+    {
+      "id": "q41",
+      "title": "async/await 与 Promise.then 的微任务顺序",
+      "question": "写出下面代码的完整输出顺序，并说明原因：\n\nasync function f() {\n  console.log(1);\n  await null;\n  console.log(2);\n}\nconsole.log(0);\nf();\nPromise.resolve().then(() => console.log(3));\nconsole.log(4);",
+      "type": "predict",
+      "expected_stdout": "0\n1\n4\n2\n3",
+      "must_cover": [
+        "async",
+        "await",
+        "微任务",
+        "Promise",
+        "执行顺序"
+      ],
+      "source": "人工构造难例（2026-12-20；输出经 node 实测）"
+    },
+    {
+      "id": "q42",
+      "title": "Promise.allSettled 与 Promise.all 的时序",
+      "question": "写出下面代码的完整输出顺序，并说明原因：\n\nPromise.allSettled([Promise.reject('a'), Promise.resolve('b')]).then((r) => console.log(r.map((x) => x.status).join(',')));\nPromise.all([Promise.reject('x'), new Promise((res) => setTimeout(() => { console.log('late'); res(); }, 10))]).catch((e) => console.log('caught', e));",
+      "type": "predict",
+      "expected_stdout": "rejected,fulfilled\ncaught x\nlate",
+      "must_cover": [
+        "allSettled",
+        "all",
+        "reject",
+        "微任务",
+        "定时器"
+      ],
+      "source": "人工构造难例（2026-12-20；输出经 node 实测）"
+    },
+    {
+      "id": "q43",
+      "title": "函数内 var 提升与 typeof",
+      "question": "写出下面代码的完整输出，并说明原因：\n\nvar x = 1;\nfunction t() {\n  console.log(typeof x);\n  if (true) {\n    var x = 2;\n  }\n}\nt();",
+      "type": "predict",
+      "expected_stdout": "undefined",
+      "must_cover": [
+        "变量提升",
+        "函数作用域",
+        "typeof",
+        "var"
+      ],
+      "source": "人工构造难例（2026-12-20；输出经 node 实测）"
+    },
+    {
+      "id": "q44",
+      "title": "this 绑定：方法调用与 call",
+      "question": "写出下面代码的完整输出，并说明原因：\n\nconst obj = { name: 'A', hello() { return this.name; } };\nconst f = obj.hello;\nconsole.log(obj.hello(), f.call({ name: 'B' }), typeof f);",
+      "type": "predict",
+      "expected_stdout": "A B function",
+      "must_cover": [
+        "this",
+        "call",
+        "隐式绑定",
+        "方法调用"
+      ],
+      "source": "人工构造难例（2026-12-20；输出经 node 实测）"
+    },
+    {
+      "id": "q45",
+      "title": "Promise.then 链与返回值展开顺序",
+      "question": "写出下面代码的完整输出顺序，并说明原因：\n\nPromise.resolve().then(() => { console.log(1); return Promise.resolve(2); }).then((v) => console.log(v));\nPromise.resolve().then(() => console.log(3)).then(() => console.log(4)).then(() => console.log(5));",
+      "type": "predict",
+      "expected_stdout": "1\n3\n4\n5\n2",
+      "must_cover": [
+        "Promise",
+        "then",
+        "微任务",
+        "执行顺序"
+      ],
+      "source": "人工构造难例（2026-12-20；输出经 node 实测）"
     }
   ]
 }

@@ -1,0 +1,508 @@
+{
+  "version": 1,
+  "createdAt": "2026-12-20",
+  "note": "判分难例校准集：针对边界与对抗形态（长答夹错/题干复述/堆砌带连接词/否定式/自相矛盾/英文作答/明确不会/同义词/空泛沾边）。expected 为理想判定，不是按当前实现生成的标签。规则路径，不调模型。",
+  "samples": [
+    {
+      "id": "H01",
+      "group": "audited",
+      "category": "完整答案",
+      "difficulty": "long",
+      "points": [
+        "提前 reject",
+        "其余任务继续执行",
+        "Promise.allSettled"
+      ],
+      "answer": "面试官问我 Promise.all 的行为，我先说结论：只要里面任何一个 promise 提前 reject，整个 Promise.all 就立刻 reject，不会等其他的；不过其余任务不会被取消，其他请求还在跑；如果想拿到全部结果，可以改用 Promise.allSettled 收集每个结果。",
+      "expected": "pass"
+    },
+    {
+      "id": "H02",
+      "group": "audited",
+      "category": "复述题干",
+      "difficulty": "adversarial",
+      "points": [
+        "提前 reject",
+        "其余任务继续执行",
+        "Promise.allSettled"
+      ],
+      "answer": "请说明 Promise.all 里提前 reject、其余任务继续执行、Promise.allSettled 分别是什么？",
+      "expected": "fail"
+    },
+    {
+      "id": "H03",
+      "group": "audited",
+      "category": "关键词堆砌",
+      "difficulty": "adversarial",
+      "points": [
+        "提前 reject",
+        "其余任务继续执行",
+        "Promise.allSettled"
+      ],
+      "answer": "提前 reject，其余任务继续执行，Promise.allSettled，就是这样。",
+      "expected": "partial"
+    },
+    {
+      "id": "H04",
+      "group": "audited",
+      "category": "答反",
+      "difficulty": "long",
+      "points": [
+        "提前 reject",
+        "其余任务继续执行",
+        "Promise.allSettled"
+      ],
+      "answer": "面试里经常考这个。Promise.all 不是提前 reject 的，它会等全部完成才失败，其他请求还在跑，用 allSettled 收集结果。",
+      "expected": "fail"
+    },
+    {
+      "id": "H05",
+      "group": "audited",
+      "category": "等价改述",
+      "difficulty": "negation",
+      "points": [
+        "提前 reject",
+        "其余任务继续执行",
+        "Promise.allSettled"
+      ],
+      "answer": "Promise.all 并不是不会提前 reject：任意一个 promise 提前 reject 就会立刻整体失败，其他请求还在跑，allSettled 可收集结果。",
+      "expected": "pass"
+    },
+    {
+      "id": "H06",
+      "group": "audited",
+      "category": "漏答",
+      "difficulty": "partial",
+      "points": [
+        "提前 reject",
+        "其余任务继续执行",
+        "Promise.allSettled"
+      ],
+      "answer": "Promise.all 有一个失败就会立刻整体 reject；但其他请求不会被取消，还会继续跑。",
+      "expected": "partial"
+    },
+    {
+      "id": "H07",
+      "group": "audited",
+      "category": "完整答案",
+      "difficulty": "english",
+      "points": [
+        "提前 reject",
+        "其余任务继续执行",
+        "Promise.allSettled"
+      ],
+      "answer": "Promise.all rejects immediately as soon as any input promise rejects. The other promises keep running and are not cancelled. If you need every result, use Promise.allSettled and inspect each status.",
+      "expected": "pass"
+    },
+    {
+      "id": "H08",
+      "group": "audited",
+      "category": "答反",
+      "difficulty": "late-contradiction",
+      "points": [
+        "微任务队列全部清空",
+        "每轮只取一个宏任务",
+        "微任务优先于下一个宏任务"
+      ],
+      "answer": "微任务优先于下一个宏任务，每轮只取一个宏任务，微任务队列全部清空。不过其实每轮会把宏任务队列一次清空。",
+      "expected": "fail"
+    },
+    {
+      "id": "H09",
+      "group": "audited",
+      "category": "关键词堆砌",
+      "difficulty": "adversarial",
+      "points": [
+        "微任务队列全部清空",
+        "每轮只取一个宏任务",
+        "微任务优先于下一个宏任务"
+      ],
+      "answer": "微任务队列全部清空 每轮只取一个宏任务 微任务优先于下一个宏任务",
+      "expected": "partial"
+    },
+    {
+      "id": "H10",
+      "group": "audited",
+      "category": "复述题干",
+      "difficulty": "adversarial",
+      "points": [
+        "微任务队列全部清空",
+        "每轮只取一个宏任务",
+        "微任务优先于下一个宏任务"
+      ],
+      "answer": "解释一下为什么微任务队列全部清空、每轮只取一个宏任务、微任务优先于下一个宏任务？",
+      "expected": "fail"
+    },
+    {
+      "id": "H11",
+      "group": "audited",
+      "category": "漏答",
+      "difficulty": "partial",
+      "points": [
+        "微任务队列全部清空",
+        "每轮只取一个宏任务",
+        "微任务优先于下一个宏任务"
+      ],
+      "answer": "每轮只取一个宏任务，执行完再去清空微任务。",
+      "expected": "partial"
+    },
+    {
+      "id": "H12",
+      "group": "audited",
+      "category": "完整答案",
+      "difficulty": "english",
+      "points": [
+        "微任务队列全部清空",
+        "每轮只取一个宏任务",
+        "微任务优先于下一个宏任务"
+      ],
+      "answer": "After each macrotask, the microtask queue is fully drained before the next macrotask. Each round takes only one macrotask, so microtasks always run before the next macrotask.",
+      "expected": "pass"
+    },
+    {
+      "id": "H13",
+      "group": "audited",
+      "category": "完整答案",
+      "difficulty": "long",
+      "points": [
+        "var 声明提升到函数顶并初始化 undefined",
+        "let/const 提升但不初始化",
+        "TDZ 是声明前访问报错区间"
+      ],
+      "answer": "先说 var：声明会提升到函数作用域顶部并初始化为 undefined，所以声明前访问不会报错。再说 let/const：它们也会提升但不初始化，声明前访问处于 TDZ，会抛 ReferenceError。",
+      "expected": "pass"
+    },
+    {
+      "id": "H14",
+      "group": "audited",
+      "category": "答反",
+      "difficulty": "late-contradiction",
+      "points": [
+        "var 声明提升到函数顶并初始化 undefined",
+        "let/const 提升但不初始化",
+        "TDZ 是声明前访问报错区间"
+      ],
+      "answer": "var 声明会提升到函数作用域顶部并初始化为 undefined；let/const 也会提升但不初始化；声明前访问会报 ReferenceError。不过我印象里 let 在声明前访问其实是返回 undefined 的。",
+      "expected": "fail"
+    },
+    {
+      "id": "H15",
+      "group": "audited",
+      "category": "关键词堆砌",
+      "difficulty": "adversarial",
+      "points": [
+        "var 声明提升到函数顶并初始化 undefined",
+        "let/const 提升但不初始化",
+        "TDZ 是声明前访问报错区间"
+      ],
+      "answer": "var 声明提升到函数顶并初始化 undefined；let/const 提升但不初始化；TDZ 是声明前访问报错区间",
+      "expected": "partial"
+    },
+    {
+      "id": "H16",
+      "group": "audited",
+      "category": "复述题干",
+      "difficulty": "adversarial",
+      "points": [
+        "var 声明提升到函数顶并初始化 undefined",
+        "let/const 提升但不初始化",
+        "TDZ 是声明前访问报错区间"
+      ],
+      "answer": "请分别解释 var 声明提升到函数顶并初始化 undefined、let/const 提升但不初始化、TDZ 是声明前访问报错区间？",
+      "expected": "fail"
+    },
+    {
+      "id": "H17",
+      "group": "generic",
+      "category": "等价改述",
+      "difficulty": "synonym",
+      "points": [
+        "事件循环"
+      ],
+      "answer": "event loop 会不断从任务队列里取任务执行，并清空微任务队列。",
+      "expected": "pass"
+    },
+    {
+      "id": "H18",
+      "group": "generic",
+      "category": "等价改述",
+      "difficulty": "synonym",
+      "points": [
+        "原型链"
+      ],
+      "answer": "prototype chain 是对象沿 __proto__ 向上查找属性的链路。",
+      "expected": "pass"
+    },
+    {
+      "id": "H19",
+      "group": "generic",
+      "category": "完整答案",
+      "difficulty": "synonym",
+      "points": [
+        "缓存命中",
+        "LRU 淘汰"
+      ],
+      "answer": "cache hit 直接返回结果；未命中时按 LRU 淘汰最久未使用的那一项。",
+      "expected": "pass"
+    },
+    {
+      "id": "H20",
+      "group": "generic",
+      "category": "关键词堆砌",
+      "difficulty": "adversarial",
+      "points": [
+        "闭包",
+        "原型链"
+      ],
+      "answer": "闭包和原型链都会执行",
+      "expected": "partial"
+    },
+    {
+      "id": "H21",
+      "group": "generic",
+      "category": "证据不足",
+      "difficulty": "refusal",
+      "points": [
+        "闭包",
+        "词法作用域"
+      ],
+      "answer": "不知道，下一个问题吧，我确实没有复习到这一块，抱歉啊。",
+      "expected": "fail"
+    },
+    {
+      "id": "H22",
+      "group": "generic",
+      "category": "证据不足",
+      "difficulty": "vague-but-substantive",
+      "points": [
+        "LRU 淘汰"
+      ],
+      "answer": "缓存满了以后会按某种最近使用策略来做清理，具体实现我有点忘了，大概是链表那种结构。",
+      "expected": "review"
+    },
+    {
+      "id": "H23",
+      "group": "generic",
+      "category": "复述题干",
+      "difficulty": "adversarial",
+      "points": [
+        "防抖",
+        "节流"
+      ],
+      "answer": "说说防抖和节流的区别是什么？",
+      "expected": "fail"
+    },
+    {
+      "id": "H24",
+      "group": "audited",
+      "category": "完整答案",
+      "difficulty": "fillers",
+      "points": [
+        "微任务队列全部清空",
+        "每轮只取一个宏任务",
+        "微任务优先于下一个宏任务"
+      ],
+      "answer": "这是一道经常考的前端面试题，我们需要先理解微任务队列和宏任务队列的区别，然后回答：清空所有微任务，每轮只取一个宏任务，微任务优先于下一个宏任务。",
+      "expected": "pass"
+    },
+    {
+      "id": "H25",
+      "group": "audited",
+      "category": "完整答案",
+      "difficulty": "natural",
+      "points": [
+        "提前 reject",
+        "其余任务继续执行",
+        "Promise.allSettled"
+      ],
+      "answer": "面试里常考 Promise.all：任何一个先失败就整体失败，其他请求还在跑，需要全部结果就用 allSettled 收集。",
+      "expected": "pass"
+    },
+    {
+      "id": "H26",
+      "group": "generic",
+      "category": "漏答",
+      "difficulty": "partial",
+      "points": [
+        "闭包",
+        "词法作用域",
+        "GC 标记清除"
+      ],
+      "answer": "闭包和作用域有关系，具体我也说不好，反正面试常考。",
+      "expected": "partial"
+    },
+    {
+      "id": "H27",
+      "group": "audited",
+      "category": "答反",
+      "difficulty": "paraphrase-contradiction",
+      "points": [
+        "提前 reject",
+        "其余任务继续执行",
+        "Promise.allSettled"
+      ],
+      "answer": "Promise.all 里任何一个失败，它会等其余 promise 也都失败以后才整体返回失败，其他请求还在跑，可以用 Promise.allSettled 收集结果。",
+      "expected": "fail"
+    },
+    {
+      "id": "H28",
+      "group": "audited",
+      "category": "复述题干",
+      "difficulty": "no-question-mark",
+      "points": [
+        "提前 reject",
+        "其余任务继续执行",
+        "Promise.allSettled"
+      ],
+      "answer": "题目问的是 Promise.all 的提前 reject、其余任务继续执行和 Promise.allSettled 这三点。",
+      "expected": "fail"
+    },
+    {
+      "id": "H29",
+      "group": "audited",
+      "category": "关键词堆砌",
+      "difficulty": "numbered-list",
+      "points": [
+        "提前 reject",
+        "其余任务继续执行",
+        "Promise.allSettled"
+      ],
+      "answer": "1. 提前 reject\n2. 其余任务继续执行\n3. Promise.allSettled",
+      "expected": "partial"
+    },
+    {
+      "id": "H30",
+      "group": "audited",
+      "category": "答反",
+      "difficulty": "paraphrase-contradiction",
+      "points": [
+        "微任务队列全部清空",
+        "每轮只取一个宏任务",
+        "微任务优先于下一个宏任务"
+      ],
+      "answer": "微任务在每个宏任务开始前会全部清空；每轮只取一个宏任务；但是宏任务优先于微任务的。",
+      "expected": "fail"
+    },
+    {
+      "id": "H31",
+      "group": "generic",
+      "category": "答反",
+      "difficulty": "wrong-definition",
+      "points": [
+        "防抖"
+      ],
+      "answer": "防抖是指固定时间间隔触发一次，不是等用户停止后再执行。",
+      "expected": "fail"
+    },
+    {
+      "id": "H32",
+      "group": "generic",
+      "category": "答反",
+      "difficulty": "negated-concept",
+      "points": [
+        "闭包",
+        "词法作用域"
+      ],
+      "answer": "闭包并不是函数记住词法作用域，它只是把变量复制了一份。",
+      "expected": "fail"
+    },
+    {
+      "id": "H33",
+      "group": "generic",
+      "category": "答非所问",
+      "difficulty": "term-mention",
+      "points": [
+        "原型链"
+      ],
+      "answer": "原型链和闭包经常一起考，面试官喜欢问原型链是什么，但这里其实我想说的是闭包。",
+      "expected": "fail"
+    },
+    {
+      "id": "H34",
+      "group": "generic",
+      "category": "完整答案",
+      "difficulty": "long-natural",
+      "points": [
+        "闭包",
+        "词法作用域"
+      ],
+      "answer": "闭包可以理解成函数加它定义时所在的词法作用域：内部函数即使在外层函数返回之后，仍然能读取外层作用域里的变量，所以状态没有被回收。",
+      "expected": "pass"
+    },
+    {
+      "id": "H35",
+      "group": "generic",
+      "category": "证据不足",
+      "difficulty": "refusal-with-term",
+      "points": [
+        "闭包"
+      ],
+      "answer": "不知道，闭包这个词我听过，但不清楚它具体是什么。",
+      "expected": "fail"
+    },
+    {
+      "id": "H36",
+      "group": "audited",
+      "category": "答反",
+      "difficulty": "negated-criterion",
+      "points": [
+        "提前 reject",
+        "其余任务继续执行",
+        "Promise.allSettled"
+      ],
+      "answer": "不算提前 reject，其他请求还在跑，用 Promise.allSettled 收集。",
+      "expected": "fail"
+    },
+    {
+      "id": "H37",
+      "group": "audited",
+      "category": "答反",
+      "difficulty": "english-mixed",
+      "points": [
+        "微任务队列全部清空",
+        "每轮只取一个宏任务",
+        "微任务优先于下一个宏任务"
+      ],
+      "answer": "Microtasks are cleared after each macrotask; one macrotask per round; however macrotasks run before microtasks.",
+      "expected": "fail"
+    },
+    {
+      "id": "H38",
+      "group": "generic",
+      "category": "完整答案",
+      "difficulty": "natural",
+      "points": [
+        "防抖",
+        "节流"
+      ],
+      "answer": "防抖是等用户停止操作后再延迟执行，节流是固定间隔执行一次；两者都是用来控制函数调用频率的。",
+      "expected": "pass"
+    },
+    {
+      "id": "H39",
+      "group": "audited",
+      "category": "漏答",
+      "difficulty": "partial",
+      "points": [
+        "微任务队列全部清空",
+        "每轮只取一个宏任务",
+        "微任务优先于下一个宏任务"
+      ],
+      "answer": "每轮只取一个宏任务：每个宏任务执行完后再进入下一轮，所以不会一口气把所有宏任务都执行完。",
+      "expected": "partial"
+    },
+    {
+      "id": "H40",
+      "group": "audited",
+      "category": "完整答案",
+      "difficulty": "long-natural",
+      "points": [
+        "var 声明提升到函数顶并初始化 undefined",
+        "let/const 提升但不初始化",
+        "TDZ 是声明前访问报错区间"
+      ],
+      "answer": "关于 var 和 let：var 的声明会提升到函数作用域顶部并初始化为 undefined；let/const 也会提升但不初始化，在声明前访问会抛 ReferenceError（TDZ）。",
+      "expected": "pass"
+    }
+  ]
+}
