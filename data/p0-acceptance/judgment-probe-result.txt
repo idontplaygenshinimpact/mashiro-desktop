@@ -1,0 +1,44 @@
+(node:41220) Warning: Setting the NODE_TLS_REJECT_UNAUTHORIZED environment variable to '0' makes TLS connections and HTTPS requests insecure by disabling certificate verification.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+===== 端点格式探测失误 =====
+**关键错误：** 把“模型退役/端点迁移”误判成“模型名枚举问题”。第一次 410 已明确给出退役模型和替代模型；随后出现的 400 `MissingSessionID` 说明请求在会话/协议前置校验就失败了，模型名根本没被有效验证。此时继续在旧端点上换模型名没有信息增益，而且替代模型还漏了错误信息里的完整后缀 `:cloud`。
+
+**最小行动步骤：**
+1. 停止枚举模型名，保留第一次 410 和第一次 400 的完整响应、请求 URL、请求头、请求体。
+2. 按状态码分流：410 视为模型退役或端点迁移；400 `MissingSessionID` 视为缺少必需会话标识或请求不合法。
+3. 查当前端点文档和模型列表，确认正确 base URL、必需 session 字段/请求头，以及模型 ID 的精确写法（包括 `:cloud` 这类后缀）。
+4. 先用一个最小请求补齐 session，只验证一次旧端点是否可用。
+5. 若旧端点仍要求 session 或已迁移，改用另一个端点 `/inference/go/v1` 做同样的一次最小验证。
+6. 请求合法后再选模型：优先使用错误信息给出的完整模型 ID 或模型列表中的精确 ID，不重复试已退役模型。
+7. 记录一次成功请求的端点、会话要求和模型 ID，作为后续集成的基准。
+[tokens 187+1480, 20674ms]
+
+===== 长任务止损失误 =====
+**结论：** 错在未定位“空响应”的根因就把问题归因于模型能力，换模型重跑只是重复消耗 10 分钟；第一次卡住时应先停止无差别重试，检查 `finish_reason`、`max_tokens`、请求/响应日志及解析校验链路，做最小复现并修正参数或流程，确认不是链路问题后再考虑换模型。
+
+**理由：** 核心验收已由轻量调用独立通过，说明瓶颈更可能在生成长度、解析/校验或重试逻辑，而不是模型本身。
+[tokens 137+505, 9191ms]
+
+===== 判分等价写法误判 =====
+覆盖。答案说明了微任务与宏任务的执行顺序，并指出 Promise then 回调属于微任务，三个判据均涉及。
+[tokens 100+125, 3103ms]
+
+===== 汇总 =====
+[
+  {
+    "id": "endpoint",
+    "tokens": 1667,
+    "ms": 20673
+  },
+  {
+    "id": "stop",
+    "tokens": 642,
+    "ms": 9191
+  },
+  {
+    "id": "judge",
+    "tokens": 225,
+    "ms": 3102
+  }
+]
