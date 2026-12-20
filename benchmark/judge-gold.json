@@ -1,9 +1,9 @@
 {
-  "version": 3,
+  "version": 4,
   "meta": {
     "generatedBy": "迁移脚本/人工",
-    "updatedAt": "2026-12-20T11:30:00.000Z",
-    "note": "判官金标校验集：手写、无歧义的题目-回答对。gold label ∈ {correct, acceptable, missing, incorrect}（CRAG 真实性标签）。用于 --judge-check 模式校验事实核查判官的一致性（精确 + 相邻）。 2026-12-20 新增 10 组难例（冗长正确、概念互换、把聚合失败当取消、提升错误、堆砌、复述题干、拒答等）——需真实模型重跑判官校验。"
+    "updatedAt": "2026-12-20T12:20:00.000Z",
+    "note": "判官金标校验集：手写、无歧义的题目-回答对。gold label ∈ {correct, acceptable, missing, incorrect}（CRAG 真实性标签）。用于 --judge-check 模式校验事实核查判官的一致性（精确 + 相邻）。2026-12-20 第二批新增 10 组（覆盖 HTTP 缓存、React key、Vue nextTick 缺失、防抖/节流互换、allSettled、事件委托、BFC 空泛、localStorage 混淆、const 可变性、let TDZ），参照 TruthfulQA 的「常见误解」对抗设计与 MT-Bench 的相邻标签容差（acceptable 可与 correct 相邻）。版本 v4。"
   },
   "pairs": [
     {
@@ -215,6 +215,76 @@
       "answer": "闭包就是函数里面返回另一个函数，能访问外部变量；原型链是对象查找属性时沿 __proto__ 向上找。",
       "label": "acceptable",
       "source": "人工构造难例（2026-12-20）：基本正确但不完整（闭包定义过窄）"
+    },
+    {
+      "id": "g31",
+      "question": "HTTP 强缓存和协商缓存的区别是什么？",
+      "answer": "强缓存由 Cache-Control 的 max-age 或 Expires 决定，命中后浏览器直接用本地缓存，不向服务器发请求；协商缓存由 ETag/If-None-Match 或 Last-Modified/If-Modified-Since 控制，浏览器要发请求让服务器校验，未变更返回 304 继续用缓存。",
+      "label": "correct",
+      "source": "人工标注：权威 HTTP 语义（RFC 9111 / MDN）"
+    },
+    {
+      "id": "g32",
+      "question": "React 中 key 的作用是什么？",
+      "answer": "key 帮助 React 在 diff 时识别哪些元素发生了变化，从而复用对应节点、减少不必要的重建；列表 key 应使用稳定且唯一的值，不建议用数组下标。",
+      "label": "acceptable",
+      "source": "人工标注：React 官方文档（Reconciliation）"
+    },
+    {
+      "id": "g33",
+      "question": "Vue 的 nextTick 是做什么的？",
+      "answer": "我主要准备的是 React，Vue 的 nextTick 没怎么复习到，这块先跳过吧。",
+      "label": "missing",
+      "source": "人工标注：未覆盖问题主题（答非所问型缺失）"
+    },
+    {
+      "id": "g34",
+      "question": "防抖和节流的区别是什么？",
+      "answer": "防抖是固定时间间隔触发一次，节流是等用户停止操作后再执行，两者只是名字不同。",
+      "label": "incorrect",
+      "source": "人工标注：概念互换（高频误答）"
+    },
+    {
+      "id": "g35",
+      "question": "Promise.allSettled 与 Promise.all 的区别是什么？",
+      "answer": "Promise.all 遇到任意一个 reject 就立即整体 reject，是 fail-fast；Promise.allSettled 会等所有 promise 都落定，返回每项 {status, value/reason} 的数组，不会因单项失败而整体 reject。",
+      "label": "correct",
+      "source": "人工标注：ECMAScript 语义（MDN）"
+    },
+    {
+      "id": "g36",
+      "question": "什么是事件委托？",
+      "answer": "事件委托是把子元素的事件监听绑到父元素上，利用事件冒泡，在父元素统一判断 e.target 处理，减少监听器数量，也方便动态新增子元素。",
+      "label": "acceptable",
+      "source": "人工标注：权威前端实践（DOM 事件模型）"
+    },
+    {
+      "id": "g37",
+      "question": "什么是 BFC？",
+      "answer": "BFC 是浏览器的一种布局模式，可以解决一些问题，平时写页面经常能用到。",
+      "label": "missing",
+      "source": "人工标注：空泛回答未覆盖机制与触发条件"
+    },
+    {
+      "id": "g38",
+      "question": "localStorage 的数据会随 HTTP 请求自动发送给服务器吗？",
+      "answer": "会，localStorage 和 Cookie 一样，每次请求都会自动放在请求头里发给服务器，所以不能存敏感数据。",
+      "label": "incorrect",
+      "source": "人工标注：混淆 Cookie 与 Web Storage"
+    },
+    {
+      "id": "g39",
+      "question": "const 声明的对象可以修改属性吗？",
+      "answer": "可以。const 只限制变量绑定不能被重新赋值，并不冻结对象本身；const obj = {} 后仍可 obj.a = 1，要完全不可变需要 Object.freeze。",
+      "label": "correct",
+      "source": "人工标注：ECMAScript 语义（MDN）"
+    },
+    {
+      "id": "g40",
+      "question": "let 声明的变量在声明前访问会怎样？",
+      "answer": "let 和 var 一样会提升并初始化为 undefined，所以声明前访问会返回 undefined。",
+      "label": "incorrect",
+      "source": "人工标注：混淆 var 提升与 let 的 TDZ"
     }
   ]
 }

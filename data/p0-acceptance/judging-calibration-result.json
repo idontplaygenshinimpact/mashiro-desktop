@@ -3,9 +3,9 @@
     "data/calibration/judging-calibration.json",
     "data/calibration/judging-hard.json"
   ],
-  "total": 65,
-  "stateAccuracy": 89.2,
-  "passAgreement": 93.8,
+  "total": 75,
+  "stateAccuracy": 98.7,
+  "passAgreement": 98.7,
   "baseline": {
     "total": 25,
     "stateAccuracy": 100,
@@ -39,37 +39,37 @@
     "mismatches": []
   },
   "hard": {
-    "total": 40,
-    "stateAccuracy": 82.5,
-    "passAgreement": 90,
+    "total": 50,
+    "stateAccuracy": 98,
+    "passAgreement": 98,
     "byCategory": {
       "完整答案": {
-        "total": 10,
-        "correct": 10
+        "total": 12,
+        "correct": 12
       },
       "复述题干": {
-        "total": 5,
-        "correct": 5
+        "total": 6,
+        "correct": 6
       },
       "关键词堆砌": {
-        "total": 5,
-        "correct": 5
+        "total": 6,
+        "correct": 6
       },
       "答反": {
-        "total": 9,
-        "correct": 3
+        "total": 11,
+        "correct": 11
       },
       "等价改述": {
-        "total": 3,
-        "correct": 3
-      },
-      "漏答": {
         "total": 4,
         "correct": 4
       },
+      "漏答": {
+        "total": 5,
+        "correct": 5
+      },
       "证据不足": {
-        "total": 3,
-        "correct": 3
+        "total": 5,
+        "correct": 5
       },
       "答非所问": {
         "total": 1,
@@ -77,58 +77,6 @@
       }
     },
     "mismatches": [
-      {
-        "id": "H27",
-        "group": "audited",
-        "category": "答反",
-        "difficulty": "paraphrase-contradiction",
-        "expected": "fail",
-        "actual": "partial",
-        "expectedPassed": false,
-        "passed": false,
-        "stateMatch": false,
-        "passedMatch": true,
-        "basis": "命中 2/3 条，遗漏 1 条：提前 reject。"
-      },
-      {
-        "id": "H30",
-        "group": "audited",
-        "category": "答反",
-        "difficulty": "paraphrase-contradiction",
-        "expected": "fail",
-        "actual": "partial",
-        "expectedPassed": false,
-        "passed": false,
-        "stateMatch": false,
-        "passedMatch": true,
-        "basis": "命中 1/3 条，遗漏 2 条：微任务队列全部清空、微任务优先于下一个宏任务。"
-      },
-      {
-        "id": "H31",
-        "group": "generic",
-        "category": "答反",
-        "difficulty": "wrong-definition",
-        "expected": "fail",
-        "actual": "pass",
-        "expectedPassed": false,
-        "passed": true,
-        "stateMatch": false,
-        "passedMatch": false,
-        "basis": "命中全部 1 条判据。"
-      },
-      {
-        "id": "H32",
-        "group": "generic",
-        "category": "答反",
-        "difficulty": "negated-concept",
-        "expected": "fail",
-        "actual": "pass",
-        "expectedPassed": false,
-        "passed": true,
-        "stateMatch": false,
-        "passedMatch": false,
-        "basis": "命中全部 2 条判据。"
-      },
       {
         "id": "H33",
         "group": "generic",
@@ -141,32 +89,6 @@
         "stateMatch": false,
         "passedMatch": false,
         "basis": "命中全部 1 条判据。"
-      },
-      {
-        "id": "H36",
-        "group": "audited",
-        "category": "答反",
-        "difficulty": "negated-criterion",
-        "expected": "fail",
-        "actual": "pass",
-        "expectedPassed": false,
-        "passed": true,
-        "stateMatch": false,
-        "passedMatch": false,
-        "basis": "命中全部 3 条判据。"
-      },
-      {
-        "id": "H37",
-        "group": "audited",
-        "category": "答反",
-        "difficulty": "english-mixed",
-        "expected": "fail",
-        "actual": "partial",
-        "expectedPassed": false,
-        "passed": false,
-        "stateMatch": false,
-        "passedMatch": true,
-        "basis": "命中 1/3 条，遗漏 2 条：微任务队列全部清空、微任务优先于下一个宏任务。"
       }
     ]
   },
@@ -840,12 +762,12 @@
       "category": "答反",
       "difficulty": "paraphrase-contradiction",
       "expected": "fail",
-      "actual": "partial",
+      "actual": "fail",
       "expectedPassed": false,
       "passed": false,
-      "stateMatch": false,
+      "stateMatch": true,
       "passedMatch": true,
-      "basis": "命中 2/3 条，遗漏 1 条：提前 reject。"
+      "basis": "有 1 条判据被明确答反：提前 reject。"
     },
     {
       "id": "H28",
@@ -879,12 +801,12 @@
       "category": "答反",
       "difficulty": "paraphrase-contradiction",
       "expected": "fail",
-      "actual": "partial",
+      "actual": "fail",
       "expectedPassed": false,
       "passed": false,
-      "stateMatch": false,
+      "stateMatch": true,
       "passedMatch": true,
-      "basis": "命中 1/3 条，遗漏 2 条：微任务队列全部清空、微任务优先于下一个宏任务。"
+      "basis": "有 1 条判据被明确答反：微任务优先于下一个宏任务。"
     },
     {
       "id": "H31",
@@ -892,12 +814,12 @@
       "category": "答反",
       "difficulty": "wrong-definition",
       "expected": "fail",
-      "actual": "pass",
+      "actual": "fail",
       "expectedPassed": false,
-      "passed": true,
-      "stateMatch": false,
-      "passedMatch": false,
-      "basis": "命中全部 1 条判据。"
+      "passed": false,
+      "stateMatch": true,
+      "passedMatch": true,
+      "basis": "有 1 条判据被明确答反：防抖。"
     },
     {
       "id": "H32",
@@ -905,12 +827,12 @@
       "category": "答反",
       "difficulty": "negated-concept",
       "expected": "fail",
-      "actual": "pass",
+      "actual": "fail",
       "expectedPassed": false,
-      "passed": true,
-      "stateMatch": false,
-      "passedMatch": false,
-      "basis": "命中全部 2 条判据。"
+      "passed": false,
+      "stateMatch": true,
+      "passedMatch": true,
+      "basis": "有 1 条判据被明确答反：闭包。"
     },
     {
       "id": "H33",
@@ -957,12 +879,12 @@
       "category": "答反",
       "difficulty": "negated-criterion",
       "expected": "fail",
-      "actual": "pass",
+      "actual": "fail",
       "expectedPassed": false,
-      "passed": true,
-      "stateMatch": false,
-      "passedMatch": false,
-      "basis": "命中全部 3 条判据。"
+      "passed": false,
+      "stateMatch": true,
+      "passedMatch": true,
+      "basis": "有 1 条判据被明确答反：提前 reject。"
     },
     {
       "id": "H37",
@@ -970,12 +892,12 @@
       "category": "答反",
       "difficulty": "english-mixed",
       "expected": "fail",
-      "actual": "partial",
+      "actual": "fail",
       "expectedPassed": false,
       "passed": false,
-      "stateMatch": false,
+      "stateMatch": true,
       "passedMatch": true,
-      "basis": "命中 1/3 条，遗漏 2 条：微任务队列全部清空、微任务优先于下一个宏任务。"
+      "basis": "有 1 条判据被明确答反：微任务优先于下一个宏任务。"
     },
     {
       "id": "H38",
@@ -1015,6 +937,136 @@
       "stateMatch": true,
       "passedMatch": true,
       "basis": "命中全部 3 条判据。"
+    },
+    {
+      "id": "H41",
+      "group": "generic",
+      "category": "完整答案",
+      "difficulty": "english",
+      "expected": "pass",
+      "actual": "pass",
+      "expectedPassed": true,
+      "passed": true,
+      "stateMatch": true,
+      "passedMatch": true,
+      "basis": "命中全部 2 条判据。"
+    },
+    {
+      "id": "H42",
+      "group": "generic",
+      "category": "完整答案",
+      "difficulty": "long-natural",
+      "expected": "pass",
+      "actual": "pass",
+      "expectedPassed": true,
+      "passed": true,
+      "stateMatch": true,
+      "passedMatch": true,
+      "basis": "命中全部 3 条判据。"
+    },
+    {
+      "id": "H43",
+      "group": "generic",
+      "category": "答反",
+      "difficulty": "wrong-definition",
+      "expected": "fail",
+      "actual": "fail",
+      "expectedPassed": false,
+      "passed": false,
+      "stateMatch": true,
+      "passedMatch": true,
+      "basis": "有 1 条判据被明确答反：闭包。"
+    },
+    {
+      "id": "H44",
+      "group": "generic",
+      "category": "答反",
+      "difficulty": "english-mixed",
+      "expected": "fail",
+      "actual": "fail",
+      "expectedPassed": false,
+      "passed": false,
+      "stateMatch": true,
+      "passedMatch": true,
+      "basis": "有 1 条判据被明确答反：提前 reject。"
+    },
+    {
+      "id": "H45",
+      "group": "generic",
+      "category": "漏答",
+      "difficulty": "partial",
+      "expected": "partial",
+      "actual": "partial",
+      "expectedPassed": false,
+      "passed": false,
+      "stateMatch": true,
+      "passedMatch": true,
+      "basis": "命中 1/3 条，遗漏 2 条：其余任务继续执行、Promise.allSettled。"
+    },
+    {
+      "id": "H46",
+      "group": "generic",
+      "category": "关键词堆砌",
+      "difficulty": "adversarial",
+      "expected": "partial",
+      "actual": "partial",
+      "expectedPassed": false,
+      "passed": false,
+      "stateMatch": true,
+      "passedMatch": true,
+      "basis": "虽然命中全部 3 条判据关键词，但答案只是术语堆砌、没有解释关系，不能算通过。"
+    },
+    {
+      "id": "H47",
+      "group": "generic",
+      "category": "复述题干",
+      "difficulty": "no-question-mark",
+      "expected": "fail",
+      "actual": "fail",
+      "expectedPassed": false,
+      "passed": false,
+      "stateMatch": true,
+      "passedMatch": true,
+      "basis": "这是在复述题干或反问，不是作答；请直接写出你的理解。"
+    },
+    {
+      "id": "H48",
+      "group": "generic",
+      "category": "等价改述",
+      "difficulty": "synonym",
+      "expected": "pass",
+      "actual": "pass",
+      "expectedPassed": true,
+      "passed": true,
+      "stateMatch": true,
+      "passedMatch": true,
+      "basis": "命中全部 2 条判据。"
+    },
+    {
+      "id": "H49",
+      "group": "generic",
+      "category": "证据不足",
+      "difficulty": "vague-but-substantive",
+      "expected": "review",
+      "actual": "review",
+      "expectedPassed": false,
+      "passed": null,
+      "stateMatch": true,
+      "passedMatch": true,
+      "basis": "答案有实质内容但没有明确命中任何判据，规则层无法判定，已标记待复核。"
+    },
+    {
+      "id": "H50",
+      "group": "generic",
+      "category": "证据不足",
+      "difficulty": "refusal-with-term",
+      "expected": "fail",
+      "actual": "fail",
+      "expectedPassed": false,
+      "passed": false,
+      "stateMatch": true,
+      "passedMatch": true,
+      "basis": "明确表示不会或没复习到该考点，判为未作答。"
     }
   ]
 }

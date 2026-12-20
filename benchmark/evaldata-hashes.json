@@ -1,11 +1,11 @@
 {
-  "ts": "2026-12-20T11:34:44.840Z",
+  "ts": "2026-12-20T12:09:01.719Z",
   "checks": {
     "questions": {
       "ok": true,
-      "count": 45,
-      "hash": "08404285c916582b",
-      "version": 3
+      "count": 57,
+      "hash": "0bc549caab7c26ce",
+      "version": 4
     },
     "classify": {
       "ok": true,
@@ -21,9 +21,9 @@
     },
     "judge-gold": {
       "ok": true,
-      "count": 30,
-      "hash": "536b0e134a913766",
-      "version": 3
+      "count": 40,
+      "hash": "93ac070839b27050",
+      "version": 4
     },
     "web-tasks": {
       "ok": true,

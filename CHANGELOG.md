@@ -4,6 +4,17 @@
 
 ## [Unreleased]
 
+### 判分规则与评测数据集（第二批）
+
+- 🎯 **判分器难例一致率 82.5% → 98.0%（49/50），基础集保持 25/25**：否定语境收窄到命中前 5 字（修「未命中」误当否定把 `LRU 淘汰` 判反）；答反短语按小句主语跳过其他判据点 + 中英同义归一（防抖/节流对比句不再互相误伤）；通用路径加否定感知（判据被直接否定 → 答反而非命中）；`AUDITED_RUBRICS` 新增防抖/节流/闭包正反说法并补 `提前 reject`/`微任务优先于下一个宏任务` 的中英文答反改写；`isExplicitRefusal` 覆盖「没复习到/不太会」。仅剩 H33（答非所问但提到"原型链"）如实保留
+- 🐛 **产品修复**：主进程 `tts:synth` 调 tts-server 时未带 `Authorization`，设置 `MIANSHI_TTS_TOKEN` 后实时合成全部 401 → 按环境变量附带 Bearer 头（未设置时行为不变）
+- 📚 **评测数据集补全（参照 SWE-bench 可执行判定 / HumanEval+ 边界断言 / TruthfulQA 对抗问法 / MT-Bench 相邻标签容差 / HELM 分类指标）**：
+  - `benchmark/questions.json` 45 → **57**（v4）：code +2（手写 `bind` 三要素、事件总线 `createEmitter`，参考实现实跑 PASS）、predict +4（async 同步段 / sort 字典序与 map(parseInt) / try-finally / typeof 与隐式转换，stdout 均 `node` 实测）、trace +2（渲染流水线、浏览器存储）、coverage +4（Vue3 响应式、TS 类型系统、错误监控、Vite vs Webpack）
+  - `benchmark/judge-gold.json` 30 → **40**（v4）：新增 HTTP 缓存、React key、Vue nextTick 缺失、防抖/节流互换、allSettled、事件委托、BFC 空泛、localStorage 混淆、const 可变性、let TDZ
+  - `data/calibration/judging-hard.json` 40 → **50**（v2）：英文定义对照、口语长答、闭包复制一份答反、英文否定答反、漏答、堆砌、无问号复述题干、同义改述、空泛 review、无术语软拒绝
+  - `benchmark/evaldata-hashes.json` 同步刷新（validate-evaldata 全绿）；`bench --judge-check` 未跑（零模型调用）
+- 文档：[产品问题修复与评测数据集补全](docs/Mashiro-产品问题修复与评测数据集补全-20261220.md)
+
 ### Electron 与前端安全加固
 
 - 🛡️ **Web 权限默认放行 → 最小权限**：此前未注册 `setPermissionRequestHandler`（Electron 默认放行全部权限请求）。新增 `lib/electron-permission-policy.ts`（纯函数 `decidePermission`）与主进程 `registerPermissionPolicy()`：仅 `KNOWN_WINDOWS` 中登记的本应用页面可申请，且只放行**音频采集**（语音作答；含 `video`/`unknown` 即拒）与**纯文本剪贴板写入**（复制命令）；摄像头/定位/通知/MIDI/openExternal/全屏/剪贴板读等一律拒绝

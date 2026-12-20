@@ -51,7 +51,7 @@ export const AUDITED_RUBRICS: PointRubric[] = [
   {
     point: "提前 reject",
     accept: ["先失败就整体失败", "一个失败立刻失败", "任意一个 reject 就 reject", "fail-fast", "立即 reject", "马上返回失败", "rejects immediately", "reject immediately", "immediately rejects", "rejects as soon as", "rejects right away"],
-    contradict: ["等全部完成才失败", "要等所有 promise 结束才 reject"],
+    contradict: ["等全部完成才失败", "要等所有 promise 结束才 reject", "都失败以后才", "都失败才整体返回失败", "after all of them fail", "after all promises fail", "only after all fail", "not reject early", "does not reject early", "doesn't reject early", "won't reject early", "never rejects early", "never reject early"],
   },
   {
     point: "其余任务继续执行",
@@ -97,7 +97,7 @@ export const AUDITED_RUBRICS: PointRubric[] = [
   },
   {
     point: "微任务队列全部清空",
-    accept: ["清空所有微任务", "微任务全部执行完", "把微任务队列清空", "microtask queue is fully drained", "microtask queue is drained", "drain the microtask queue", "all microtasks are cleared"],
+    accept: ["清空所有微任务", "微任务全部执行完", "把微任务队列清空", "microtask queue is fully drained", "microtask queue is drained", "drain the microtask queue", "all microtasks are cleared", "microtasks are cleared after each macrotask", "每个宏任务开始前会全部清空", "每个宏任务结束后清空微任务"],
     contradict: ["只执行一个微任务"],
   },
   {
@@ -108,7 +108,7 @@ export const AUDITED_RUBRICS: PointRubric[] = [
   {
     point: "微任务优先于下一个宏任务",
     accept: ["微任务先于宏任务", "先微后宏", "微任务优先级更高", "before the next macrotask", "run before the next macrotask", "microtasks run before macrotasks"],
-    contradict: ["宏任务先于微任务", "先宏后微"],
+    contradict: ["宏任务先于微任务", "先宏后微", "宏任务优先于微任务", "macrotasks run before microtasks", "macrotasks before microtasks", "macrotask before microtask", "macrotask runs before microtask"],
   },
   {
     point: "主线程微任务先",
@@ -166,6 +166,24 @@ export const AUDITED_RUBRICS: PointRubric[] = [
     point: "var 函数作用域共享",
     accept: ["共享同一个变量", "函数作用域共享", "共用一个 i"],
     contradict: ["每轮独立"],
+  },
+  // ---------- 通用高频概念（人工审过正反说法；防把"答成相邻概念 / 明确否定定义"判为命中） ----------
+  {
+    // 防抖 ≠ 节流：把"固定时间间隔触发"当防抖定义 = 概念互换，必须判答反
+    point: "防抖",
+    accept: ["等用户停止", "停止后再执行", "停止触发后再执行", "停止后才执行", "最后一次触发", "重新计时", "wait until", "after the user stops", "after user stops", "reset the timer", "restart the timer"],
+    contradict: ["固定时间间隔触发", "固定间隔触发", "固定频率触发", "每隔固定时间", "按固定频率", "fixed interval", "at a fixed interval", "every fixed interval"],
+  },
+  {
+    // 节流：按固定间隔触发（与防抖互为易混概念，双方都写反面说法，避免对比句误伤也避免互换答反被放过）
+    point: "节流",
+    accept: ["固定时间间隔触发", "固定间隔触发", "固定频率触发", "每隔固定时间", "按固定频率", "固定时间触发一次", "每个固定时间", "按固定间隔", "fixed interval", "at a fixed interval", "every fixed interval", "once every fixed"],
+    contradict: ["等用户停止", "停止后再执行", "停止触发后再执行", "停止后才执行", "after the user stops", "after user stops"],
+  },
+  {
+    point: "闭包",
+    accept: ["记住词法作用域", "记住定义时的作用域", "引用外层", "引用了外部", "词法环境", "函数和其词法", "外部变量的引用", "lexical scope", "lexical environment", "outer scope", "outer variable"],
+    contradict: ["复制了一份", "复制一份", "拷贝了一份", "拷贝一份", "把变量复制", "把变量拷贝", "copies the variable", "copy of the variable", "copied the variable"],
   },
 ];
 
@@ -244,8 +262,34 @@ function findRubric(point: string): PointRubric | undefined {
  * 这里看命中片段前面几个字是否是否定词，命中即视为"没在说反话"。
  */
 function isNegated(text: string, index: number): boolean {
-  const prefix = text.slice(Math.max(0, index - 4), index);
-  return /(不|没|未|无|非|别|勿)$/.test(prefix) || /(并不|并没有|没有|不用|无需|不会|不能|不是)$/.test(prefix);
+  // 命中片段紧前 4 字内出现否定词才算否定语境（去掉尾随空格/的，兼容"不算 提前 reject"这种带空格写法）。
+  // 不扩大到整句：否则"未命中时按 LRU 淘汰"里的「未命中」会被误当否定词，把正确答法判成答反。
+  const prefix = text.slice(Math.max(0, index - 5), index).replace(/[\s的]+$/, "");
+  return /(并不是|并非|不是|不算|不属于|不代表|不叫|没有|不会|不能|不用|无需|并不|不|没|未|无|非|别|勿)$/.test(prefix);
+}
+
+/** 答反短语匹配：若该短语所在小句在讲"别的"判据点（如判「防抖」时小句在说「节流是固定间隔触发」），跳过——
+ *  防止列举对比句把另一个概念的正确表述误当成对本判据的答反。 */
+function findContradiction(text: string, phrase: string, selfPoint: string, otherPoints: string[]): string | null {
+  const p = normalizeText(phrase);
+  if (!p) return null;
+  let from = 0;
+  for (;;) {
+    const idx = text.indexOf(p, from);
+    if (idx === -1) return null;
+    from = idx + p.length;
+    if (isNegated(text, idx)) continue;
+    let s = idx;
+    while (s > 0 && !/[，,。.；;！!？?\n]/.test(text[s - 1])) s--;
+    let e = idx + p.length;
+    while (e < text.length && !/[，,。.；;！!？?\n]/.test(text[e])) e++;
+    const clause = text.slice(s, e);
+    // 中英同义归一后再判"这句在讲哪个判据点"（debounce/throttle → 防抖/节流）
+    const clauseC = canonicalizeTech(clause);
+    const self = normalizeText(selfPoint);
+    if (self && !clauseC.includes(self) && otherPoints.some((op) => op && clauseC.includes(op))) continue;
+    return phrase;
+  }
 }
 
 /** 在文本里找"非否定语境"的片段（全部出现都被否定则视为没命中） */
@@ -261,25 +305,82 @@ function findAffirmed(text: string, phrase: string): string | null {
   }
 }
 
+/**
+ * 通用（无人工判据）覆盖判定，带否定语境感知：
+ *   hit       —— 判据片段/英文词/分片在半数以上以非否定语境出现（与 coversPoint 口径一致）
+ *   negated   —— 判据片段出现过，但全部处于否定语境（"这不是提前 reject"）→ 视作答反
+ *   none      —— 没出现
+ * 返回值只用于区分 hit / contradict，不改变 coversPoint 的对外行为。
+ */
+function coversPointAffirmed(answerText: string, point: string): "hit" | "negated" | "none" {
+  const a = canonicalizeTech(answerText);
+  const p = canonicalizeTech(point);
+  if (!p) return "none";
+  const needles = new Set<string>();
+  needles.add(p);
+  for (const t of p.match(/[a-z][a-z0-9._-]{3,}/g) || []) needles.add(t);
+  const parts = p.split(/[，,、\s（）()]+/).filter((s) => s.length >= 2);
+  const useParts = parts.length >= 2;
+  let hitParts = 0;
+  let sawNegated = false;
+  for (const n of needles) {
+    if (!n) continue;
+    let from = 0;
+    let affirmed = false;
+    for (;;) {
+      const idx = a.indexOf(n, from);
+      if (idx === -1) break;
+      if (isNegated(a, idx)) sawNegated = true;
+      else { affirmed = true; break; }
+      from = idx + n.length;
+    }
+    if (affirmed) return "hit";
+  }
+  if (useParts) {
+    for (const part of parts) {
+      let from = 0;
+      let affirmed = false;
+      for (;;) {
+        const idx = a.indexOf(part, from);
+        if (idx === -1) break;
+        if (isNegated(a, idx)) sawNegated = true;
+        else { affirmed = true; break; }
+        from = idx + part.length;
+      }
+      if (affirmed) hitParts++;
+    }
+    if (hitParts >= Math.ceil(parts.length / 2)) return "hit";
+  }
+  return sawNegated ? "negated" : "none";
+}
+
 /** 判一条要点：contradict 优先（答反不能被 accept 里的关键词救回），但否定句不算答反 */
 function judgePoint(answerText: string, point: string): PointJudgement {
   const a = normalizeText(answerText);
   const rubric = findRubric(point);
   if (rubric) {
+    const selfNorm = normalizeText(point);
+    const otherPoints = AUDITED_RUBRICS.map((r) => normalizeText(r.point)).filter((p) => p && p !== selfNorm);
     for (const bad of rubric.contradict) {
-      const hit = findAffirmed(a, bad);
+      const hit = findContradiction(a, bad, point, otherPoints);
       if (hit) return { point, verdict: "contradict", evidence: hit };
     }
     for (const good of rubric.accept) {
       const hit = findAffirmed(a, good);
       if (hit) return { point, verdict: "hit", evidence: hit };
     }
+    // 判据本身被直接否定（"不算提前 reject"）→ 答反；同义/英文/分片兜底仍按原口径算命中
+    const direct = findAffirmed(a, point);
+    if (direct) return { point, verdict: "hit", evidence: direct };
+    const np = normalizeText(point);
+    if (np && a.includes(np)) return { point, verdict: "contradict", evidence: "判据被否定" };
     if (coversPoint(answerText, point)) return { point, verdict: "hit", evidence: point };
     return { point, verdict: "miss", evidence: "" };
   }
-  return coversPoint(answerText, point)
-    ? { point, verdict: "hit", evidence: point }
-    : { point, verdict: "miss", evidence: "" };
+  const g = coversPointAffirmed(answerText, point);
+  if (g === "hit") return { point, verdict: "hit", evidence: point };
+  if (g === "negated") return { point, verdict: "contradict", evidence: "判据被否定" };
+  return { point, verdict: "miss", evidence: "" };
 }
 
 /**
@@ -372,7 +473,7 @@ export function isQuestionEcho(answer: unknown): boolean {
 /** 明确表示不会/没复习：没有命中任何判据时判 fail，不进入待复核（避免"不知道"长句被当实质答案） */
 export function isExplicitRefusal(answer: unknown): boolean {
   const t = normalizeText(answer);
-  return /(^|[，。,.!！?\s])(不知道|不记得|没复习|没看过|没学到|忘了|忘记了|答不上来|不会)([，。,.!！?\s]|$)/.test(t);
+  return /(^|[，。,.!！?\s])(不知道|不记得|没复习到?|没看过|没学到|忘了|忘记了|答不上来|不会|不太会)([，。,.!！?\s]|$)/.test(t);
 }
 
 /**

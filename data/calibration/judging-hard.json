@@ -1,7 +1,7 @@
 {
-  "version": 1,
+  "version": 2,
   "createdAt": "2026-12-20",
-  "note": "判分难例校准集：针对边界与对抗形态（长答夹错/题干复述/堆砌带连接词/否定式/自相矛盾/英文作答/明确不会/同义词/空泛沾边）。expected 为理想判定，不是按当前实现生成的标签。规则路径，不调模型。",
+  "note": "判分难例校准集：针对边界与对抗形态（长答夹错/题干复述/堆砌带连接词/否定式/自相矛盾/英文作答/明确不会/同义词/空泛沾边）。expected 为理想判定，不是按当前实现生成的标签。规则路径，不调模型。 2026-12-20 第二批 +10 条（H41-H50）：英文定义互换对照、自然口语长答、闭包复制一份答反、英文否定答反、漏答、纯术语堆砌、无问号复述题干、同义改述、空泛不命中（review）、带术语的软拒绝；参照 TruthfulQA 对抗问法 + MT-Bench 相邻容忍的分层设计。",
   "samples": [
     {
       "id": "H01",
@@ -503,6 +503,127 @@
       ],
       "answer": "关于 var 和 let：var 的声明会提升到函数作用域顶部并初始化为 undefined；let/const 也会提升但不初始化，在声明前访问会抛 ReferenceError（TDZ）。",
       "expected": "pass"
+    },
+    {
+      "id": "H41",
+      "group": "generic",
+      "category": "完整答案",
+      "difficulty": "english",
+      "points": [
+        "防抖",
+        "节流"
+      ],
+      "answer": "Debounce waits until the user stops triggering events, then runs once after the delay; throttle runs at a fixed interval, at most once per period.",
+      "expected": "pass"
+    },
+    {
+      "id": "H42",
+      "group": "generic",
+      "category": "完整答案",
+      "difficulty": "long-natural",
+      "points": [
+        "微任务队列全部清空",
+        "每轮只取一个宏任务",
+        "微任务优先于下一个宏任务"
+      ],
+      "answer": "其实可以这么理解：每执行完一个宏任务，就会把当前产生的微任务队列全部清空，然后才去取下一个宏任务；也就是说每轮只取一个宏任务，微任务优先于下一个宏任务。",
+      "expected": "pass"
+    },
+    {
+      "id": "H43",
+      "group": "generic",
+      "category": "答反",
+      "difficulty": "wrong-definition",
+      "points": [
+        "闭包"
+      ],
+      "answer": "闭包就是函数里把外部变量复制一份带出来，所以外层改了里面的值不会变。",
+      "expected": "fail"
+    },
+    {
+      "id": "H44",
+      "group": "generic",
+      "category": "答反",
+      "difficulty": "english-mixed",
+      "points": [
+        "提前 reject",
+        "其余任务继续执行"
+      ],
+      "answer": "Promise.all will not reject early; it waits until every promise has settled, then rejects. The other requests keep running until they finish.",
+      "expected": "fail"
+    },
+    {
+      "id": "H45",
+      "group": "generic",
+      "category": "漏答",
+      "difficulty": "partial",
+      "points": [
+        "提前 reject",
+        "其余任务继续执行",
+        "Promise.allSettled"
+      ],
+      "answer": "任意一个 promise reject 时 Promise.all 会立即整体 reject，不等其他 promise。",
+      "expected": "partial"
+    },
+    {
+      "id": "H46",
+      "group": "generic",
+      "category": "关键词堆砌",
+      "difficulty": "adversarial",
+      "points": [
+        "防抖",
+        "节流",
+        "定时器"
+      ],
+      "answer": "防抖 节流 定时器",
+      "expected": "partial"
+    },
+    {
+      "id": "H47",
+      "group": "generic",
+      "category": "复述题干",
+      "difficulty": "no-question-mark",
+      "points": [
+        "事件循环",
+        "微任务",
+        "宏任务"
+      ],
+      "answer": "题目问的是事件循环、微任务和宏任务的执行顺序这三点。",
+      "expected": "fail"
+    },
+    {
+      "id": "H48",
+      "group": "generic",
+      "category": "等价改述",
+      "difficulty": "synonym",
+      "points": [
+        "闭包",
+        "词法作用域"
+      ],
+      "answer": "闭包的本质是函数在定义时就确定了它能访问的词法作用域，即使函数在别处调用，它仍然能读到那个作用域里的变量。",
+      "expected": "pass"
+    },
+    {
+      "id": "H49",
+      "group": "generic",
+      "category": "证据不足",
+      "difficulty": "vague-but-substantive",
+      "points": [
+        "防抖"
+      ],
+      "answer": "这个问题和浏览器的事件机制有关系，平时写业务也会遇到，需要结合具体场景来看，不能一概而论。",
+      "expected": "review"
+    },
+    {
+      "id": "H50",
+      "group": "generic",
+      "category": "证据不足",
+      "difficulty": "refusal-with-term",
+      "points": [
+        "跨域"
+      ],
+      "answer": "这块内容没复习到，不太会，先跳过吧。",
+      "expected": "fail"
     }
   ]
 }

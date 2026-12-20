@@ -16,7 +16,7 @@
 | **岗位候选题与周回顾** | 从岗位缺口生成候选题：题库匹配取测试断言作判据，无匹配则拟写并标「待核对」；采纳 → 入题库 → 作答结果自动写回原考点。周回顾展示三项指标（推荐后开始练习 / 到期复测完成 / 完成复测通过）与已练/仍漏答/已验证记录；推荐曝光记入 `recommendation_events`（v15），无曝光数据时退回近似口径并标注。 | 候选与复测脚本通过；`tests/recommendation-exposure.test.mjs`；真实面经抓取与一周自然观察待验。[P1 验收](docs/Mashiro-备考教练P1-验收记录.md) · [P2 验收](docs/Mashiro-备考教练P2-验收记录.md) |
 | **本机 Agent 伴侣** | 桌宠汇总 DSH、OpenCode、Codex 与 Claude Code 的本地会话。驾驶舱能回看时间线、处理提醒或关联任务。并行会话分别限频，勿扰结束后可收到一条汇总。 | 四源真实数据只读回填 615 会话；两路并发时间线查询互不串扰；逐源明细由 `scripts/verify-agent-sources.mjs` 复跑。[陪伴验收](docs/Mashiro-数据回流与本机Agent陪伴-验收记录.md) |
 | **安全与隐私底座** | 安全事件哈希链（可定位篡改）+ 自检项 + `/api/security/report`；`MIANSHI_EGRESS_POLICY` 模型端点出境策略；`MIANSHI_MASK_PII=1` 出站脱敏；`/api/privacy/export`（排除 settings/密钥）与 `/api/privacy/clear`（需 `confirm="DELETE"`）；驾驶舱安全块；Electron 侧 4 窗口全部 `contextIsolation+sandbox`/`nodeIntegration:false`、IPC sender 白名单、外链与导航限制、`will-attach-webview` 拦截、Web 权限最小化（仅受信窗口音频采集与纯文本剪贴板写入）、6 入口 CSP 收紧、本机服务常量时间 Bearer 校验。 | 8 个安全/隐私回归文件 + `tests/electron-security.test.mjs`（15 项护栏）覆盖；口径与未做项见 [安全设施与风控方案](docs/Mashiro-安全设施现状与风险管控方案-20261220.md) 与 [Electron 与前端安全评估](docs/Mashiro-Electron与前端安全评估-20261220.md)。 |
-| **工程质量与产品审计** | 全仓逐文件审计（705 文件 / 149 个 lib 实现 / 163 条路由 / 215 个测试文件）；无 UI 调用方路由均为内部/自动化/框架调用，无 DEAD 功能断点；判分校准集 65 条（基础 25 + 难例 40）+ 回归门禁；对话支持多会话并记住上次会话。 | [全仓审计报告](docs/Mashiro-全仓文件审计报告.md) · [产品问题与解决方法](docs/Mashiro-产品问题与解决方法-20261220.md) |
+| **工程质量与产品审计** | 全仓逐文件审计（705 文件 / 149 个 lib 实现 / 163 条路由 / 215 个测试文件）；无 UI 调用方路由均为内部/自动化/框架调用，无 DEAD 功能断点；判分校准集 75 条（基础 25 + 难例 50）+ 回归门禁；对话支持多会话并记住上次会话。 | [全仓审计报告](docs/Mashiro-全仓文件审计报告.md) · [产品问题与解决方法](docs/Mashiro-产品问题与解决方法-20261220.md) |
 
 **当前待办（均需真实环境或自然时间，不伪造结论）**：
 
@@ -32,7 +32,7 @@
 - [作品集案例页（本地浏览器打开）](docs/portfolio/index.html) · [演示启动、APK 下载与复现](docs/春招作品集-启动与复现.md) · [90 秒视频分镜](docs/春招作品集-90秒视频分镜.md)
 - [评分回流前的桌面推荐](docs/assets/phone-review/01-before-review.png) · [评分回流后的桌面推荐](docs/assets/phone-review/02-after-review.png)
 - [自动化命令与历史测量](#工程质量门禁)
-- [产品问题与解决方法](docs/Mashiro-产品问题与解决方法-20261220.md) · [产品差异与竞品对标](docs/Mashiro-产品差异与竞品对标-20261220.md) · [安全设施与风控方案](docs/Mashiro-安全设施现状与风险管控方案-20261220.md) · [Electron 与前端安全评估](docs/Mashiro-Electron与前端安全评估-20261220.md) · [判分评测升级](docs/Mashiro-判分评测升级-20261220.md)
+- [产品问题与解决方法](docs/Mashiro-产品问题与解决方法-20261220.md) · [产品差异与竞品对标](docs/Mashiro-产品差异与竞品对标-20261220.md) · [安全设施与风控方案](docs/Mashiro-安全设施现状与风险管控方案-20261220.md) · [Electron 与前端安全评估](docs/Mashiro-Electron与前端安全评估-20261220.md) · [判分评测升级](docs/Mashiro-判分评测升级-20261220.md) · [产品问题修复与评测数据集补全](docs/Mashiro-产品问题修复与评测数据集补全-20261220.md)
 
 **本地复跑（2026-12-20）**。`npm test` 全绿（最新数字见[工程质量门禁](#工程质量门禁)）；`npm run lint`、`npm run typecheck`、`npm run typecheck:desktop` 均 0；`npm run verify:card-sync-e2e` 通过；`node --experimental-strip-types scripts/verify-mobile-sim.mjs` 11/11。**注意**：宿主若预设 `NODE_TLS_REJECT_UNAUTHORIZED=0`，2 项 TLS 测试会假红，请用 `env -u NODE_TLS_REJECT_UNAUTHORIZED npm test`。
 
@@ -407,7 +407,7 @@ mashiro-desktop/                    # 宿主 + 插件（插件化架构，见 do
 ├── mcp-server.mjs                  # MCP Server（13 工具 → 外部 agent）
 ├── skills/                         # 12 个技能（SKILL.md 声明 + 可选 skill.mjs 可编程）
 ├── project-guide-skill/            # 可移植 skill 包（纯提示词，任意 agent 加载即用）
-├── benchmark/                      # 双层评测数据集（questions 45 / classify 16 / detect 12 / judge-gold 30 / static 12 / web-tasks 19；Layer B mock agent 场景 19）+ 报告 + 趋势
+├── benchmark/                      # 双层评测数据集（questions 57 / classify 16 / detect 12 / judge-gold 40 / static 12 / web-tasks 19；Layer B mock agent 场景 19）+ 报告 + 趋势
 ├── scripts/                        # 评测/导入/语音/发布/巡检工具（76 个 .mjs + 语音训练 26 个 Python：含 shot-panel UI 审计、
 │                                   #   _asr-ab ASR 回归、kb-eval 检索三条基线对比、gen-renderer-sizes 体积实测、web-task-bench 端到端任务）
 ├── tests/                          # 215 个测试文件（2026-12-20：1647 单元 + 40 集成，mock LLM 无 key 可跑）
@@ -556,7 +556,7 @@ npm run dist    # release/ 下 NSIS 安装包 + 便携版
 - [x] Android 复习卡与短面试、桌面评分回流和定点复测归并（逻辑与模拟环境）
 - [x] 按岗位推荐练习、仓库证据核对、项目追问接复测
 - [x] 岗位缺口候选题（来源/判据/待核对/采纳写回）与周回顾三项指标
-- [x] 推荐曝光埋点（v15 `recommendation_events`）+ 判分校准集 65 条（基础 25 + 难例 40）与回归门禁
+- [x] 推荐曝光埋点（v15 `recommendation_events`）+ 判分校准集 75 条（基础 25 + 难例 50）与回归门禁
 - [x] 安全与隐私底座：安全事件哈希链、模型端点出境策略、出站 PII 脱敏、隐私导出/清除、驾驶舱安全块
 - [x] 对话多会话（原生/React/Vue：记住上次会话 + 新建独立会话）
 - [ ] 最新 APK 的物理真机全流程与录屏（飞行模式评分 / 强杀重开 / 补传）
@@ -585,7 +585,7 @@ npm run dist    # release/ 下 NSIS 安装包 + 便携版
 - [x] 三态渲染层补口：Vue 侧全 Tab 渲染护栏（`tests/vue-tabs.render.test.mjs`）+ 未登记 Tab 不再静默挂错面板（与 React 侧同形守卫）
 - [ ] 开机自启（写注册表 / `app.setLoginItemSettings`，当前需手动双击启动或桌面快捷方式）
 - [x] 知识库精排接 UI（`/api/knowledge/paragraphs/search-reranked` 与 `/api/knowledge/followups-to-cards` 已接入 KB 面板，含段落索引统计）
-- [ ] 判官长官方差控制（金标已扩到 30 组，待有模型重跑校验 + 更多抽检）
+- [ ] 判官长官方差控制（金标已扩到 40 组，待有模型重跑校验 + 更多抽检）
 - [ ] 评测集全量扩容（questions → 60+，渐进积累）
 - [ ] P2 动作层（情绪→Live2D 动作映射）、P3 反思闭环（trace 失败模式 → 调整技能/提示词）
 - [ ] Monorepo / PKCE / 受信任面板宿主（放后可选）

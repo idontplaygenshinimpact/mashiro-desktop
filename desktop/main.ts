@@ -1117,8 +1117,11 @@ safeHandle("tts:synth", async (_e, { text }: { text?: unknown }) => {
       if (p.mode === "preset") return { ok: true, kind: "preset", path: p.path, scene: p.scene };
     }
     const ttsPort = Number(process.env.MIANSHI_TTS_PORT) || 8900;
+    // 鉴权头配套：tts-server 支持 MIANSHI_TTS_TOKEN；此前这里不带 Authorization，设了 token 的部署合成会 401
+    const ttsToken = process.env.MIANSHI_TTS_TOKEN || "";
     const res = await fetch(`http://127.0.0.1:${ttsPort}/api/tts/synthesize`, {
-      method: "POST", headers: { "Content-Type": "application/json" },
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...(ttsToken ? { Authorization: `Bearer ${ttsToken}` } : {}) },
       body: JSON.stringify({ text: clean }),
       signal: AbortSignal.timeout(20000),
     });

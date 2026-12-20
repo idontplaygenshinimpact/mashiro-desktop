@@ -1,9 +1,9 @@
 {
-  "version": 3,
+  "version": 4,
   "meta": {
     "generatedBy": "迁移脚本/人工",
-    "updatedAt": "2026-12-20T11:30:00.000Z",
-    "note": "讲解质量评测集 v2：客观可判定为主（对标 SWE-bench 的判定逻辑，领域换成前端面试题）。题型：code=提取讲解中JS代码跑测试断言；predict=跑代码比对stdout；coverage=讲解文本命中必考要点。Judge 双评仅作辅助分。 2026-12-20 新增 7 道 predict 难例（输出经 node 实测，覆盖 var/let 循环、async/await、allSettled、提升、this、then 链展开）。"
+    "updatedAt": "2026-12-20T12:20:00.000Z",
+    "note": "讲解质量评测集 v2：客观可判定为主（对标 SWE-bench 的判定逻辑，领域换成前端面试题）。题型：code=提取讲解中JS代码跑测试断言；predict=跑代码比对stdout；coverage=讲解文本命中必考要点；trace=依据给定材料作答。Judge 双评仅作辅助分。2026-12-20 第二批：新增 12 题（code 2：bind/事件总线；predict 4：async 同步段/sort 字典序与 map(parseInt)/try-finally/typeof 与隐式转换，输出经 node 实测；trace 2：渲染流水线/浏览器存储；coverage 4：Vue3 响应式/TS 类型系统/错误监控/构建工具），参照 SWE-bench/LiveCodeBench 的可执行判定、HumanEval+ 的边界断言与 TruthfulQA 的材料约束设计。"
   },
   "questions": [
     {
@@ -601,6 +601,191 @@
         "执行顺序"
       ],
       "source": "人工构造难例（2026-12-20；输出经 node 实测）"
+    },
+    {
+      "id": "q46",
+      "title": "手写 bind（this 绑定 + 柯里化 + new 优先级）",
+      "question": "手写一个 bind(fn, ctx, ...args) 函数：返回新函数，调用时 this 指向 ctx 且支持分次传参；当返回的新函数被 new 调用时，this 绑定失效、实例能继承原函数的原型。说明 bind 与 call/apply 的区别。",
+      "type": "code",
+      "fn": "bind",
+      "test": "function greet(a, b) { return this.name + \":\" + a + \",\" + b; }\nif (typeof bind !== \"function\") { console.error(\"bind fail: 未定义 bind\"); process.exit(1); }\nconst bound = bind(greet, { name: \"A\" }, 1);\nif (typeof bound !== \"function\") { console.error(\"bind fail: 未返回函数\"); process.exit(1); }\nif (bound(2) !== \"A:1,2\") { console.error(\"bind fail: this 或参数错误 -> \" + bound(2)); process.exit(1); }\nif (greet.call({ name: \"B\" }, 1, 2) !== \"B:1,2\") { console.error(\"bind fail: 污染了原函数\"); process.exit(1); }\nfunction Point(x, y) { this.x = x; this.y = y; }\nconst BoundPoint = bind(Point, { x: 0 }, 7);\nconst p = new BoundPoint(9);\nif (p.x !== 7 || p.y !== 9) { console.error(\"bind fail: new 调用未忽略 this 绑定或参数错误\"); process.exit(1); }\nif (!(p instanceof Point)) { console.error(\"bind fail: 实例未继承原函数原型\"); process.exit(1); }\nconsole.log(\"PASS\");",
+      "must_cover": [
+        "bind",
+        "this",
+        "柯里化",
+        "call",
+        "apply",
+        "new",
+        "原型"
+      ],
+      "source": "人工整理：经典前端手写题（bind 三要素：this 绑定 / 柯里化 / new 优先级）"
+    },
+    {
+      "id": "q47",
+      "title": "手写事件总线 createEmitter（on/once/off/emit）",
+      "question": "手写一个事件总线：实现 createEmitter() 返回对象，支持 on(event, fn)、once(event, fn)、off(event, fn)、emit(event, ...args)；on/once 返回取消订阅函数（调用即移除）；emit 有监听器执行并返回 true，无监听器返回 false。说明 once 如何基于 on 实现。",
+      "type": "code",
+      "fn": "createEmitter",
+      "test": "const ee = createEmitter();\nlet n = 0;\nconst off = ee.on(\"a\", (x) => { n += x; });\nif (typeof off !== \"function\") { console.error(\"emitter fail: on 应返回取消订阅函数\"); process.exit(1); }\nif (ee.emit(\"a\", 2) !== true) { console.error(\"emitter fail: 有监听时 emit 应返回 true\"); process.exit(1); }\noff();\nee.emit(\"a\", 5);\nif (n !== 2) { console.error(\"emitter fail: off 后仍被触发，n=\" + n); process.exit(1); }\nlet m = 0;\nconst offOnce = ee.once(\"b\", () => { m++; });\nee.emit(\"b\"); ee.emit(\"b\");\nif (m !== 1) { console.error(\"emitter fail: once 应只触发一次，实际 \" + m); process.exit(1); }\noffOnce();\nlet k = 0;\nconst h = () => { k++; };\nee.on(\"c\", h); ee.off(\"c\", h); ee.emit(\"c\");\nif (k !== 0) { console.error(\"emitter fail: off 未移除指定监听\"); process.exit(1); }\nif (ee.emit(\"none\") !== false) { console.error(\"emitter fail: 无监听时 emit 应返回 false\"); process.exit(1); }\nconsole.log(\"PASS\");",
+      "must_cover": [
+        "on",
+        "once",
+        "off",
+        "emit",
+        "取消",
+        "监听器"
+      ],
+      "source": "人工整理：经典前端手写题（发布订阅 + 取消订阅语义）"
+    },
+    {
+      "id": "q48",
+      "title": "async 函数同步执行到首个 await",
+      "question": "写出下面代码的完整输出顺序，并说明原因：\n\nasync function foo() {\n  console.log(\"A\");\n  await Promise.resolve();\n  console.log(\"B\");\n}\nconsole.log(\"C\");\nfoo();\nconsole.log(\"D\");",
+      "type": "predict",
+      "expected_stdout": "C\nA\nD\nB",
+      "must_cover": [
+        "async",
+        "await",
+        "微任务",
+        "同步",
+        "执行顺序"
+      ],
+      "source": "人工构造（2026-12-20；输出经 node 实测）"
+    },
+    {
+      "id": "q49",
+      "title": "默认 sort 字典序与 map(parseInt) 陷阱",
+      "question": "写出下面两行代码各自的输出，并说明原因：\n\nconsole.log([10, 9, 1].sort().join(\",\"));\nconsole.log([1, 2, 3].map(parseInt).join(\",\"));",
+      "type": "predict",
+      "expected_stdout": "1,10,9\n1,NaN,NaN",
+      "must_cover": [
+        "sort",
+        "字典序",
+        "map",
+        "parseInt",
+        "基数"
+      ],
+      "source": "人工构造（2026-12-20；输出经 node 实测）"
+    },
+    {
+      "id": "q50",
+      "title": "try/finally 中 return 与 finally 的执行顺序",
+      "question": "写出下面代码的完整输出顺序，并说明原因：\n\nfunction f() {\n  try { return 1; } finally { console.log(\"finally\"); }\n}\nconsole.log(f());",
+      "type": "predict",
+      "expected_stdout": "finally\n1",
+      "must_cover": [
+        "try",
+        "finally",
+        "return",
+        "执行顺序"
+      ],
+      "source": "人工构造（2026-12-20；输出经 node 实测）"
+    },
+    {
+      "id": "q51",
+      "title": "typeof null 与隐式类型转换",
+      "question": "写出下面代码的完整输出（一行一个 console.log 的输出），并说明原因：\n\nconsole.log(typeof null);\nconsole.log(null == undefined, null === undefined);\nconsole.log(JSON.stringify([] + []), JSON.stringify([] + {}));",
+      "type": "predict",
+      "expected_stdout": "object\ntrue false\n\"\" \"[object Object]\"",
+      "must_cover": [
+        "typeof",
+        "null",
+        "==",
+        "===",
+        "类型转换"
+      ],
+      "source": "人工构造（2026-12-20；输出经 node 实测）"
+    },
+    {
+      "id": "t5",
+      "title": "浏览器渲染流水线（材料题）",
+      "type": "trace",
+      "context": "浏览器解析 HTML 生成 DOM 树，解析 CSS 生成 CSSOM；DOM 与 CSSOM 合成渲染树（Render Tree），只包含可见节点。随后进入布局（Layout/重排）计算几何位置与大小，再进入绘制（Paint）生成绘制指令、合成（Composite）上屏。修改几何属性（宽高、位置、display）会触发布局和绘制，即重排；只修改颜色、背景、visibility 等不影响布局的属性只触发重绘。transform、opacity 可由合成线程处理，不触发布局。",
+      "question": "根据下面材料回答问题：浏览器从解析 HTML/CSS 到页面显示经历哪些阶段？修改哪些属性会触发重排、哪些只触发重绘？请依据材料回答。",
+      "must_cover": [
+        "DOM",
+        "CSSOM",
+        "渲染树",
+        "布局",
+        "绘制",
+        "重排",
+        "重绘"
+      ],
+      "source": "人工整理：经典前端面试题（材料题）"
+    },
+    {
+      "id": "t6",
+      "title": "浏览器存储（材料题）",
+      "type": "trace",
+      "context": "Cookie 由服务器通过 Set-Cookie 下发，容量约 4KB，每次同源请求都会自动携带，可设置 HttpOnly 禁止脚本读取、Secure 仅 HTTPS 发送。localStorage 容量约 5MB，仅存字符串，同源共享且永不过期，不会随请求自动发送。sessionStorage 容量同样约 5MB，同源同标签页隔离，标签页关闭即清除。IndexedDB 是浏览器内嵌的事务型数据库，可存大量结构化数据，支持异步读写与索引。",
+      "question": "根据下面材料回答问题：Cookie、localStorage、sessionStorage、IndexedDB 各自的特点与适用场景是什么？为什么敏感令牌优先放 HttpOnly Cookie 而不是 localStorage？请依据材料回答。",
+      "must_cover": [
+        "Cookie",
+        "localStorage",
+        "sessionStorage",
+        "IndexedDB",
+        "HttpOnly",
+        "容量",
+        "同源"
+      ],
+      "source": "人工整理：经典前端面试题（材料题）"
+    },
+    {
+      "id": "q52",
+      "title": "Vue3 响应式原理（Proxy）",
+      "question": "完整讲解 Vue3 响应式系统：Proxy 相比 Object.defineProperty 的优势、依赖收集与触发更新流程、effect 与调度器。",
+      "type": "coverage",
+      "must_cover": [
+        "Proxy",
+        "Reflect",
+        "依赖收集",
+        "触发更新",
+        "effect",
+        "Vue3"
+      ],
+      "source": "人工整理：经典前端面试题（经验提炼）"
+    },
+    {
+      "id": "q53",
+      "title": "TypeScript 类型系统",
+      "question": "讲解 TypeScript 的类型系统要点：泛型、类型收窄（narrowing）、unknown 与 any 的区别、类型擦除与运行时校验的边界。",
+      "type": "coverage",
+      "must_cover": [
+        "泛型",
+        "类型收窄",
+        "unknown",
+        "any",
+        "类型擦除"
+      ],
+      "source": "人工整理：经典前端面试题（经验提炼）"
+    },
+    {
+      "id": "q54",
+      "title": "前端错误监控与上报",
+      "question": "讲解前端错误监控方案：window.onerror、unhandledrejection、资源加载错误捕获、sourcemap 还原、采样与上报可靠性。",
+      "type": "coverage",
+      "must_cover": [
+        "onerror",
+        "unhandledrejection",
+        "sourcemap",
+        "采样",
+        "上报"
+      ],
+      "source": "人工整理：经典前端面试题（经验提炼）"
+    },
+    {
+      "id": "q55",
+      "title": "Vite 与 Webpack 的构建差异",
+      "question": "对比 Vite 与 Webpack：开发阶段各自如何工作（原生 ESM / 预构建 / HMR）、生产打包工具（Rollup / Webpack）以及差异带来的取舍。",
+      "type": "coverage",
+      "must_cover": [
+        "ESM",
+        "esbuild",
+        "Rollup",
+        "HMR",
+        "预构建"
+      ],
+      "source": "人工整理：经典前端面试题（经验提炼）"
     }
   ]
 }
