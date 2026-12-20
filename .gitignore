@@ -33,6 +33,9 @@ coverage/
 Thumbs.db
 .DS_Store
 
+# 本地 coding agent 项目级配置（含本机绝对路径，且 Pi 默认需信任项目才加载）
+.pi/
+
 # 临时
 *.tmp
 

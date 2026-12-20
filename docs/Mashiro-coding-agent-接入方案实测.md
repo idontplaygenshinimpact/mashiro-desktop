@@ -10,9 +10,28 @@
 | `codex` | 0.172.0，支持 `exec` 无头、`mcp` 子命令、`-m/--model`、`-s/--sandbox` |
 | `opencode` | 1.19.3，支持 `serve` 无头、`acp`、`mcp`、`--prompt` |
 | `dsh` | 0.2.2-rc.5 |
+| **`pi`** | 1.10.0（`@earendil-works/pi-coding-agent`；旧包 `@mariozechner/pi-coding-agent` 已废弃）。支持 `--print/-p` 无头、`--mode json/rpc`、`pi mcp`、`--no-mcp`、TypeScript 扩展、Skills、Prompt Templates |
 | **Mashiro MCP server** | `node mcp-server.mjs` stdio 启动，标准客户端握手 **533ms / 13 个工具**，样例：`search_posts, solve_question, get_study_plan, start_interview, get_personal_profile` |
 
 关键结论：**Mashiro 本身已是标准 MCP server**，这是三种方案里最重要的既有资产。
+
+### Pi 专项实测（2026-12-20 追加）
+
+用户要求「再下载个 Pi 看看」，已安装并实测（**不烧模型**）：
+
+| 项 | 结果 |
+|---|---|
+| 安装 | `npm install -g @earendil-works/pi-coding-agent` → 1.10.0，121 包，52s |
+| MCP 能力 | **有内置 MCP**（`pi mcp add/list`，`--no-mcp` 开关）——旧文档说「No MCP」已过时 |
+| 挂载 Mashiro | `pi mcp add mashiro -- node D:/mianshi-agent/mcp-server.mjs` → **`connected, 13 tools`**，工具列表与标准客户端一致 |
+| 项目级配置 | `.pi/mcp.json` 需「信任项目」才加载；非交互下被忽略，属安全设计，不应绕过 |
+| 模型目录 | `pi --list-models` 含 `claude-haiku-5-5` 等 16 个 Anthropic 模型——这解释了账单里 haiku 的来源：是环境/工具预置的模型目录，不是我主动调用了 haiku |
+
+**Pi 的差异化价值**：极简内核（read/write/edit/bash 四工具）、无子 agent、无 plan mode、强扩展（TypeScript 扩展/Skills/Pi Packages）。它比 Claude Code / Codex 更接近「可嵌入的引擎」——文档明确把它作为 OpenClaw 的底层引擎、支持 SDK 与 RPC 模式。
+
+**对 Mashiro 的意义**：Pi 是方案③（混合）里比 Claude Code / Codex 更合适的执行层候选——它轻、可嵌入、有 MCP、有 RPC 模式。但「无子 agent、无 plan mode」意味着编排逻辑要自己写，正好与「当前 agent 做编排」的分工互补。
+
+（注：项目级 `.pi/mcp.json` 是实测产物，已保留在仓库供参考；全局 `~/.pi/agent/mcp.json` 为验证用，用户可自行删除。）
 
 ---
 
@@ -77,14 +96,16 @@ Codex 用 `codex mcp add mashiro -- node D:/mianshi-agent/mcp-server.mjs`；Open
 
 **结论**：推荐作为**按需增强**，不是默认工作方式。有明确任务（如让外部 agent 用 Mashiro 数据）时挂载，日常仍用方案 2。
 
+**Pi 作为方案③执行层的补充判断**：Pi 已实测挂载成功（13 工具），且有 RPC/SDK 模式，比 Claude Code / Codex 更适合做「被编排的执行引擎」。若后续要产品化混合架构，优先用 Pi 而不是重型 agent——因为它轻、可嵌入、无内置子 agent/plan mode（编排逻辑交给上层，职责清晰）。但这是中期选项，当前不需要动。
+
 ---
 
 ## 最终建议
 
 | 方案 | 定位 | 是否采用 |
 |---|---|---|
-| 1 替换内核 | 高成本、不解决判断力、隐私口径冲突 | ❌ 不采用 |
+| 1 替换内核（Claude Code / Codex） | 高成本、不解决判断力、隐私口径冲突 | ❌ 不采用 |
 | 2 当前 agent + 护栏 | 零成本、直击本轮问题 | ✅ 主方案（已落地） |
-| 3 MCP 混合 | 零改造接入点已验证、按需增强 | ✅ 备选（已验证可行） |
+| 3 MCP 混合（Claude Code / Codex / **Pi**） | 零改造接入点已验证、按需增强 | ✅ 备选（已验证可行；Pi 为首选执行层） |
 
-一句话：**不换引擎，加护栏；需要外部 agent 用 Mashiro 能力时，走 MCP，不走内核替换。**
+一句话：**不换引擎，加护栏；需要外部 agent 用 Mashiro 能力时，走 MCP，不走内核替换；真要做混合，执行层优先 Pi。**
