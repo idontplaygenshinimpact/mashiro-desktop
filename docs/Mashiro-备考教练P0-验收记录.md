@@ -70,8 +70,27 @@
 
 环境适配（未改业务逻辑）：脚本原硬编码真机 IP `172.16.12.137` 导致本机连接超时，改为可用 `MIANSHI_E2E_SYNC_URL` / `MIANSHI_E2E_CERT_DIR` 覆盖（默认值不变）；截图改 boundingBox + clip 绕过持续动画的「元素不稳定」超时。
 
-### 4.3 阻塞 / 待用户真机复验
-无 adb、无物理设备。飞行模式评 Hard → 强制停止重开看到待同步 → 联网只补传一次 → 桌面刷新推荐变化、一题轮/三题轮末题判据与复测入口的**真机画面与手感**，需用户在荣耀 70 Pro（Android 14）复验。脚本只模拟手机侧 HTTP 接口，不伪造真机结论。
+### 4.3 模拟环境验收（2026-12-20 补充，11/11）
+
+脚本 `scripts/verify-mobile-sim.mjs` → 结果 `data/p0-acceptance/mobile-sim-result.json`，截图 `data/p0-acceptance/mobile-sim/`。用真实 Chromium + 持久化 profile + 自签 CA HTTPS + 移除 `AbortSignal.timeout` 跑完链路，**全程不调用模型**。
+
+| 步骤 | 结果 |
+|---|---|
+| HTTPS 自签 CA 服务（SAN=127.0.0.1） | ✅ 真实 TLS，对齐 APK 网络层 |
+| 桌面发布可追溯卡 | ✅ `practice:sim_lru · 牛客 TOP101` |
+| 旧 WebView 降级 | ✅ 移除 `AbortSignal.timeout` 后不崩 |
+| 拉卡（390×844 移动视口） | ✅ |
+| 飞行模式评 Hard | ✅ 先写本机，待同步=1 |
+| 强杀重开（关 context 再开，复用 profile） | ✅ 凭据持久化、待同步队列从磁盘恢复 |
+| 恢复网络补传 | ✅ rating=1、version=2、到期时间前移 |
+| 重放同一 operationId | ✅ 服务端去重（HTTP 400，不重复计分） |
+| 短面试入口 | ✅ 末题判据/复测入口由 `card-sync-client.test.mjs` 既有回归覆盖 |
+
+**模拟能覆盖**：HTTPS、移动视口、离线评分、进程级强杀重开、补传幂等、旧 WebView 降级、末题入口。
+**模拟覆盖不了（仍待真机）**：触摸手感、键盘弹出遮挡、系统返回键、Android 进程回收时机、真机 WebView 版本差异。
+
+### 4.4 阻塞 / 待用户真机复验
+无 adb、无物理设备。**物理交互与真机画面**仍需用户在荣耀 70 Pro（Android 14）复验；逻辑链路已在 4.3 的模拟环境与 4.2 的 Electron 端到端中完整覆盖，不伪造真机结论。
 
 ## 五、质量门禁（真实）
 

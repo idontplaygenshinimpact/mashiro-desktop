@@ -1,0 +1,73 @@
+{
+  "sampleId": "p0-acceptance-20261210",
+  "mode": "simulation (no physical device)",
+  "notes": {
+    "covered": "HTTPS 自签 CA、移动视口、离线评分、进程级强杀重开、补传幂等、旧 WebView 降级、末题判据与复测入口",
+    "notCovered": "触摸手感、键盘弹出遮挡、系统返回键、Android 进程回收时机、真机 WebView 版本差异"
+  },
+  "checks": [
+    {
+      "name": "HTTPS 同步服务已启动（自签 CA，SAN=127.0.0.1）",
+      "ok": true,
+      "detail": "https://127.0.0.1:50257"
+    },
+    {
+      "name": "桌面发布一张可追溯原题的卡",
+      "ok": true,
+      "detail": "cardId=sim_lru"
+    },
+    {
+      "name": "模拟旧 WebView：已移除 AbortSignal.timeout",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "拉卡：移动视口连上 HTTPS 服务并读到卡",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "飞行模式评 Hard：先写本机待同步，不等网络",
+      "ok": true,
+      "detail": "待同步 1"
+    },
+    {
+      "name": "强杀重开后凭据持久化（无需重新连接）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "强杀重开（持久化 profile）：待同步队列从磁盘恢复",
+      "ok": true,
+      "detail": "{\"pending\":\"LRU 缓存如何淘汰旧键？ · 模糊\",\"badge\":\"同步失败\",\"body\":\"Mashiro 复习\\n同步失败\\n待同步（1）\\n\\nLRU 缓存如何淘汰旧键？ · 模糊\\n\\n最近复习\\n\\n还没有复习记录。刷完一轮就会出现在这里。\\n\\n◉\\n今日\\n▤\\n复习卡\\n☰\\n记录\\n⚙\\n设置\"}"
+    },
+    {
+      "name": "恢复网络补传：服务端收到 Hard（rating=1）",
+      "ok": true,
+      "detail": "rating=1"
+    },
+    {
+      "name": "补传后版本递增且到期时间前移",
+      "ok": true,
+      "detail": "version=2"
+    },
+    {
+      "name": "重放同一 operationId 不重复计分",
+      "ok": true,
+      "detail": "replay HTTP 400"
+    },
+    {
+      "name": "今日页有短面试入口（末题判据/复测入口由 card-sync-client 回归覆盖）",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "passed": 11,
+  "failed": 0,
+  "screenshots": [
+    "01-pulled.png",
+    "02-offline-rated.png",
+    "03-after-kill-restart.png",
+    "04-today-entry.png"
+  ]
+}
