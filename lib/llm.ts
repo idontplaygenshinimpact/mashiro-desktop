@@ -203,9 +203,13 @@ async function llmFetch(messages: LLMMessage[], opts: LLMChatOpts = {}, stream =
   // 每个端点用自己的 key（providers 用 p.apiKey，不被设置中心的 key 污染——
   // 此前 settingsKey="ollama" 会覆盖 providers 的有效 key，导致全部端点失败）。
   // headers：provider 可带自定义头（如 opencode go 通道的 x-opencode-session）；随端点走，failover 各用各的。
+  // 去重键 = url + key + headers 指纹：同 URL 不同 key 的端点必须都保留——曾按 url 去重，
+  // 导致 settings 与 provider 同地址不同 key 时后者被丢弃，401 后无同地址备用（深度实验发现）。
+  const epSig = (e: { url: string; key: string; headers?: Record<string, string> }) =>
+    `${e.url}|${e.key}|${JSON.stringify(e.headers || {})}`;
   const addEp = (ep: { url: string; key: string; model: string; name: string; headers?: Record<string, string> }) => {
     if (!ep.url || !/^https?:\/\//i.test(ep.url)) return;
-    if (endpoints.some((e) => e.url === ep.url)) return; // 同地址去重（保留首个=优先级最高者）
+    if (endpoints.some((e) => epSig(e) === epSig(ep))) return; // 完全相同的端点才去重
     endpoints.push(ep);
   };
   // 1) 设置中心显式配置（优先尝试）
@@ -249,10 +253,12 @@ async function llmFetch(messages: LLMMessage[], opts: LLMChatOpts = {}, stream =
       const timer = setTimeout(() => controller.abort(), timeoutMs);
       let delivered = false; // 流式是否已通过 onChunk 交付过内容（交付过再出错就不能重试/切端点，否则 UI 重复）
       try {
-        // 自定义头（如 opencode go 的 x-opencode-session）随端点走；关键头后置覆盖，防止被 provider 配置篡改。
+        // 自定义头白名单：只放行已知安全、无敏感语义的 provider 头（如 opencode go 的会话头）。
+        // 黑名单模式会漏（Cookie / X-Api-Key / X-Forwarded-* / Proxy-Authorization 都能注入），
+        // 白名单保证 provider 配置无法携带凭据或伪造转发头；关键头仍后置覆盖。
         const extraHeaders: Record<string, string> = {};
         for (const [k, v] of Object.entries(ep.headers || {})) {
-          if (/^(authorization|content-type|host|connection|content-length)$/i.test(k)) continue;
+          if (!/^x-opencode-session$/i.test(k)) continue;
           extraHeaders[k] = v;
         }
         const res = await fetch(`${ep.url}/chat/completions`, {
