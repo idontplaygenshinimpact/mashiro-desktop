@@ -1,0 +1,23 @@
+{
+  "totalLibTs": 144,
+  "testCovered": 137,
+  "noTest": [
+    "lib/context-providers.ts",
+    "lib/contracts/common.ts",
+    "lib/log-rotate.ts",
+    "lib/music.ts",
+    "lib/sandbox-worker.ts",
+    "lib/skill-constants.ts",
+    "lib/speech-worker.ts"
+  ],
+  "orphans": [
+    "lib/acm-bank.ts",
+    "lib/contracts/common.ts",
+    "lib/eval-cost.ts",
+    "lib/eval-scoring.ts",
+    "lib/eval-summary.ts",
+    "lib/speech.ts",
+    "lib/tts-gpt-sovits.ts"
+  ],
+  "prodReachableCount": 137
+}

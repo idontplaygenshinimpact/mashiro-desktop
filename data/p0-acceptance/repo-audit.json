@@ -1,0 +1,4779 @@
+{
+  "generatedAt": "2026-12-20T09:58:03.111Z",
+  "totals": {
+    "files": 675,
+    "routes": 164,
+    "tests": 203
+  },
+  "buckets": {
+    "lib": 220,
+    "plugins": 38,
+    "desktop": 81,
+    "mobile": 10,
+    "scripts": 100,
+    "tests": 211,
+    "skills": 9,
+    "(root)": 6
+  },
+  "lib": [
+    {
+      "file": "lib/acm-bank.ts",
+      "lines": 197,
+      "bytes": 9820,
+      "exports": 2,
+      "prodReferrers": 2,
+      "prodReferencedBy": [
+        "scripts/import-acm-bank.mjs",
+        "scripts/_verify-acm-bank.mjs"
+      ],
+      "testFiles": [
+        "tests/acm-mode.test.mjs"
+      ],
+      "testCount": 1,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/acm-statement.ts",
+      "lines": 88,
+      "bytes": 5426,
+      "exports": 4,
+      "prodReferrers": 1,
+      "prodReferencedBy": [
+        "plugins/job-hunter/routes/practice.ts"
+      ],
+      "testFiles": [
+        "tests/acm-statement.test.mjs"
+      ],
+      "testCount": 1,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/adapters/agent-watcher.ts",
+      "lines": 614,
+      "bytes": 29293,
+      "exports": 24,
+      "prodReferrers": 3,
+      "prodReferencedBy": [
+        "lib/adapters/agent-watcher.mjs",
+        "lib/agent-timeline.ts",
+        "widget.mjs"
+      ],
+      "testFiles": [
+        "tests/agent-watcher.test.mjs"
+      ],
+      "testCount": 1,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/adapters/cc-watcher.ts",
+      "lines": 206,
+      "bytes": 8868,
+      "exports": 8,
+      "prodReferrers": 3,
+      "prodReferencedBy": [
+        "lib/adapters/agent-watcher.ts",
+        "lib/adapters/cc-watcher.mjs",
+        "scripts/smoke-companion.mjs"
+      ],
+      "testFiles": [
+        "tests/cc-watcher.test.mjs"
+      ],
+      "testCount": 1,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/agent-timeline.ts",
+      "lines": 553,
+      "bytes": 28104,
+      "exports": 15,
+      "prodReferrers": 3,
+      "prodReferencedBy": [
+        "plugins/job-hunter/routes/misc.ts",
+        "scripts/verify-agent-sources.mjs",
+        "widget.mjs"
+      ],
+      "testFiles": [
+        "tests/agent-session-status.test.mjs",
+        "tests/agent-timeline.test.mjs"
+      ],
+      "testCount": 2,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/agent.ts",
+      "lines": 865,
+      "bytes": 52998,
+      "exports": 1,
+      "prodReferrers": 10,
+      "prodReferencedBy": [
+        "lib/agent.mjs",
+        "lib/job-collect.ts",
+        "lib/loop.ts",
+        "lib/routes/core.ts",
+        "scripts/benchmark-agent.mjs",
+        "scripts/web-agent-bench.mjs"
+      ],
+      "testFiles": [
+        "tests/agent-session-status.test.mjs",
+        "tests/agent-timeline.test.mjs",
+        "tests/agent-watcher.test.mjs",
+        "tests/agent.test.mjs",
+        "tests/ask-user.test.mjs",
+        "tests/boot-lazy-graph.test.mjs",
+        "tests/mcp-client.test.mjs",
+        "tests/permission.test.mjs",
+        "tests/practice-next.test.mjs",
+        "tests/prompt-guard.test.mjs",
+        "tests/scenarios.test.mjs",
+        "tests/subagent-v2.test.mjs",
+        "tests/subagent.test.mjs"
+      ],
+      "testCount": 13,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/ai-career.ts",
+      "lines": 259,
+      "bytes": 14184,
+      "exports": 15,
+      "prodReferrers": 13,
+      "prodReferencedBy": [
+        "lib/ai-career.mjs",
+        "lib/interview-agent.ts",
+        "lib/interview-focus.ts",
+        "lib/loop.ts",
+        "lib/practice-next.ts",
+        "plugins/job-hunter/routes/practice.ts"
+      ],
+      "testFiles": [
+        "tests/acm-mode.test.mjs",
+        "tests/acm-statement.test.mjs",
+        "tests/ai-career.test.mjs",
+        "tests/card-sync-m3a.test.mjs",
+        "tests/challenge-judgeable.test.mjs",
+        "tests/challenge-reflow.test.mjs",
+        "tests/gen-challenge-tests.test.mjs",
+        "tests/panel-dom-consistency.test.mjs",
+        "tests/path-all.test.mjs",
+        "tests/practice-next.test.mjs",
+        "tests/practice-phone-review.test.mjs",
+        "tests/sandbox-listtree-helpers.test.mjs",
+        "tests/study-acm-explain.test.mjs"
+      ],
+      "testCount": 13,
+      "hasRoute": true
+    },
+    {
+      "file": "lib/ai-compact.ts",
+      "lines": 129,
+      "bytes": 7053,
+      "exports": 6,
+      "prodReferrers": 3,
+      "prodReferencedBy": [
+        "lib/agent.ts",
+        "lib/ai.ts",
+        "lib/context-meter.ts"
+      ],
+      "testFiles": [
+        "tests/ai-compact.test.mjs"
+      ],
+      "testCount": 1,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/ai.ts",
+      "lines": 837,
+      "bytes": 52868,
+      "exports": 17,
+      "prodReferrers": 16,
+      "prodReferencedBy": [
+        "lib/dreaming.ts",
+        "lib/loop.ts",
+        "lib/mail.ts",
+        "lib/patrol.ts",
+        "lib/rss.ts",
+        "lib/tools/impl-interview.ts"
+      ],
+      "testFiles": [
+        "tests/acm-mode.test.mjs",
+        "tests/acm-statement.test.mjs",
+        "tests/ai-career.test.mjs",
+        "tests/ai-compact.test.mjs",
+        "tests/ai.test.mjs",
+        "tests/card-sync-m3a.test.mjs",
+        "tests/challenge-judgeable.test.mjs",
+        "tests/challenge-reflow.test.mjs",
+        "tests/discover.test.mjs",
+        "tests/gen-challenge-tests.test.mjs",
+        "tests/mail.test.mjs",
+        "tests/panel-dom-consistency.test.mjs",
+        "tests/panel-nav-domains.test.mjs",
+        "tests/path-all.test.mjs",
+        "tests/practice-next.test.mjs",
+        "tests/practice-phone-review.test.mjs",
+        "tests/rss.test.mjs",
+        "tests/sandbox-listtree-helpers.test.mjs",
+        "tests/study-acm-explain.test.mjs",
+        "tests/study-routes.test.mjs"
+      ],
+      "testCount": 20,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/ask-user.ts",
+      "lines": 110,
+      "bytes": 4093,
+      "exports": 8,
+      "prodReferrers": 2,
+      "prodReferencedBy": [
+        "lib/tools/exec-tools.ts",
+        "plugins/job-hunter/routes/misc.ts"
+      ],
+      "testFiles": [
+        "tests/ask-user.test.mjs"
+      ],
+      "testCount": 1,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/atomic-json.ts",
+      "lines": 30,
+      "bytes": 1431,
+      "exports": 2,
+      "prodReferrers": 5,
+      "prodReferencedBy": [
+        "lib/backup.ts",
+        "lib/learning.ts",
+        "lib/platform-accounts.ts",
+        "lib/plugin-admin.ts",
+        "lib/rag.ts"
+      ],
+      "testFiles": [
+        "tests/atomic-json.test.mjs"
+      ],
+      "testCount": 1,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/autonomy.ts",
+      "lines": 222,
+      "bytes": 10340,
+      "exports": 6,
+      "prodReferrers": 2,
+      "prodReferencedBy": [
+        "scripts/smoke-companion.mjs",
+        "widget.mjs"
+      ],
+      "testFiles": [
+        "tests/autonomy.test.mjs",
+        "tests/expression-reminder.test.mjs"
+      ],
+      "testCount": 2,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/backup.ts",
+      "lines": 256,
+      "bytes": 11981,
+      "exports": 13,
+      "prodReferrers": 4,
+      "prodReferencedBy": [
+        "lib/backup.mjs",
+        "lib/db.ts",
+        "lib/self-check.ts",
+        "widget.mjs"
+      ],
+      "testFiles": [
+        "tests/backup.test.mjs",
+        "tests/card-sync.test.mjs"
+      ],
+      "testCount": 2,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/card-source.ts",
+      "lines": 36,
+      "bytes": 1862,
+      "exports": 2,
+      "prodReferrers": 3,
+      "prodReferencedBy": [
+        "lib/card-sync-reflow.ts",
+        "lib/practice-next.ts",
+        "lib/review.ts"
+      ],
+      "testFiles": [
+        "tests/practice-phone-review.test.mjs"
+      ],
+      "testCount": 1,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/card-sync-reflow.ts",
+      "lines": 214,
+      "bytes": 11353,
+      "exports": 7,
+      "prodReferrers": 3,
+      "prodReferencedBy": [
+        "lib/today-brief.ts",
+        "plugins/job-hunter/routes/misc.ts",
+        "scripts/verify-card-sync-e2e.mjs"
+      ],
+      "testFiles": [
+        "tests/card-sync-reflow.test.mjs",
+        "tests/card-sync-truncation.test.mjs",
+        "tests/practice-phone-review.test.mjs"
+      ],
+      "testCount": 3,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/card-sync-retest.ts",
+      "lines": 176,
+      "bytes": 7810,
+      "exports": 7,
+      "prodReferrers": 1,
+      "prodReferencedBy": [
+        "plugins/job-hunter/routes/misc.ts"
+      ],
+      "testFiles": [
+        "tests/short-interview-retest.test.mjs"
+      ],
+      "testCount": 1,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/card-sync-server.ts",
+      "lines": 207,
+      "bytes": 10724,
+      "exports": 1,
+      "prodReferrers": 2,
+      "prodReferencedBy": [
+        "scripts/verify-card-sync-e2e.mjs",
+        "scripts/verify-mobile-sim.mjs"
+      ],
+      "testFiles": [
+        "tests/card-sync-client.test.mjs",
+        "tests/card-sync-m3a.test.mjs",
+        "tests/card-sync.test.mjs",
+        "tests/short-interview-retest.test.mjs",
+        "tests/short-interview.test.mjs"
+      ],
+      "testCount": 5,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/card-sync-tls.ts",
+      "lines": 194,
+      "bytes": 9803,
+      "exports": 11,
+      "prodReferrers": 3,
+      "prodReferencedBy": [
+        "lib/card-sync-reflow.ts",
+        "lib/card-sync-retest.ts",
+        "desktop/main.ts"
+      ],
+      "testFiles": [
+        "tests/card-sync-tls.test.mjs",
+        "tests/card-sync-truncation.test.mjs"
+      ],
+      "testCount": 2,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/card-sync.ts",
+      "lines": 187,
+      "bytes": 7088,
+      "exports": 5,
+      "prodReferrers": 6,
+      "prodReferencedBy": [
+        "lib/card-sync-reflow.ts",
+        "lib/card-sync-server.ts",
+        "lib/short-interview.ts",
+        "scripts/seed-mobile-demo-cards.mjs",
+        "scripts/verify-card-sync-e2e.mjs",
+        "scripts/verify-mobile-sim.mjs"
+      ],
+      "testFiles": [
+        "tests/card-sync-client.test.mjs",
+        "tests/card-sync-m3a.test.mjs",
+        "tests/card-sync-reflow.test.mjs",
+        "tests/card-sync-tls.test.mjs",
+        "tests/card-sync-truncation.test.mjs",
+        "tests/card-sync.test.mjs",
+        "tests/practice-phone-review.test.mjs",
+        "tests/short-interview-retest.test.mjs",
+        "tests/short-interview.test.mjs"
+      ],
+      "testCount": 9,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/career.ts",
+      "lines": 269,
+      "bytes": 15560,
+      "exports": 12,
+      "prodReferrers": 19,
+      "prodReferencedBy": [
+        "lib/ai.ts",
+        "lib/career.mjs",
+        "lib/greeting.ts",
+        "lib/interview-session.ts",
+        "lib/interview-start.ts",
+        "lib/job-match.ts"
+      ],
+      "testFiles": [
+        "tests/acm-mode.test.mjs",
+        "tests/acm-statement.test.mjs",
+        "tests/ai-career.test.mjs",
+        "tests/ai.test.mjs",
+        "tests/card-sync-m3a.test.mjs",
+        "tests/career.test.mjs",
+        "tests/challenge-judgeable.test.mjs",
+        "tests/challenge-reflow.test.mjs",
+        "tests/gen-challenge-tests.test.mjs",
+        "tests/panel-dom-consistency.test.mjs",
+        "tests/path-all.test.mjs",
+        "tests/practice-next.test.mjs",
+        "tests/practice-phone-review.test.mjs",
+        "tests/quiz.test.mjs",
+        "tests/sandbox-listtree-helpers.test.mjs",
+        "tests/study-acm-explain.test.mjs"
+      ],
+      "testCount": 16,
+      "hasRoute": true
+    },
+    {
+      "file": "lib/chrome-cookies.ts",
+      "lines": 133,
+      "bytes": 6576,
+      "exports": 3,
+      "prodReferrers": 1,
+      "prodReferencedBy": [
+        "lib/platforms/boss.ts"
+      ],
+      "testFiles": [
+        "tests/security-modules.test.mjs"
+      ],
+      "testCount": 1,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/context-meter.ts",
+      "lines": 40,
+      "bytes": 1669,
+      "exports": 3,
+      "prodReferrers": 2,
+      "prodReferencedBy": [
+        "lib/agent.ts",
+        "plugins/job-hunter/routes/misc.ts"
+      ],
+      "testFiles": [
+        "tests/todo-context.test.mjs"
+      ],
+      "testCount": 1,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/context-providers.ts",
+      "lines": 200,
+      "bytes": 9047,
+      "exports": 6,
+      "prodReferrers": 2,
+      "prodReferencedBy": [
+        "lib/context-providers.mjs",
+        "mcp-server.mjs"
+      ],
+      "testFiles": [],
+      "testCount": 0,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/contracts/candidates.ts",
+      "lines": 86,
+      "bytes": 2416,
+      "exports": 13,
+      "prodReferrers": 4,
+      "prodReferencedBy": [
+        "lib/contracts/candidates.mjs",
+        "plugins/job-hunter/routes/candidates.mjs",
+        "plugins/job-hunter/routes/candidates.ts",
+        "plugins/job-hunter/server.ts"
+      ],
+      "testFiles": [
+        "tests/candidate-routes.test.mjs",
+        "tests/question-candidates.test.mjs"
+      ],
+      "testCount": 2,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/contracts/chat.ts",
+      "lines": 51,
+      "bytes": 1549,
+      "exports": 7,
+      "prodReferrers": 2,
+      "prodReferencedBy": [
+        "lib/contracts/chat.mjs",
+        "lib/routes/core.ts"
+      ],
+      "testFiles": [
+        "tests/boot-lazy-graph.test.mjs",
+        "tests/contracts.test.mjs"
+      ],
+      "testCount": 2,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/contracts/common.ts",
+      "lines": 36,
+      "bytes": 1503,
+      "exports": 7,
+      "prodReferrers": 1,
+      "prodReferencedBy": [
+        "lib/contracts/common.mjs"
+      ],
+      "testFiles": [],
+      "testCount": 0,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/contracts/interview.ts",
+      "lines": 29,
+      "bytes": 975,
+      "exports": 4,
+      "prodReferrers": 9,
+      "prodReferencedBy": [
+        "lib/contracts/interview.mjs",
+        "lib/loop.ts",
+        "lib/tools/exec-tools.ts",
+        "plugins/job-hunter/routes/interview.mjs",
+        "plugins/job-hunter/routes/interview.ts",
+        "plugins/job-hunter/routes/kb.ts"
+      ],
+      "testFiles": [
+        "tests/career.test.mjs",
+        "tests/interview-codemirror.test.mjs",
+        "tests/interview-framework-codemirror.test.mjs",
+        "tests/interview-history-delete.test.mjs",
+        "tests/interview.test.mjs",
+        "tests/learning-plan.test.mjs",
+        "tests/panel-interview-jsdom.test.mjs",
+        "tests/readiness-panel-render.test.mjs",
+        "tests/short-interview-grading.test.mjs",
+        "tests/short-interview-retest.test.mjs",
+        "tests/short-interview.test.mjs",
+        "tests/vue-interview-speech.test.mjs"
+      ],
+      "testCount": 12,
+      "hasRoute": true
+    },
+    {
+      "file": "lib/contracts/misc.ts",
+      "lines": 46,
+      "bytes": 1428,
+      "exports": 6,
+      "prodReferrers": 6,
+      "prodReferencedBy": [
+        "lib/contracts/misc.mjs",
+        "lib/routes/core.ts",
+        "plugins/job-hunter/routes/interview.ts",
+        "plugins/job-hunter/routes/misc.mjs",
+        "plugins/job-hunter/routes/misc.ts",
+        "plugins/job-hunter/server.ts"
+      ],
+      "testFiles": [
+        "tests/misc-reminders.test.mjs",
+        "tests/tool-result-roundtrip.test.mjs"
+      ],
+      "testCount": 2,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/contracts/practice.ts",
+      "lines": 11,
+      "bytes": 223,
+      "exports": 1,
+      "prodReferrers": 4,
+      "prodReferencedBy": [
+        "lib/contracts/sse.ts",
+        "plugins/job-hunter/routes/practice.mjs",
+        "plugins/job-hunter/routes/practice.ts",
+        "plugins/job-hunter/server.ts"
+      ],
+      "testFiles": [
+        "tests/acm-mode.test.mjs",
+        "tests/acm-statement.test.mjs",
+        "tests/card-sync-reflow.test.mjs",
+        "tests/challenge-judgeable.test.mjs",
+        "tests/challenge-reflow.test.mjs",
+        "tests/practice-editor.test.mjs",
+        "tests/practice-next.test.mjs",
+        "tests/practice-phone-review.test.mjs",
+        "tests/react-practice-tab.test.mjs",
+        "tests/study-acm-explain.test.mjs",
+        "tests/vue-practice-tab.test.mjs"
+      ],
+      "testCount": 11,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/contracts/retest.ts",
+      "lines": 99,
+      "bytes": 3351,
+      "exports": 17,
+      "prodReferrers": 10,
+      "prodReferencedBy": [
+        "lib/card-sync-retest.ts",
+        "lib/contracts/retest.mjs",
+        "lib/project-deep-dive.ts",
+        "lib/retest.mjs",
+        "lib/review.ts",
+        "lib/study-plan.ts"
+      ],
+      "testFiles": [
+        "tests/card-sync-m3a.test.mjs",
+        "tests/project-deep-dive.test.mjs",
+        "tests/retest-demo.test.mjs",
+        "tests/retest.test.mjs",
+        "tests/short-interview-retest.test.mjs",
+        "tests/weekly-review.test.mjs"
+      ],
+      "testCount": 6,
+      "hasRoute": true
+    },
+    {
+      "file": "lib/contracts/review.ts",
+      "lines": 88,
+      "bytes": 3088,
+      "exports": 9,
+      "prodReferrers": 27,
+      "prodReferencedBy": [
+        "lib/ai-career.ts",
+        "lib/context-providers.ts",
+        "lib/contracts/review.mjs",
+        "lib/interview-focus.ts",
+        "lib/interview-scoring.ts",
+        "lib/knowledge-base.ts"
+      ],
+      "testFiles": [
+        "tests/acm-statement.test.mjs",
+        "tests/agent.test.mjs",
+        "tests/ai-career.test.mjs",
+        "tests/algo-review.test.mjs",
+        "tests/card-sync-m3a.test.mjs",
+        "tests/challenge-reflow.test.mjs",
+        "tests/data-integrity.test.mjs",
+        "tests/impl-study.test.mjs",
+        "tests/interview.test.mjs",
+        "tests/knowledge-base.test.mjs",
+        "tests/learning-plan.test.mjs",
+        "tests/loop.test.mjs",
+        "tests/memory.test.mjs",
+        "tests/practice-phone-review.test.mjs",
+        "tests/quiz.test.mjs",
+        "tests/review-go-challenge.test.mjs",
+        "tests/review-routes.test.mjs",
+        "tests/review-terminal-states.test.mjs",
+        "tests/review.test.mjs",
+        "tests/study-due-semantics.test.mjs",
+        "tests/study-llm.test.mjs",
+        "tests/study.test.mjs",
+        "tests/today-brief.test.mjs",
+        "tests/vue-practice-tab.test.mjs",
+        "tests/vue-review.test.mjs",
+        "tests/vue-tabs.render.test.mjs",
+        "tests/weekly-review.test.mjs"
+      ],
+      "testCount": 27,
+      "hasRoute": true
+    },
+    {
+      "file": "lib/contracts/sse.ts",
+      "lines": 70,
+      "bytes": 3125,
+      "exports": 13,
+      "prodReferrers": 5,
+      "prodReferencedBy": [
+        "lib/contracts/sse.mjs",
+        "lib/routes/core.ts",
+        "plugins/job-hunter/routes/oj.ts",
+        "plugins/job-hunter/routes/review.ts",
+        "plugins/job-hunter/routes/study.ts"
+      ],
+      "testFiles": [
+        "tests/contracts.test.mjs",
+        "tests/self-assess.test.mjs",
+        "tests/sse-contract.test.mjs"
+      ],
+      "testCount": 3,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/contracts/study.ts",
+      "lines": 26,
+      "bytes": 791,
+      "exports": 3,
+      "prodReferrers": 30,
+      "prodReferencedBy": [
+        "lib/context-providers.ts",
+        "lib/contracts/study.mjs",
+        "lib/interview-focus.ts",
+        "lib/interview-scoring.ts",
+        "lib/interview-start.ts",
+        "lib/learning-plan.ts"
+      ],
+      "testFiles": [
+        "tests/acm-statement.test.mjs",
+        "tests/agent.test.mjs",
+        "tests/data-integrity.test.mjs",
+        "tests/impl-study.test.mjs",
+        "tests/interview.test.mjs",
+        "tests/learning-plan.test.mjs",
+        "tests/loop.test.mjs",
+        "tests/memory.test.mjs",
+        "tests/nowcoder-surf.test.mjs",
+        "tests/panel-study-jsdom.test.mjs",
+        "tests/permission.test.mjs",
+        "tests/personal-projects-learn.test.mjs",
+        "tests/readiness-priority.test.mjs",
+        "tests/review.test.mjs",
+        "tests/self-assess.test.mjs",
+        "tests/study-acm-explain.test.mjs",
+        "tests/study-due-semantics.test.mjs",
+        "tests/study-files.test.mjs",
+        "tests/study-groups.test.mjs",
+        "tests/study-llm.test.mjs",
+        "tests/study-notes-learn.test.mjs",
+        "tests/study-routes.test.mjs",
+        "tests/study-topic.test.mjs",
+        "tests/study.test.mjs",
+        "tests/today-brief.test.mjs"
+      ],
+      "testCount": 25,
+      "hasRoute": true
+    },
+    {
+      "file": "lib/contracts/weekly.ts",
+      "lines": 28,
+      "bytes": 866,
+      "exports": 4,
+      "prodReferrers": 4,
+      "prodReferencedBy": [
+        "lib/contracts/weekly.mjs",
+        "plugins/job-hunter/routes/weekly.mjs",
+        "plugins/job-hunter/routes/weekly.ts",
+        "plugins/job-hunter/server.ts"
+      ],
+      "testFiles": [
+        "tests/weekly-review.test.mjs"
+      ],
+      "testCount": 1,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/data-detect.ts",
+      "lines": 53,
+      "bytes": 2615,
+      "exports": 3,
+      "prodReferrers": 0,
+      "prodReferencedBy": [],
+      "testFiles": [
+        "tests/data-detect.test.mjs"
+      ],
+      "testCount": 1,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/date-utils.ts",
+      "lines": 23,
+      "bytes": 1486,
+      "exports": 2,
+      "prodReferrers": 11,
+      "prodReferencedBy": [
+        "lib/autonomy.ts",
+        "lib/dreaming.ts",
+        "lib/job-match.ts",
+        "lib/job-reminders.ts",
+        "lib/learning-plan.ts",
+        "lib/patrol.ts"
+      ],
+      "testFiles": [
+        "tests/data-integrity.test.mjs"
+      ],
+      "testCount": 1,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/db.ts",
+      "lines": 674,
+      "bytes": 32005,
+      "exports": 7,
+      "prodReferrers": 65,
+      "prodReferencedBy": [
+        "lib/agent-timeline.ts",
+        "lib/agent.ts",
+        "lib/ai-career.ts",
+        "lib/backup.ts",
+        "lib/card-sync-reflow.ts",
+        "lib/card-sync-retest.ts"
+      ],
+      "testFiles": [
+        "tests/acm-mode.test.mjs",
+        "tests/agent-session-status.test.mjs",
+        "tests/agent-timeline.test.mjs",
+        "tests/agent.test.mjs",
+        "tests/ai-career.test.mjs",
+        "tests/algo-review.test.mjs",
+        "tests/autonomy.test.mjs",
+        "tests/backup.test.mjs",
+        "tests/candidate-routes.test.mjs",
+        "tests/card-sync-m3a.test.mjs",
+        "tests/card-sync-reflow.test.mjs",
+        "tests/card-sync-truncation.test.mjs",
+        "tests/career.test.mjs",
+        "tests/challenge-reflow.test.mjs",
+        "tests/data-integrity.test.mjs",
+        "tests/db-migrations.test.mjs",
+        "tests/deepdive-routes.test.mjs",
+        "tests/dreaming.test.mjs",
+        "tests/focus.test.mjs",
+        "tests/greeting.test.mjs",
+        "tests/interview-history-delete.test.mjs",
+        "tests/interview.test.mjs",
+        "tests/job-platforms.test.mjs",
+        "tests/jobs.test.mjs",
+        "tests/knowledge-base.test.mjs",
+        "tests/knowledge.test.mjs",
+        "tests/learning-plan.test.mjs",
+        "tests/learning.test.mjs",
+        "tests/loop.test.mjs",
+        "tests/mail.test.mjs",
+        "tests/mcp-gate.test.mjs",
+        "tests/memory.test.mjs",
+        "tests/oj.test.mjs",
+        "tests/path-all.test.mjs",
+        "tests/personal-projects.test.mjs",
+        "tests/plugin-admin.test.mjs",
+        "tests/plugin-loader.test.mjs",
+        "tests/practice-next.test.mjs",
+        "tests/practice-phone-review.test.mjs",
+        "tests/project-deep-dive.test.mjs",
+        "tests/question-candidates.test.mjs",
+        "tests/quiz.test.mjs",
+        "tests/rag-pipeline.test.mjs",
+        "tests/rag.test.mjs",
+        "tests/readiness-coverage.test.mjs",
+        "tests/readiness-degrade.test.mjs",
+        "tests/readiness-jd-focus.test.mjs",
+        "tests/readiness-mutation.test.mjs",
+        "tests/readiness-normalize.test.mjs",
+        "tests/readiness-priority.test.mjs",
+        "tests/readiness-routes.test.mjs",
+        "tests/readiness-score.test.mjs",
+        "tests/retest-demo.test.mjs",
+        "tests/retest.test.mjs",
+        "tests/retrieve-relevant.test.mjs",
+        "tests/review-terminal-states.test.mjs",
+        "tests/review.test.mjs",
+        "tests/rss.test.mjs",
+        "tests/sandbox-listtree-helpers.test.mjs",
+        "tests/sandbox.test.mjs",
+        "tests/scheduler.test.mjs",
+        "tests/self-assess.test.mjs",
+        "tests/self-check.test.mjs",
+        "tests/short-interview-retest.test.mjs",
+        "tests/study-due-semantics.test.mjs",
+        "tests/study-llm.test.mjs",
+        "tests/study-notes-learn.test.mjs",
+        "tests/study-routes.test.mjs",
+        "tests/study.test.mjs",
+        "tests/terminal-states.test.mjs",
+        "tests/today-brief.test.mjs",
+        "tests/trace.test.mjs",
+        "tests/weekly-review.test.mjs",
+        "tests/zhenti.test.mjs"
+      ],
+      "testCount": 74,
+      "hasRoute": true
+    },
+    {
+      "file": "lib/dreaming.ts",
+      "lines": 305,
+      "bytes": 14177,
+      "exports": 8,
+      "prodReferrers": 2,
+      "prodReferencedBy": [
+        "lib/dreaming.mjs",
+        "widget.mjs"
+      ],
+      "testFiles": [
+        "tests/dreaming.test.mjs"
+      ],
+      "testCount": 1,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/edge-session.ts",
+      "lines": 286,
+      "bytes": 14633,
+      "exports": 5,
+      "prodReferrers": 2,
+      "prodReferencedBy": [
+        "lib/edge-session.mjs",
+        "discover.mjs"
+      ],
+      "testFiles": [],
+      "testCount": 0,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/emotions.ts",
+      "lines": 40,
+      "bytes": 1757,
+      "exports": 2,
+      "prodReferrers": 2,
+      "prodReferencedBy": [
+        "plugins/job-hunter/routes/review.ts",
+        "plugins/job-hunter/routes/study.ts"
+      ],
+      "testFiles": [
+        "tests/emotions.test.mjs"
+      ],
+      "testCount": 1,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/eval-cost.ts",
+      "lines": 91,
+      "bytes": 3283,
+      "exports": 5,
+      "prodReferrers": 2,
+      "prodReferencedBy": [
+        "scripts/bench-ablation.mjs",
+        "scripts/benchmark.mjs"
+      ],
+      "testFiles": [
+        "tests/eval-metrics.test.mjs"
+      ],
+      "testCount": 1,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/eval-scoring.ts",
+      "lines": 132,
+      "bytes": 7000,
+      "exports": 11,
+      "prodReferrers": 2,
+      "prodReferencedBy": [
+        "scripts/bench-ablation.mjs",
+        "scripts/benchmark.mjs"
+      ],
+      "testFiles": [
+        "tests/security-modules.test.mjs"
+      ],
+      "testCount": 1,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/eval-summary.ts",
+      "lines": 74,
+      "bytes": 3356,
+      "exports": 5,
+      "prodReferrers": 6,
+      "prodReferencedBy": [
+        "scripts/bench-ablation.mjs",
+        "scripts/bench-compare.mjs",
+        "scripts/benchmark-agent.mjs",
+        "scripts/benchmark.mjs",
+        "scripts/gen-bench-report.mjs",
+        "scripts/web-task-bench.mjs"
+      ],
+      "testFiles": [
+        "tests/eval-metrics.test.mjs"
+      ],
+      "testCount": 1,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/events.ts",
+      "lines": 145,
+      "bytes": 6383,
+      "exports": 12,
+      "prodReferrers": 10,
+      "prodReferencedBy": [
+        "lib/adapters/agent-watcher.ts",
+        "lib/adapters/cc-watcher.ts",
+        "lib/agent-timeline.ts",
+        "lib/autonomy.ts",
+        "lib/events.mjs",
+        "lib/interview-start.ts"
+      ],
+      "testFiles": [
+        "tests/autonomy.test.mjs",
+        "tests/candidate-routes.test.mjs",
+        "tests/card-sync-client.test.mjs",
+        "tests/card-sync-truncation.test.mjs",
+        "tests/card-sync.test.mjs",
+        "tests/contracts.test.mjs",
+        "tests/deepdive-routes.test.mjs",
+        "tests/events.test.mjs",
+        "tests/expression-reminder.test.mjs",
+        "tests/practice-next.test.mjs",
+        "tests/preload-stream-events.test.mjs",
+        "tests/readiness-jd-focus.test.mjs",
+        "tests/readiness-routes.test.mjs",
+        "tests/scenarios.test.mjs",
+        "tests/short-interview-retest.test.mjs",
+        "tests/short-interview.test.mjs",
+        "tests/voice-pack.test.mjs"
+      ],
+      "testCount": 17,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/fetch-page.ts",
+      "lines": 608,
+      "bytes": 26209,
+      "exports": 19,
+      "prodReferrers": 17,
+      "prodReferencedBy": [
+        "lib/edge-session.ts",
+        "lib/fetch-page.mjs",
+        "lib/job-collect.ts",
+        "lib/jobs.ts",
+        "lib/learning.ts",
+        "lib/loop.ts"
+      ],
+      "testFiles": [
+        "tests/boot-lazy-graph.test.mjs",
+        "tests/fetch-page.test.mjs"
+      ],
+      "testCount": 2,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/focus.ts",
+      "lines": 414,
+      "bytes": 18372,
+      "exports": 21,
+      "prodReferrers": 8,
+      "prodReferencedBy": [
+        "lib/context-providers.ts",
+        "lib/focus.mjs",
+        "lib/loop.ts",
+        "plugins/job-hunter/routes/focus.mjs",
+        "plugins/job-hunter/routes/focus.ts",
+        "plugins/job-hunter/server.ts"
+      ],
+      "testFiles": [
+        "tests/focus.test.mjs",
+        "tests/learning-plan.test.mjs",
+        "tests/panel-dom-consistency.test.mjs",
+        "tests/panel-focus-jsdom.test.mjs",
+        "tests/readiness-jd-focus.test.mjs"
+      ],
+      "testCount": 5,
+      "hasRoute": true
+    },
+    {
+      "file": "lib/followup-cache.ts",
+      "lines": 168,
+      "bytes": 7813,
+      "exports": 10,
+      "prodReferrers": 4,
+      "prodReferencedBy": [
+        "lib/followup-cache.mjs",
+        "lib/knowledge-base.ts",
+        "lib/similarity.ts",
+        "plugins/job-hunter/routes/study.ts"
+      ],
+      "testFiles": [
+        "tests/followup-cache.test.mjs"
+      ],
+      "testCount": 1,
+      "hasRoute": true
+    },
+    {
+      "file": "lib/greeting.ts",
+      "lines": 129,
+      "bytes": 6585,
+      "exports": 7,
+      "prodReferrers": 2,
+      "prodReferencedBy": [
+        "lib/job-platforms.ts",
+        "plugins/job-hunter/routes/misc.ts"
+      ],
+      "testFiles": [
+        "tests/greeting.test.mjs"
+      ],
+      "testCount": 1,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/hooks.ts",
+      "lines": 52,
+      "bytes": 2112,
+      "exports": 4,
+      "prodReferrers": 4,
+      "prodReferencedBy": [
+        "lib/agent.ts",
+        "lib/events.ts",
+        "lib/llm.ts",
+        "lib/skills.ts"
+      ],
+      "testFiles": [
+        "tests/autonomy.test.mjs",
+        "tests/events.test.mjs",
+        "tests/hooks.test.mjs",
+        "tests/skills.test.mjs"
+      ],
+      "testCount": 4,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/interview-agent.ts",
+      "lines": 135,
+      "bytes": 6581,
+      "exports": 7,
+      "prodReferrers": 3,
+      "prodReferencedBy": [
+        "lib/interview-agent.mjs",
+        "lib/interview-session.ts",
+        "lib/interview-start.ts"
+      ],
+      "testFiles": [],
+      "testCount": 0,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/interview-config.ts",
+      "lines": 45,
+      "bytes": 3423,
+      "exports": 8,
+      "prodReferrers": 2,
+      "prodReferencedBy": [
+        "lib/interview-session.ts",
+        "lib/interview-start.ts"
+      ],
+      "testFiles": [],
+      "testCount": 0,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/interview-focus.ts",
+      "lines": 80,
+      "bytes": 4130,
+      "exports": 1,
+      "prodReferrers": 2,
+      "prodReferencedBy": [
+        "lib/interview-start.ts",
+        "lib/interview.mjs"
+      ],
+      "testFiles": [
+        "tests/learning-plan.test.mjs"
+      ],
+      "testCount": 1,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/interview-scoring.ts",
+      "lines": 135,
+      "bytes": 6669,
+      "exports": 10,
+      "prodReferrers": 1,
+      "prodReferencedBy": [
+        "lib/interview-session.ts"
+      ],
+      "testFiles": [
+        "tests/interview.test.mjs"
+      ],
+      "testCount": 1,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/interview-session.ts",
+      "lines": 562,
+      "bytes": 34077,
+      "exports": 11,
+      "prodReferrers": 2,
+      "prodReferencedBy": [
+        "lib/interview-session.mjs",
+        "lib/interview.mjs"
+      ],
+      "testFiles": [
+        "tests/interview.test.mjs"
+      ],
+      "testCount": 1,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/interview-start.ts",
+      "lines": 217,
+      "bytes": 11408,
+      "exports": 3,
+      "prodReferrers": 1,
+      "prodReferencedBy": [
+        "lib/interview.mjs"
+      ],
+      "testFiles": [],
+      "testCount": 0,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/job-collect.ts",
+      "lines": 320,
+      "bytes": 16640,
+      "exports": 13,
+      "prodReferrers": 2,
+      "prodReferencedBy": [
+        "lib/job-collect.mjs",
+        "lib/jobs.ts"
+      ],
+      "testFiles": [
+        "tests/job-collect.test.mjs"
+      ],
+      "testCount": 1,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/job-match.ts",
+      "lines": 217,
+      "bytes": 12558,
+      "exports": 12,
+      "prodReferrers": 10,
+      "prodReferencedBy": [
+        "lib/context-providers.ts",
+        "lib/interview-start.ts",
+        "lib/job-collect.ts",
+        "lib/job-match.mjs",
+        "lib/jobs.ts",
+        "lib/loop.ts"
+      ],
+      "testFiles": [
+        "tests/jobs.test.mjs",
+        "tests/terminal-states.test.mjs"
+      ],
+      "testCount": 2,
+      "hasRoute": true
+    },
+    {
+      "file": "lib/job-platforms.ts",
+      "lines": 232,
+      "bytes": 10673,
+      "exports": 12,
+      "prodReferrers": 3,
+      "prodReferencedBy": [
+        "lib/job-platforms.mjs",
+        "lib/tools/exec-tools.ts",
+        "plugins/job-hunter/routes/misc.ts"
+      ],
+      "testFiles": [
+        "tests/job-platforms.test.mjs",
+        "tests/platform-accounts.test.mjs"
+      ],
+      "testCount": 2,
+      "hasRoute": true
+    },
+    {
+      "file": "lib/job-reminders.ts",
+      "lines": 70,
+      "bytes": 4231,
+      "exports": 2,
+      "prodReferrers": 2,
+      "prodReferencedBy": [
+        "lib/jobs.ts",
+        "widget.mjs"
+      ],
+      "testFiles": [
+        "tests/jobs.test.mjs"
+      ],
+      "testCount": 1,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/jobs.ts",
+      "lines": 336,
+      "bytes": 18467,
+      "exports": 17,
+      "prodReferrers": 12,
+      "prodReferencedBy": [
+        "lib/context-providers.ts",
+        "lib/job-collect.ts",
+        "lib/job-match.ts",
+        "lib/job-platforms.ts",
+        "lib/jobs.mjs",
+        "lib/loop.ts"
+      ],
+      "testFiles": [
+        "tests/job-collect.test.mjs",
+        "tests/jobs.test.mjs",
+        "tests/loop.test.mjs",
+        "tests/terminal-states.test.mjs"
+      ],
+      "testCount": 4,
+      "hasRoute": true
+    },
+    {
+      "file": "lib/knowledge-base.ts",
+      "lines": 450,
+      "bytes": 24515,
+      "exports": 15,
+      "prodReferrers": 3,
+      "prodReferencedBy": [
+        "lib/knowledge-base.mjs",
+        "plugins/job-hunter/routes/kb.ts",
+        "scripts/kb-eval.mjs"
+      ],
+      "testFiles": [
+        "tests/knowledge-base.test.mjs"
+      ],
+      "testCount": 1,
+      "hasRoute": true
+    },
+    {
+      "file": "lib/knowledge.ts",
+      "lines": 363,
+      "bytes": 17777,
+      "exports": 21,
+      "prodReferrers": 13,
+      "prodReferencedBy": [
+        "lib/career.ts",
+        "lib/interview-scoring.ts",
+        "lib/loop.ts",
+        "lib/quiz.ts",
+        "lib/readiness.ts",
+        "lib/review.ts"
+      ],
+      "testFiles": [
+        "tests/knowledge-base.test.mjs",
+        "tests/knowledge.test.mjs",
+        "tests/mastery-key-space.test.mjs",
+        "tests/self-assess.test.mjs",
+        "tests/study-routes.test.mjs"
+      ],
+      "testCount": 5,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/lane.ts",
+      "lines": 56,
+      "bytes": 1966,
+      "exports": 3,
+      "prodReferrers": 1,
+      "prodReferencedBy": [
+        "widget.mjs"
+      ],
+      "testFiles": [
+        "tests/lane.test.mjs"
+      ],
+      "testCount": 1,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/learning-plan.ts",
+      "lines": 334,
+      "bytes": 18217,
+      "exports": 10,
+      "prodReferrers": 11,
+      "prodReferencedBy": [
+        "lib/card-sync-reflow.ts",
+        "lib/interview-focus.ts",
+        "lib/interview-scoring.ts",
+        "lib/learning-plan.mjs",
+        "lib/loop.ts",
+        "lib/practice-next.ts"
+      ],
+      "testFiles": [
+        "tests/learning-plan.test.mjs",
+        "tests/today-brief.test.mjs"
+      ],
+      "testCount": 2,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/learning.ts",
+      "lines": 221,
+      "bytes": 10435,
+      "exports": 10,
+      "prodReferrers": 2,
+      "prodReferencedBy": [
+        "lib/learning.mjs",
+        "plugins/job-hunter/routes/kb.ts"
+      ],
+      "testFiles": [
+        "tests/learning-plan.test.mjs",
+        "tests/learning.test.mjs",
+        "tests/today-brief.test.mjs"
+      ],
+      "testCount": 3,
+      "hasRoute": true
+    },
+    {
+      "file": "lib/llm.ts",
+      "lines": 556,
+      "bytes": 28200,
+      "exports": 17,
+      "prodReferrers": 37,
+      "prodReferencedBy": [
+        "lib/agent.ts",
+        "lib/ai-compact.ts",
+        "lib/ai.ts",
+        "lib/autonomy.ts",
+        "lib/dreaming.ts",
+        "lib/eval-scoring.ts"
+      ],
+      "testFiles": [
+        "tests/ai.test.mjs",
+        "tests/llm-provider-headers.test.mjs",
+        "tests/llm-retry.test.mjs",
+        "tests/llm-utils.test.mjs",
+        "tests/personal-projects-learn.test.mjs",
+        "tests/project-doc.test.mjs",
+        "tests/rss.test.mjs",
+        "tests/study-llm.test.mjs"
+      ],
+      "testCount": 8,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/log-rotate.ts",
+      "lines": 25,
+      "bytes": 1125,
+      "exports": 1,
+      "prodReferrers": 2,
+      "prodReferencedBy": [
+        "desktop/main.ts",
+        "widget.mjs"
+      ],
+      "testFiles": [],
+      "testCount": 0,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/loop.ts",
+      "lines": 461,
+      "bytes": 25241,
+      "exports": 12,
+      "prodReferrers": 3,
+      "prodReferencedBy": [
+        "lib/loop.mjs",
+        "lib/tools/exec-tools.ts",
+        "plugins/job-hunter/routes/misc.ts"
+      ],
+      "testFiles": [
+        "tests/career.test.mjs",
+        "tests/learning-plan.test.mjs",
+        "tests/loop.test.mjs"
+      ],
+      "testCount": 3,
+      "hasRoute": true
+    },
+    {
+      "file": "lib/mail.ts",
+      "lines": 562,
+      "bytes": 28112,
+      "exports": 22,
+      "prodReferrers": 9,
+      "prodReferencedBy": [
+        "lib/context-providers.ts",
+        "lib/loop.ts",
+        "lib/mail.mjs",
+        "lib/routes/core.ts",
+        "lib/tools/impl-memory.ts",
+        "plugins/job-hunter/routes/mail.mjs"
+      ],
+      "testFiles": [
+        "tests/mail.test.mjs",
+        "tests/terminal-states.test.mjs"
+      ],
+      "testCount": 2,
+      "hasRoute": true
+    },
+    {
+      "file": "lib/mascot-models.ts",
+      "lines": 81,
+      "bytes": 3693,
+      "exports": 4,
+      "prodReferrers": 1,
+      "prodReferencedBy": [
+        "desktop/main.ts"
+      ],
+      "testFiles": [
+        "tests/mascot-models.test.mjs"
+      ],
+      "testCount": 1,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/match-utils.ts",
+      "lines": 72,
+      "bytes": 4350,
+      "exports": 6,
+      "prodReferrers": 5,
+      "prodReferencedBy": [
+        "lib/ai.ts",
+        "lib/knowledge.ts",
+        "lib/readiness.ts",
+        "lib/review.ts",
+        "lib/study-groups.ts"
+      ],
+      "testFiles": [
+        "tests/match-utils.test.mjs"
+      ],
+      "testCount": 1,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/mcp-client.ts",
+      "lines": 162,
+      "bytes": 7276,
+      "exports": 6,
+      "prodReferrers": 3,
+      "prodReferencedBy": [
+        "lib/agent.ts",
+        "lib/tools/mcp.ts",
+        "widget.mjs"
+      ],
+      "testFiles": [
+        "tests/mcp-client.test.mjs"
+      ],
+      "testCount": 1,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/mcp-gate.ts",
+      "lines": 88,
+      "bytes": 4296,
+      "exports": 7,
+      "prodReferrers": 1,
+      "prodReferencedBy": [
+        "mcp-server.mjs"
+      ],
+      "testFiles": [
+        "tests/mcp-gate.test.mjs",
+        "tests/mcp-server-start.test.mjs"
+      ],
+      "testCount": 2,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/memory.ts",
+      "lines": 660,
+      "bytes": 37781,
+      "exports": 9,
+      "prodReferrers": 35,
+      "prodReferencedBy": [
+        "lib/agent.ts",
+        "lib/ai-career.ts",
+        "lib/ai.ts",
+        "lib/focus.ts",
+        "lib/interview-agent.ts",
+        "lib/interview-focus.ts"
+      ],
+      "testFiles": [
+        "tests/acm-statement.test.mjs",
+        "tests/agent.test.mjs",
+        "tests/ai.test.mjs",
+        "tests/career.test.mjs",
+        "tests/challenge-reflow.test.mjs",
+        "tests/deepdive-routes.test.mjs",
+        "tests/interview-history-delete.test.mjs",
+        "tests/interview.test.mjs",
+        "tests/learning-plan.test.mjs",
+        "tests/loop.test.mjs",
+        "tests/mcp-client.test.mjs",
+        "tests/memory.test.mjs",
+        "tests/nowcoder-surf.test.mjs",
+        "tests/permission.test.mjs",
+        "tests/project-deep-dive.test.mjs",
+        "tests/prompt-guard.test.mjs",
+        "tests/readiness-coverage.test.mjs",
+        "tests/readiness-degrade.test.mjs",
+        "tests/readiness-jd-focus.test.mjs",
+        "tests/readiness-mutation.test.mjs",
+        "tests/readiness-normalize.test.mjs",
+        "tests/readiness-priority.test.mjs",
+        "tests/readiness-routes.test.mjs",
+        "tests/readiness-score.test.mjs",
+        "tests/retest.test.mjs",
+        "tests/retrieve-relevant.test.mjs",
+        "tests/review.test.mjs",
+        "tests/self-assess.test.mjs",
+        "tests/short-interview-retest.test.mjs",
+        "tests/study-llm.test.mjs",
+        "tests/study.test.mjs",
+        "tests/today-brief.test.mjs"
+      ],
+      "testCount": 32,
+      "hasRoute": true
+    },
+    {
+      "file": "lib/music.ts",
+      "lines": 171,
+      "bytes": 6859,
+      "exports": 12,
+      "prodReferrers": 1,
+      "prodReferencedBy": [
+        "desktop/main.ts"
+      ],
+      "testFiles": [
+        "tests/music.test.mjs"
+      ],
+      "testCount": 1,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/oj.ts",
+      "lines": 321,
+      "bytes": 17590,
+      "exports": 15,
+      "prodReferrers": 7,
+      "prodReferencedBy": [
+        "lib/context-providers.ts",
+        "lib/loop.ts",
+        "lib/oj.mjs",
+        "plugins/job-hunter/routes/oj.mjs",
+        "plugins/job-hunter/routes/oj.ts",
+        "plugins/job-hunter/routes/practice.ts"
+      ],
+      "testFiles": [
+        "tests/boot-lazy-graph.test.mjs",
+        "tests/loop.test.mjs",
+        "tests/oj.test.mjs",
+        "tests/personal-projects-learn.test.mjs",
+        "tests/personal-projects.test.mjs",
+        "tests/project-deep-dive.test.mjs",
+        "tests/project-doc.test.mjs",
+        "tests/project-evidence.test.mjs",
+        "tests/project-guide.test.mjs"
+      ],
+      "testCount": 9,
+      "hasRoute": true
+    },
+    {
+      "file": "lib/output-import.ts",
+      "lines": 45,
+      "bytes": 2623,
+      "exports": 1,
+      "prodReferrers": 1,
+      "prodReferencedBy": [
+        "lib/routes/core.ts"
+      ],
+      "testFiles": [
+        "tests/output-import.test.mjs"
+      ],
+      "testCount": 1,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/patrol.ts",
+      "lines": 411,
+      "bytes": 19617,
+      "exports": 9,
+      "prodReferrers": 2,
+      "prodReferencedBy": [
+        "lib/patrol.mjs",
+        "widget.mjs"
+      ],
+      "testFiles": [
+        "tests/patrol-config-route.test.mjs",
+        "tests/patrol.test.mjs"
+      ],
+      "testCount": 2,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/permission.ts",
+      "lines": 148,
+      "bytes": 7814,
+      "exports": 9,
+      "prodReferrers": 5,
+      "prodReferencedBy": [
+        "lib/agent.ts",
+        "lib/permission.mjs",
+        "lib/routes/core.ts",
+        "scripts/benchmark-agent.mjs",
+        "scripts/web-task-bench.mjs"
+      ],
+      "testFiles": [
+        "tests/agent.test.mjs",
+        "tests/mcp-client.test.mjs",
+        "tests/permission.test.mjs"
+      ],
+      "testCount": 3,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/personal-projects.ts",
+      "lines": 398,
+      "bytes": 27174,
+      "exports": 9,
+      "prodReferrers": 9,
+      "prodReferencedBy": [
+        "lib/personal-projects.mjs",
+        "lib/rag.ts",
+        "plugins/job-hunter/routes/misc.ts",
+        "plugins/job-hunter/routes/study.ts",
+        "skills/interview-prep/skill.mjs",
+        "skills/project-doc/skill.mjs"
+      ],
+      "testFiles": [
+        "tests/interview.test.mjs",
+        "tests/personal-projects-learn.test.mjs",
+        "tests/personal-projects.test.mjs",
+        "tests/project-doc.test.mjs",
+        "tests/project-guide.test.mjs"
+      ],
+      "testCount": 5,
+      "hasRoute": true
+    },
+    {
+      "file": "lib/pipeline.ts",
+      "lines": 78,
+      "bytes": 3506,
+      "exports": 5,
+      "prodReferrers": 1,
+      "prodReferencedBy": [
+        "discover.mjs"
+      ],
+      "testFiles": [
+        "tests/pipeline.test.mjs",
+        "tests/rag-pipeline.test.mjs"
+      ],
+      "testCount": 2,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/platform-accounts.ts",
+      "lines": 133,
+      "bytes": 5447,
+      "exports": 10,
+      "prodReferrers": 3,
+      "prodReferencedBy": [
+        "lib/job-platforms.ts",
+        "lib/platforms/boss.ts",
+        "plugins/job-hunter/routes/misc.ts"
+      ],
+      "testFiles": [
+        "tests/job-platforms.test.mjs",
+        "tests/platform-accounts.test.mjs"
+      ],
+      "testCount": 2,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/platforms/boss.ts",
+      "lines": 296,
+      "bytes": 14016,
+      "exports": 12,
+      "prodReferrers": 2,
+      "prodReferencedBy": [
+        "lib/job-platforms.ts",
+        "lib/platforms/boss.mjs"
+      ],
+      "testFiles": [
+        "tests/platform-boss.test.mjs"
+      ],
+      "testCount": 1,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/plugin-admin.ts",
+      "lines": 192,
+      "bytes": 10796,
+      "exports": 16,
+      "prodReferrers": 2,
+      "prodReferencedBy": [
+        "lib/plugin-admin.mjs",
+        "widget.mjs"
+      ],
+      "testFiles": [
+        "tests/plugin-admin.test.mjs"
+      ],
+      "testCount": 1,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/plugin-loader.ts",
+      "lines": 126,
+      "bytes": 7199,
+      "exports": 8,
+      "prodReferrers": 1,
+      "prodReferencedBy": [
+        "lib/plugin-admin.ts"
+      ],
+      "testFiles": [
+        "tests/plugin-loader.test.mjs",
+        "tests/routes-registry.test.mjs"
+      ],
+      "testCount": 2,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/practice-next.ts",
+      "lines": 168,
+      "bytes": 7431,
+      "exports": 3,
+      "prodReferrers": 2,
+      "prodReferencedBy": [
+        "lib/agent.ts",
+        "plugins/job-hunter/routes/practice.ts"
+      ],
+      "testFiles": [
+        "tests/card-sync-reflow.test.mjs",
+        "tests/practice-next.test.mjs",
+        "tests/practice-phone-review.test.mjs"
+      ],
+      "testCount": 3,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/project-deep-dive.ts",
+      "lines": 402,
+      "bytes": 20579,
+      "exports": 14,
+      "prodReferrers": 3,
+      "prodReferencedBy": [
+        "lib/project-deep-dive.mjs",
+        "plugins/job-hunter/routes/deepdive.ts",
+        "scripts/verify-p0-deepdive.mjs"
+      ],
+      "testFiles": [
+        "tests/project-deep-dive.test.mjs"
+      ],
+      "testCount": 1,
+      "hasRoute": true
+    },
+    {
+      "file": "lib/project-evidence.ts",
+      "lines": 291,
+      "bytes": 14803,
+      "exports": 12,
+      "prodReferrers": 4,
+      "prodReferencedBy": [
+        "lib/project-deep-dive.ts",
+        "lib/project-evidence.mjs",
+        "scripts/verify-p0-deepdive.mjs",
+        "skills/project-doc/skill.mjs"
+      ],
+      "testFiles": [
+        "tests/deepdive-routes.test.mjs",
+        "tests/project-deep-dive.test.mjs",
+        "tests/project-evidence.test.mjs"
+      ],
+      "testCount": 3,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/prompt-guard.ts",
+      "lines": 87,
+      "bytes": 4699,
+      "exports": 6,
+      "prodReferrers": 26,
+      "prodReferencedBy": [
+        "lib/agent.ts",
+        "lib/ai-compact.ts",
+        "lib/ai.ts",
+        "lib/interview-start.ts",
+        "lib/job-collect.ts",
+        "lib/job-match.ts"
+      ],
+      "testFiles": [
+        "tests/prompt-guard.test.mjs"
+      ],
+      "testCount": 1,
+      "hasRoute": true
+    },
+    {
+      "file": "lib/question-candidates.ts",
+      "lines": 202,
+      "bytes": 11208,
+      "exports": 12,
+      "prodReferrers": 4,
+      "prodReferencedBy": [
+        "lib/question-candidates.mjs",
+        "plugins/job-hunter/routes/candidates.ts",
+        "scripts/verify-p1-candidates.mjs",
+        "scripts/verify-p2-continuity.mjs"
+      ],
+      "testFiles": [
+        "tests/question-candidates.test.mjs"
+      ],
+      "testCount": 1,
+      "hasRoute": true
+    },
+    {
+      "file": "lib/quiz.ts",
+      "lines": 252,
+      "bytes": 15704,
+      "exports": 10,
+      "prodReferrers": 2,
+      "prodReferencedBy": [
+        "lib/quiz.mjs",
+        "plugins/job-hunter/routes/review.ts"
+      ],
+      "testFiles": [
+        "tests/quiz.test.mjs"
+      ],
+      "testCount": 1,
+      "hasRoute": true
+    },
+    {
+      "file": "lib/rag.ts",
+      "lines": 505,
+      "bytes": 26880,
+      "exports": 11,
+      "prodReferrers": 8,
+      "prodReferencedBy": [
+        "lib/agent.ts",
+        "lib/interview-agent.ts",
+        "lib/loop.ts",
+        "lib/quiz.ts",
+        "lib/tools/exec-tools.ts",
+        "plugins/job-hunter/routes/kb.ts"
+      ],
+      "testFiles": [
+        "tests/agent.test.mjs",
+        "tests/personal-projects.test.mjs",
+        "tests/rag-pipeline.test.mjs",
+        "tests/rag.test.mjs",
+        "tests/readiness-coverage.test.mjs"
+      ],
+      "testCount": 5,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/readiness.ts",
+      "lines": 1841,
+      "bytes": 96656,
+      "exports": 98,
+      "prodReferrers": 6,
+      "prodReferencedBy": [
+        "lib/readiness.mjs",
+        "lib/today-brief.ts",
+        "plugins/job-hunter/routes/readiness.mjs",
+        "plugins/job-hunter/routes/readiness.ts",
+        "plugins/job-hunter/server.ts",
+        "scripts/verify-p0-jd-switch.mjs"
+      ],
+      "testFiles": [
+        "tests/readiness-coverage.test.mjs",
+        "tests/readiness-degrade.test.mjs",
+        "tests/readiness-jd-focus.test.mjs",
+        "tests/readiness-mutation.test.mjs",
+        "tests/readiness-normalize.test.mjs",
+        "tests/readiness-panel-render.test.mjs",
+        "tests/readiness-priority.test.mjs",
+        "tests/readiness-routes.test.mjs",
+        "tests/readiness-score.test.mjs",
+        "tests/today-brief.test.mjs"
+      ],
+      "testCount": 10,
+      "hasRoute": true
+    },
+    {
+      "file": "lib/recommend.ts",
+      "lines": 38,
+      "bytes": 1729,
+      "exports": 2,
+      "prodReferrers": 1,
+      "prodReferencedBy": [
+        "widget.mjs"
+      ],
+      "testFiles": [
+        "tests/recommend.test.mjs"
+      ],
+      "testCount": 1,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/repo-analyze.ts",
+      "lines": 345,
+      "bytes": 17003,
+      "exports": 25,
+      "prodReferrers": 3,
+      "prodReferencedBy": [
+        "lib/personal-projects.ts",
+        "lib/repo-analyze.mjs",
+        "skills/project-doc/skill.mjs"
+      ],
+      "testFiles": [
+        "tests/repo-analyze.test.mjs"
+      ],
+      "testCount": 1,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/retest.ts",
+      "lines": 432,
+      "bytes": 32508,
+      "exports": 22,
+      "prodReferrers": 10,
+      "prodReferencedBy": [
+        "lib/card-sync-retest.ts",
+        "lib/contracts/retest.mjs",
+        "lib/project-deep-dive.ts",
+        "lib/retest.mjs",
+        "lib/review.ts",
+        "lib/study-plan.ts"
+      ],
+      "testFiles": [
+        "tests/card-sync-m3a.test.mjs",
+        "tests/project-deep-dive.test.mjs",
+        "tests/retest-demo.test.mjs",
+        "tests/retest.test.mjs",
+        "tests/short-interview-retest.test.mjs",
+        "tests/weekly-review.test.mjs"
+      ],
+      "testCount": 6,
+      "hasRoute": true
+    },
+    {
+      "file": "lib/review.ts",
+      "lines": 699,
+      "bytes": 39643,
+      "exports": 4,
+      "prodReferrers": 27,
+      "prodReferencedBy": [
+        "lib/ai-career.ts",
+        "lib/context-providers.ts",
+        "lib/contracts/review.mjs",
+        "lib/interview-focus.ts",
+        "lib/interview-scoring.ts",
+        "lib/knowledge-base.ts"
+      ],
+      "testFiles": [
+        "tests/acm-statement.test.mjs",
+        "tests/agent.test.mjs",
+        "tests/ai-career.test.mjs",
+        "tests/algo-review.test.mjs",
+        "tests/card-sync-m3a.test.mjs",
+        "tests/challenge-reflow.test.mjs",
+        "tests/data-integrity.test.mjs",
+        "tests/impl-study.test.mjs",
+        "tests/interview.test.mjs",
+        "tests/knowledge-base.test.mjs",
+        "tests/learning-plan.test.mjs",
+        "tests/loop.test.mjs",
+        "tests/memory.test.mjs",
+        "tests/practice-phone-review.test.mjs",
+        "tests/quiz.test.mjs",
+        "tests/review-go-challenge.test.mjs",
+        "tests/review-routes.test.mjs",
+        "tests/review-terminal-states.test.mjs",
+        "tests/review.test.mjs",
+        "tests/study-due-semantics.test.mjs",
+        "tests/study-llm.test.mjs",
+        "tests/study.test.mjs",
+        "tests/today-brief.test.mjs",
+        "tests/vue-practice-tab.test.mjs",
+        "tests/vue-review.test.mjs",
+        "tests/vue-tabs.render.test.mjs",
+        "tests/weekly-review.test.mjs"
+      ],
+      "testCount": 27,
+      "hasRoute": true
+    },
+    {
+      "file": "lib/routes/contract.ts",
+      "lines": 193,
+      "bytes": 7821,
+      "exports": 11,
+      "prodReferrers": 14,
+      "prodReferencedBy": [
+        "lib/card-sync-server.ts",
+        "lib/routes/contract.mjs",
+        "lib/routes/core.ts",
+        "plugins/job-hunter/routes/candidates.ts",
+        "plugins/job-hunter/routes/deepdive.ts",
+        "plugins/job-hunter/routes/interview.ts"
+      ],
+      "testFiles": [
+        "tests/contracts.test.mjs",
+        "tests/readiness-mutation.test.mjs",
+        "tests/review-routes.test.mjs",
+        "tests/sse-contract.test.mjs"
+      ],
+      "testCount": 4,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/routes/core.ts",
+      "lines": 700,
+      "bytes": 38322,
+      "exports": 3,
+      "prodReferrers": 2,
+      "prodReferencedBy": [
+        "lib/routes/core.mjs",
+        "widget.mjs"
+      ],
+      "testFiles": [
+        "tests/boot-lazy-graph.test.mjs",
+        "tests/card-sync-client.test.mjs",
+        "tests/crawl-stop.test.mjs",
+        "tests/panel-tab-registration.test.mjs",
+        "tests/patrol-config-route.test.mjs",
+        "tests/readiness-score.test.mjs",
+        "tests/routes-registry.test.mjs",
+        "tests/terminal-states.test.mjs",
+        "tests/ui-contrast.test.mjs",
+        "tests/ui-render-geometry.test.mjs",
+        "tests/widget-core.test.mjs"
+      ],
+      "testCount": 11,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/routes/router.ts",
+      "lines": 65,
+      "bytes": 3260,
+      "exports": 5,
+      "prodReferrers": 22,
+      "prodReferencedBy": [
+        "lib/routes/core.ts",
+        "lib/routes/router.mjs",
+        "plugins/job-hunter/routes/candidates.ts",
+        "plugins/job-hunter/routes/deepdive.ts",
+        "plugins/job-hunter/routes/focus.ts",
+        "plugins/job-hunter/routes/interview.ts"
+      ],
+      "testFiles": [
+        "tests/acm-mode.test.mjs",
+        "tests/acm-statement.test.mjs",
+        "tests/candidate-routes.test.mjs",
+        "tests/challenge-judgeable.test.mjs",
+        "tests/challenge-reflow.test.mjs",
+        "tests/contracts.test.mjs",
+        "tests/crawl-stop.test.mjs",
+        "tests/deepdive-routes.test.mjs",
+        "tests/interview-history-delete.test.mjs",
+        "tests/misc-reminders.test.mjs",
+        "tests/patrol-config-route.test.mjs",
+        "tests/plugin-loader.test.mjs",
+        "tests/practice-next.test.mjs",
+        "tests/readiness-jd-focus.test.mjs",
+        "tests/readiness-mutation.test.mjs",
+        "tests/readiness-routes.test.mjs",
+        "tests/review-routes.test.mjs",
+        "tests/review-terminal-states.test.mjs",
+        "tests/routes-registry.test.mjs",
+        "tests/self-assess.test.mjs",
+        "tests/study-acm-explain.test.mjs",
+        "tests/study-routes.test.mjs",
+        "tests/terminal-states.test.mjs"
+      ],
+      "testCount": 23,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/rss.ts",
+      "lines": 293,
+      "bytes": 13696,
+      "exports": 16,
+      "prodReferrers": 5,
+      "prodReferencedBy": [
+        "lib/rss.mjs",
+        "plugins/job-hunter/routes/rss.mjs",
+        "plugins/job-hunter/routes/rss.ts",
+        "plugins/job-hunter/server.ts",
+        "widget.mjs"
+      ],
+      "testFiles": [
+        "tests/rss.test.mjs"
+      ],
+      "testCount": 1,
+      "hasRoute": true
+    },
+    {
+      "file": "lib/sandbox-runner.ts",
+      "lines": 86,
+      "bytes": 5311,
+      "exports": 3,
+      "prodReferrers": 1,
+      "prodReferencedBy": [
+        "lib/ai-career.ts"
+      ],
+      "testFiles": [
+        "tests/sandbox.test.mjs"
+      ],
+      "testCount": 1,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/sandbox-worker.ts",
+      "lines": 227,
+      "bytes": 12540,
+      "exports": 0,
+      "prodReferrers": 0,
+      "prodReferencedBy": [],
+      "testFiles": [],
+      "testCount": 0,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/scenarios.ts",
+      "lines": 112,
+      "bytes": 4828,
+      "exports": 7,
+      "prodReferrers": 2,
+      "prodReferencedBy": [
+        "lib/interview-session.ts",
+        "widget.mjs"
+      ],
+      "testFiles": [
+        "tests/scenarios.test.mjs"
+      ],
+      "testCount": 1,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/scheduler.ts",
+      "lines": 406,
+      "bytes": 16602,
+      "exports": 12,
+      "prodReferrers": 2,
+      "prodReferencedBy": [
+        "lib/scheduler.mjs",
+        "widget.mjs"
+      ],
+      "testFiles": [
+        "tests/scheduler.test.mjs"
+      ],
+      "testCount": 1,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/scoring-rubric.ts",
+      "lines": 342,
+      "bytes": 15101,
+      "exports": 13,
+      "prodReferrers": 4,
+      "prodReferencedBy": [
+        "lib/project-deep-dive.ts",
+        "lib/question-candidates.ts",
+        "lib/retest.ts",
+        "lib/short-interview.ts"
+      ],
+      "testFiles": [
+        "tests/scoring-rubric-synonyms.test.mjs",
+        "tests/short-interview-grading.test.mjs"
+      ],
+      "testCount": 2,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/self-check.ts",
+      "lines": 251,
+      "bytes": 12581,
+      "exports": 7,
+      "prodReferrers": 3,
+      "prodReferencedBy": [
+        "lib/self-check.mjs",
+        "plugins/job-hunter/routes/misc.ts",
+        "widget.mjs"
+      ],
+      "testFiles": [
+        "tests/self-check.test.mjs"
+      ],
+      "testCount": 1,
+      "hasRoute": true
+    },
+    {
+      "file": "lib/short-interview.ts",
+      "lines": 376,
+      "bytes": 17222,
+      "exports": 8,
+      "prodReferrers": 1,
+      "prodReferencedBy": [
+        "lib/card-sync-server.ts"
+      ],
+      "testFiles": [
+        "tests/short-interview-grading.test.mjs",
+        "tests/short-interview-retest.test.mjs",
+        "tests/short-interview.test.mjs"
+      ],
+      "testCount": 3,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/similarity.ts",
+      "lines": 250,
+      "bytes": 14767,
+      "exports": 18,
+      "prodReferrers": 6,
+      "prodReferencedBy": [
+        "lib/ai.ts",
+        "lib/followup-cache.ts",
+        "lib/memory.ts",
+        "lib/readiness.ts",
+        "lib/study-groups.ts",
+        "skills/nowcoder-surf/skill.mjs"
+      ],
+      "testFiles": [
+        "tests/similarity.test.mjs"
+      ],
+      "testCount": 1,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/skill-constants.ts",
+      "lines": 8,
+      "bytes": 569,
+      "exports": 2,
+      "prodReferrers": 2,
+      "prodReferencedBy": [
+        "skills/interview-prep/skill.mjs",
+        "skills/project-eval/skill.mjs"
+      ],
+      "testFiles": [],
+      "testCount": 0,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/skills.ts",
+      "lines": 297,
+      "bytes": 15333,
+      "exports": 19,
+      "prodReferrers": 4,
+      "prodReferencedBy": [
+        "lib/agent.ts",
+        "lib/skills.mjs",
+        "lib/tools/exec-tools.ts",
+        "widget.mjs"
+      ],
+      "testFiles": [
+        "tests/dev-history-guide.test.mjs",
+        "tests/nowcoder-surf.test.mjs",
+        "tests/preset-skills.test.mjs",
+        "tests/project-doc.test.mjs",
+        "tests/project-guide.test.mjs",
+        "tests/scenarios.test.mjs",
+        "tests/skills.test.mjs"
+      ],
+      "testCount": 7,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/speech-worker.ts",
+      "lines": 47,
+      "bytes": 2240,
+      "exports": 0,
+      "prodReferrers": 0,
+      "prodReferencedBy": [],
+      "testFiles": [],
+      "testCount": 0,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/speech.ts",
+      "lines": 349,
+      "bytes": 16705,
+      "exports": 6,
+      "prodReferrers": 2,
+      "prodReferencedBy": [
+        "lib/speech-worker.ts",
+        "lib/speech.mjs"
+      ],
+      "testFiles": [
+        "tests/speech-queue.test.mjs",
+        "tests/speech-segment.test.mjs",
+        "tests/speech-sherpa.test.mjs",
+        "tests/speech-terms.test.mjs",
+        "tests/speech-whisper.test.mjs",
+        "tests/vue-interview-speech.test.mjs"
+      ],
+      "testCount": 6,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/study-files.ts",
+      "lines": 70,
+      "bytes": 4041,
+      "exports": 5,
+      "prodReferrers": 10,
+      "prodReferencedBy": [
+        "lib/ai.ts",
+        "lib/followup-cache.ts",
+        "lib/knowledge-base.ts",
+        "lib/personal-projects.ts",
+        "lib/project-deep-dive.ts",
+        "lib/review.ts"
+      ],
+      "testFiles": [
+        "tests/personal-projects-learn.test.mjs",
+        "tests/study-files.test.mjs"
+      ],
+      "testCount": 2,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/study-groups.ts",
+      "lines": 164,
+      "bytes": 13040,
+      "exports": 7,
+      "prodReferrers": 5,
+      "prodReferencedBy": [
+        "lib/learning-plan.ts",
+        "lib/review.ts",
+        "lib/study-plan.ts",
+        "lib/study.mjs",
+        "scripts/reclassify-others.mjs"
+      ],
+      "testFiles": [
+        "tests/study-groups.test.mjs"
+      ],
+      "testCount": 1,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/study-notes-learn.ts",
+      "lines": 116,
+      "bytes": 5944,
+      "exports": 6,
+      "prodReferrers": 2,
+      "prodReferencedBy": [
+        "plugins/job-hunter/routes/study.ts",
+        "widget.mjs"
+      ],
+      "testFiles": [
+        "tests/study-notes-learn.test.mjs"
+      ],
+      "testCount": 1,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/study-plan.ts",
+      "lines": 419,
+      "bytes": 25013,
+      "exports": 10,
+      "prodReferrers": 3,
+      "prodReferencedBy": [
+        "lib/ai-career.ts",
+        "lib/study.mjs",
+        "plugins/job-hunter/routes/study.ts"
+      ],
+      "testFiles": [],
+      "testCount": 0,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/study-review.ts",
+      "lines": 154,
+      "bytes": 7806,
+      "exports": 4,
+      "prodReferrers": 2,
+      "prodReferencedBy": [
+        "lib/study.mjs",
+        "scripts/_verify-study-review.mjs"
+      ],
+      "testFiles": [
+        "tests/data-integrity.test.mjs"
+      ],
+      "testCount": 1,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/study-store.ts",
+      "lines": 101,
+      "bytes": 6215,
+      "exports": 5,
+      "prodReferrers": 2,
+      "prodReferencedBy": [
+        "lib/study-plan.ts",
+        "lib/study-review.ts"
+      ],
+      "testFiles": [
+        "tests/data-integrity.test.mjs",
+        "tests/study-due-semantics.test.mjs"
+      ],
+      "testCount": 2,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/study-topic.ts",
+      "lines": 39,
+      "bytes": 2303,
+      "exports": 2,
+      "prodReferrers": 3,
+      "prodReferencedBy": [
+        "lib/readiness.ts",
+        "lib/study-plan.ts",
+        "lib/study.mjs"
+      ],
+      "testFiles": [
+        "tests/readiness-priority.test.mjs",
+        "tests/study-topic.test.mjs"
+      ],
+      "testCount": 2,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/subagent-tools.ts",
+      "lines": 206,
+      "bytes": 9104,
+      "exports": 11,
+      "prodReferrers": 1,
+      "prodReferencedBy": [
+        "lib/subagent.ts"
+      ],
+      "testFiles": [
+        "tests/subagent-v2.test.mjs"
+      ],
+      "testCount": 1,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/subagent.ts",
+      "lines": 141,
+      "bytes": 7075,
+      "exports": 4,
+      "prodReferrers": 7,
+      "prodReferencedBy": [
+        "lib/personal-projects.ts",
+        "lib/subagent.mjs",
+        "lib/tools/exec-tools.ts",
+        "skills/interview-prep/skill.mjs",
+        "skills/project-doc/skill.mjs",
+        "skills/project-eval/skill.mjs"
+      ],
+      "testFiles": [
+        "tests/subagent-v2.test.mjs",
+        "tests/subagent.test.mjs"
+      ],
+      "testCount": 2,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/text-utils.ts",
+      "lines": 37,
+      "bytes": 2192,
+      "exports": 4,
+      "prodReferrers": 10,
+      "prodReferencedBy": [
+        "lib/job-collect.ts",
+        "lib/jobs.ts",
+        "lib/mail.ts",
+        "lib/plugin-admin.ts",
+        "lib/review.ts",
+        "lib/rss.ts"
+      ],
+      "testFiles": [],
+      "testCount": 0,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/today-brief.ts",
+      "lines": 111,
+      "bytes": 5682,
+      "exports": 4,
+      "prodReferrers": 3,
+      "prodReferencedBy": [
+        "plugins/job-hunter/routes/misc.ts",
+        "scripts/verify-card-sync-e2e.mjs",
+        "widget.mjs"
+      ],
+      "testFiles": [
+        "tests/card-sync-reflow.test.mjs",
+        "tests/card-sync-truncation.test.mjs",
+        "tests/short-interview-retest.test.mjs",
+        "tests/today-brief.test.mjs"
+      ],
+      "testCount": 4,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/todo.ts",
+      "lines": 211,
+      "bytes": 9823,
+      "exports": 15,
+      "prodReferrers": 5,
+      "prodReferencedBy": [
+        "lib/agent.ts",
+        "lib/todo.mjs",
+        "lib/tools/exec-tools.ts",
+        "lib/tools/impl-study.ts",
+        "plugins/job-hunter/routes/misc.ts"
+      ],
+      "testFiles": [
+        "tests/agent.test.mjs",
+        "tests/plan-store.test.mjs",
+        "tests/todo-context.test.mjs"
+      ],
+      "testCount": 3,
+      "hasRoute": true
+    },
+    {
+      "file": "lib/tool-policy.ts",
+      "lines": 266,
+      "bytes": 11119,
+      "exports": 9,
+      "prodReferrers": 1,
+      "prodReferencedBy": [
+        "lib/agent.ts"
+      ],
+      "testFiles": [
+        "tests/tool-policy.test.mjs"
+      ],
+      "testCount": 1,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/tools/exec-tools.ts",
+      "lines": 294,
+      "bytes": 15293,
+      "exports": 15,
+      "prodReferrers": 1,
+      "prodReferencedBy": [
+        "lib/agent.ts"
+      ],
+      "testFiles": [],
+      "testCount": 0,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/tools/exec-utils.ts",
+      "lines": 77,
+      "bytes": 3687,
+      "exports": 3,
+      "prodReferrers": 3,
+      "prodReferencedBy": [
+        "lib/agent.ts",
+        "lib/tools/exec-tools.ts",
+        "lib/tools/exec-utils.mjs"
+      ],
+      "testFiles": [
+        "tests/tool-result-roundtrip.test.mjs"
+      ],
+      "testCount": 1,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/tools/impl-interview.ts",
+      "lines": 129,
+      "bytes": 6207,
+      "exports": 4,
+      "prodReferrers": 1,
+      "prodReferencedBy": [
+        "lib/tools/impl.mjs"
+      ],
+      "testFiles": [],
+      "testCount": 0,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/tools/impl-memory.ts",
+      "lines": 56,
+      "bytes": 2312,
+      "exports": 3,
+      "prodReferrers": 2,
+      "prodReferencedBy": [
+        "lib/tools/impl-memory.mjs",
+        "lib/tools/impl.mjs"
+      ],
+      "testFiles": [],
+      "testCount": 0,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/tools/impl-misc.ts",
+      "lines": 45,
+      "bytes": 2187,
+      "exports": 2,
+      "prodReferrers": 2,
+      "prodReferencedBy": [
+        "lib/tools/impl-misc.mjs",
+        "lib/tools/impl.mjs"
+      ],
+      "testFiles": [
+        "tests/tool-result-roundtrip.test.mjs"
+      ],
+      "testCount": 1,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/tools/impl-search.ts",
+      "lines": 358,
+      "bytes": 19652,
+      "exports": 4,
+      "prodReferrers": 3,
+      "prodReferencedBy": [
+        "lib/agent.ts",
+        "lib/tools/impl.mjs",
+        "skills/nowcoder-surf/skill.mjs"
+      ],
+      "testFiles": [
+        "tests/impl-search.test.mjs"
+      ],
+      "testCount": 1,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/tools/impl-study.ts",
+      "lines": 188,
+      "bytes": 8220,
+      "exports": 6,
+      "prodReferrers": 2,
+      "prodReferencedBy": [
+        "lib/tools/impl-study.mjs",
+        "lib/tools/impl.mjs"
+      ],
+      "testFiles": [
+        "tests/impl-study.test.mjs"
+      ],
+      "testCount": 1,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/tools/mcp.ts",
+      "lines": 66,
+      "bytes": 2823,
+      "exports": 3,
+      "prodReferrers": 3,
+      "prodReferencedBy": [
+        "lib/agent.ts",
+        "lib/tools/mcp.mjs",
+        "mcp-server.mjs"
+      ],
+      "testFiles": [
+        "tests/mcp-client.test.mjs",
+        "tests/mcp-gate.test.mjs",
+        "tests/mcp-server-start.test.mjs"
+      ],
+      "testCount": 3,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/tools/schemas.ts",
+      "lines": 580,
+      "bytes": 24936,
+      "exports": 3,
+      "prodReferrers": 2,
+      "prodReferencedBy": [
+        "lib/agent.ts",
+        "lib/tools/schemas.mjs"
+      ],
+      "testFiles": [],
+      "testCount": 0,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/trace.ts",
+      "lines": 249,
+      "bytes": 11191,
+      "exports": 16,
+      "prodReferrers": 11,
+      "prodReferencedBy": [
+        "lib/agent.ts",
+        "lib/ai-compact.ts",
+        "lib/autonomy.ts",
+        "lib/llm.ts",
+        "lib/mcp-gate.ts",
+        "lib/permission.ts"
+      ],
+      "testFiles": [
+        "tests/agent.test.mjs",
+        "tests/mcp-client.test.mjs",
+        "tests/mcp-gate.test.mjs",
+        "tests/permission.test.mjs",
+        "tests/prompt-guard.test.mjs",
+        "tests/trace.test.mjs"
+      ],
+      "testCount": 6,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/tts-gpt-sovits.ts",
+      "lines": 64,
+      "bytes": 2838,
+      "exports": 3,
+      "prodReferrers": 0,
+      "prodReferencedBy": [],
+      "testFiles": [
+        "tests/tts-client.test.mjs"
+      ],
+      "testCount": 1,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/types.d.ts",
+      "lines": 96,
+      "bytes": 2654,
+      "exports": 9,
+      "prodReferrers": 6,
+      "prodReferencedBy": [
+        "lib/ai.ts",
+        "lib/dreaming.ts",
+        "lib/interview-session.ts",
+        "lib/loop.ts",
+        "lib/mail.ts",
+        "lib/rss.ts"
+      ],
+      "testFiles": [],
+      "testCount": 0,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/web-search.ts",
+      "lines": 182,
+      "bytes": 9125,
+      "exports": 4,
+      "prodReferrers": 3,
+      "prodReferencedBy": [
+        "lib/ai.ts",
+        "lib/tools/exec-tools.ts",
+        "lib/web-search.mjs"
+      ],
+      "testFiles": [
+        "tests/agent.test.mjs",
+        "tests/web-search.test.mjs"
+      ],
+      "testCount": 2,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/weekly-review.ts",
+      "lines": 134,
+      "bytes": 6397,
+      "exports": 6,
+      "prodReferrers": 3,
+      "prodReferencedBy": [
+        "lib/weekly-review.mjs",
+        "plugins/job-hunter/routes/weekly.ts",
+        "scripts/verify-p2-continuity.mjs"
+      ],
+      "testFiles": [
+        "tests/weekly-review.test.mjs"
+      ],
+      "testCount": 1,
+      "hasRoute": true
+    },
+    {
+      "file": "lib/widget-auth.ts",
+      "lines": 143,
+      "bytes": 6543,
+      "exports": 9,
+      "prodReferrers": 1,
+      "prodReferencedBy": [
+        "desktop/main.ts"
+      ],
+      "testFiles": [
+        "tests/widget-auth.test.mjs"
+      ],
+      "testCount": 1,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/widget-core.ts",
+      "lines": 246,
+      "bytes": 10829,
+      "exports": 15,
+      "prodReferrers": 15,
+      "prodReferencedBy": [
+        "lib/routes/contract.ts",
+        "lib/routes/core.ts",
+        "lib/widget-core.mjs",
+        "plugins/job-hunter/routes/focus.ts",
+        "plugins/job-hunter/routes/interview.ts",
+        "plugins/job-hunter/routes/jobs.ts"
+      ],
+      "testFiles": [
+        "tests/crawl-stop.test.mjs",
+        "tests/widget-core.test.mjs"
+      ],
+      "testCount": 2,
+      "hasRoute": true
+    },
+    {
+      "file": "lib/win-toast.ts",
+      "lines": 30,
+      "bytes": 2062,
+      "exports": 2,
+      "prodReferrers": 1,
+      "prodReferencedBy": [
+        "desktop/main.ts"
+      ],
+      "testFiles": [
+        "tests/security-modules.test.mjs"
+      ],
+      "testCount": 1,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/zhenti.ts",
+      "lines": 436,
+      "bytes": 24283,
+      "exports": 16,
+      "prodReferrers": 6,
+      "prodReferencedBy": [
+        "lib/context-providers.ts",
+        "lib/job-collect.ts",
+        "lib/zhenti.mjs",
+        "plugins/job-hunter/routes/zhenti.mjs",
+        "plugins/job-hunter/routes/zhenti.ts",
+        "plugins/job-hunter/server.ts"
+      ],
+      "testFiles": [
+        "tests/zhenti.test.mjs"
+      ],
+      "testCount": 1,
+      "hasRoute": true
+    }
+  ],
+  "routes": [
+    {
+      "path": "/api/candidates/upsert",
+      "method": "POST",
+      "file": "plugins/job-hunter/routes/candidates.ts",
+      "ui": false
+    },
+    {
+      "path": "/api/candidates/generate",
+      "method": "POST",
+      "file": "plugins/job-hunter/routes/candidates.ts",
+      "ui": false
+    },
+    {
+      "path": "/api/candidates/list",
+      "method": "GET",
+      "file": "plugins/job-hunter/routes/candidates.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/candidates/adopt",
+      "method": "POST",
+      "file": "plugins/job-hunter/routes/candidates.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/candidates/write-back",
+      "method": "POST",
+      "file": "plugins/job-hunter/routes/candidates.ts",
+      "ui": false
+    },
+    {
+      "path": "/api/deepdive/docs",
+      "method": "GET",
+      "file": "plugins/job-hunter/routes/deepdive.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/deepdive/start",
+      "method": "POST",
+      "file": "plugins/job-hunter/routes/deepdive.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/deepdive/answer",
+      "method": "POST",
+      "file": "plugins/job-hunter/routes/deepdive.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/deepdive/review",
+      "method": "POST",
+      "file": "plugins/job-hunter/routes/deepdive.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/deepdive/retest",
+      "method": "POST",
+      "file": "plugins/job-hunter/routes/deepdive.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/deepdive/back",
+      "method": "GET",
+      "file": "plugins/job-hunter/routes/deepdive.ts",
+      "ui": false
+    },
+    {
+      "path": "/api/focus/start",
+      "method": "POST",
+      "file": "plugins/job-hunter/routes/focus.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/focus/stop",
+      "method": "POST",
+      "file": "plugins/job-hunter/routes/focus.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/focus/distract",
+      "method": "POST",
+      "file": "plugins/job-hunter/routes/focus.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/focus/status",
+      "method": "(handler)",
+      "file": "plugins/job-hunter/routes/focus.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/focus/stats",
+      "method": "(handler)",
+      "file": "plugins/job-hunter/routes/focus.ts",
+      "ui": false
+    },
+    {
+      "path": "/api/focus/blacklist",
+      "method": "(handler)",
+      "file": "plugins/job-hunter/routes/focus.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/interview/start",
+      "method": "POST",
+      "file": "plugins/job-hunter/routes/interview.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/interview/answer",
+      "method": "POST",
+      "file": "plugins/job-hunter/routes/interview.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/interview/end",
+      "method": "POST",
+      "file": "plugins/job-hunter/routes/interview.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/interview/history",
+      "method": "GET",
+      "file": "plugins/job-hunter/routes/interview.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/interview/history/delete",
+      "method": "POST",
+      "file": "plugins/job-hunter/routes/interview.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/interview/status",
+      "method": "GET",
+      "file": "plugins/job-hunter/routes/interview.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/interview-notes",
+      "method": "(handler)",
+      "file": "plugins/job-hunter/routes/interview.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/jobs/profile",
+      "method": "GET",
+      "file": "plugins/job-hunter/routes/jobs.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/jobs/profile",
+      "method": "POST",
+      "file": "plugins/job-hunter/routes/jobs.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/jobs/direction",
+      "method": "(handler)",
+      "file": "plugins/job-hunter/routes/jobs.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/jobs",
+      "method": "(handler)",
+      "file": "plugins/job-hunter/routes/jobs.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/jobs/recommended",
+      "method": "(handler)",
+      "file": "plugins/job-hunter/routes/jobs.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/jobs/status",
+      "method": "(handler)",
+      "file": "plugins/job-hunter/routes/jobs.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/jobs/favorite",
+      "method": "(handler)",
+      "file": "plugins/job-hunter/routes/jobs.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/jobs/daily-collect",
+      "method": "(handler)",
+      "file": "plugins/job-hunter/routes/jobs.ts",
+      "ui": false
+    },
+    {
+      "path": "/api/jobs/collect",
+      "method": "(handler)",
+      "file": "plugins/job-hunter/routes/jobs.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/jobs/fetch-details",
+      "method": "(handler)",
+      "file": "plugins/job-hunter/routes/jobs.ts",
+      "ui": false
+    },
+    {
+      "path": "/api/companies",
+      "method": "(handler)",
+      "file": "plugins/job-hunter/routes/jobs.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/resume-plan",
+      "method": "(handler)",
+      "file": "plugins/job-hunter/routes/jobs.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/career/profile",
+      "method": "GET",
+      "file": "plugins/job-hunter/routes/kb.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/career/profile",
+      "method": "POST",
+      "file": "plugins/job-hunter/routes/kb.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/knowledge/tree",
+      "method": "GET",
+      "file": "plugins/job-hunter/routes/kb.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/knowledge/tree",
+      "method": "POST",
+      "file": "plugins/job-hunter/routes/kb.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/knowledge/templates",
+      "method": "GET",
+      "file": "plugins/job-hunter/routes/kb.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/knowledge/load-template",
+      "method": "POST",
+      "file": "plugins/job-hunter/routes/kb.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/weak-points",
+      "method": "(handler)",
+      "file": "plugins/job-hunter/routes/kb.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/weak-points/to-plan",
+      "method": "POST",
+      "file": "plugins/job-hunter/routes/kb.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/iv-focus-sources",
+      "method": "(handler)",
+      "file": "plugins/job-hunter/routes/kb.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/mastery",
+      "method": "(handler)",
+      "file": "plugins/job-hunter/routes/kb.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/knowledge/ask",
+      "method": "POST",
+      "file": "plugins/job-hunter/routes/kb.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/knowledge/search",
+      "method": "POST",
+      "file": "plugins/job-hunter/routes/kb.ts",
+      "ui": false
+    },
+    {
+      "path": "/api/knowledge/stats",
+      "method": "(handler)",
+      "file": "plugins/job-hunter/routes/kb.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/knowledge/paragraphs/search",
+      "method": "POST",
+      "file": "plugins/job-hunter/routes/kb.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/knowledge/paragraphs/stats",
+      "method": "(handler)",
+      "file": "plugins/job-hunter/routes/kb.ts",
+      "ui": false
+    },
+    {
+      "path": "/api/knowledge/paragraphs/search-reranked",
+      "method": "POST",
+      "file": "plugins/job-hunter/routes/kb.ts",
+      "ui": false
+    },
+    {
+      "path": "/api/knowledge/followups-to-cards",
+      "method": "POST",
+      "file": "plugins/job-hunter/routes/kb.ts",
+      "ui": false
+    },
+    {
+      "path": "/api/knowledge/rebuild",
+      "method": "POST",
+      "file": "plugins/job-hunter/routes/kb.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/learning",
+      "method": "(handler)",
+      "file": "plugins/job-hunter/routes/kb.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/learning/check",
+      "method": "POST",
+      "file": "plugins/job-hunter/routes/kb.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/learning/project",
+      "method": "GET",
+      "file": "plugins/job-hunter/routes/kb.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/learning/project",
+      "method": "POST",
+      "file": "plugins/job-hunter/routes/kb.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/self-assess/status",
+      "method": "GET",
+      "file": "plugins/job-hunter/routes/kb.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/self-assess",
+      "method": "POST",
+      "file": "plugins/job-hunter/routes/kb.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/mail/config",
+      "method": "(handler)",
+      "file": "plugins/job-hunter/routes/mail.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/mail/test",
+      "method": "POST",
+      "file": "plugins/job-hunter/routes/mail.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/mail/check",
+      "method": "POST",
+      "file": "plugins/job-hunter/routes/mail.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/settings/llm",
+      "method": "GET",
+      "file": "plugins/job-hunter/routes/misc.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/settings/llm",
+      "method": "POST",
+      "file": "plugins/job-hunter/routes/misc.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/settings/rag",
+      "method": "GET",
+      "file": "plugins/job-hunter/routes/misc.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/settings/rag",
+      "method": "POST",
+      "file": "plugins/job-hunter/routes/misc.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/settings/reminders",
+      "method": "GET",
+      "file": "plugins/job-hunter/routes/misc.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/settings/reminders",
+      "method": "POST",
+      "file": "plugins/job-hunter/routes/misc.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/settings/personal-projects",
+      "method": "GET",
+      "file": "plugins/job-hunter/routes/misc.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/settings/personal-projects",
+      "method": "POST",
+      "file": "plugins/job-hunter/routes/misc.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/chat-history",
+      "method": "(handler)",
+      "file": "plugins/job-hunter/routes/misc.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/context-meter",
+      "method": "(handler)",
+      "file": "plugins/job-hunter/routes/misc.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/todo",
+      "method": "(handler)",
+      "file": "plugins/job-hunter/routes/misc.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/today-brief",
+      "method": "(handler)",
+      "file": "plugins/job-hunter/routes/misc.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/sync/reflow",
+      "method": "POST",
+      "file": "plugins/job-hunter/routes/misc.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/sync/reflow",
+      "method": "GET",
+      "file": "plugins/job-hunter/routes/misc.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/loop",
+      "method": "(handler)",
+      "file": "plugins/job-hunter/routes/misc.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/loop/job-study",
+      "method": "POST",
+      "file": "plugins/job-hunter/routes/misc.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/loop/interview-for-job",
+      "method": "POST",
+      "file": "plugins/job-hunter/routes/misc.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/greeting",
+      "method": "GET",
+      "file": "plugins/job-hunter/routes/misc.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/greeting",
+      "method": "POST",
+      "file": "plugins/job-hunter/routes/misc.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/self-check",
+      "method": "POST",
+      "file": "plugins/job-hunter/routes/misc.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/self-check",
+      "method": "GET",
+      "file": "plugins/job-hunter/routes/misc.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/platforms",
+      "method": "(handler)",
+      "file": "plugins/job-hunter/routes/misc.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/platforms/search",
+      "method": "POST",
+      "file": "plugins/job-hunter/routes/misc.ts",
+      "ui": false
+    },
+    {
+      "path": "/api/platforms/apply",
+      "method": "POST",
+      "file": "plugins/job-hunter/routes/misc.ts",
+      "ui": false
+    },
+    {
+      "path": "/api/skills",
+      "method": "(handler)",
+      "file": "plugins/job-hunter/routes/misc.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/dashboard",
+      "method": "(handler)",
+      "file": "plugins/job-hunter/routes/misc.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/ask/pending",
+      "method": "(handler)",
+      "file": "plugins/job-hunter/routes/misc.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/ask/answer",
+      "method": "POST",
+      "file": "plugins/job-hunter/routes/misc.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/focus/goal-suggest",
+      "method": "(handler)",
+      "file": "plugins/job-hunter/routes/misc.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/agent/timeline",
+      "method": "(handler)",
+      "file": "plugins/job-hunter/routes/misc.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/agent/timeline/backfill",
+      "method": "POST",
+      "file": "plugins/job-hunter/routes/misc.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/expression/actions",
+      "method": "(handler)",
+      "file": "plugins/job-hunter/routes/misc.ts",
+      "ui": false
+    },
+    {
+      "path": "/api/expression/action",
+      "method": "POST",
+      "file": "plugins/job-hunter/routes/misc.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/agent/sessions",
+      "method": "(handler)",
+      "file": "plugins/job-hunter/routes/misc.ts",
+      "ui": false
+    },
+    {
+      "path": "/api/agent/session",
+      "method": "(handler)",
+      "file": "plugins/job-hunter/routes/misc.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/agent/session/action",
+      "method": "POST",
+      "file": "plugins/job-hunter/routes/misc.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/oj/problems",
+      "method": "(handler)",
+      "file": "plugins/job-hunter/routes/oj.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/oj/detail",
+      "method": "(handler)",
+      "file": "plugins/job-hunter/routes/oj.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/oj/collect-all-stream",
+      "method": "(handler)",
+      "file": "plugins/job-hunter/routes/oj.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/oj/collect",
+      "method": "(handler)",
+      "file": "plugins/job-hunter/routes/oj.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/practice/next",
+      "method": "GET",
+      "file": "plugins/job-hunter/routes/practice.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/challenges",
+      "method": "(handler)",
+      "file": "plugins/job-hunter/routes/practice.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/challenges/detail",
+      "method": "(handler)",
+      "file": "plugins/job-hunter/routes/practice.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/challenges/run",
+      "method": "POST",
+      "file": "plugins/job-hunter/routes/practice.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/challenges/mark-done",
+      "method": "POST",
+      "file": "plugins/job-hunter/routes/practice.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/challenges/mark-wrong",
+      "method": "POST",
+      "file": "plugins/job-hunter/routes/practice.ts",
+      "ui": false
+    },
+    {
+      "path": "/api/challenges/add-to-plan",
+      "method": "POST",
+      "file": "plugins/job-hunter/routes/practice.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/challenges/import-custom",
+      "method": "POST",
+      "file": "plugins/job-hunter/routes/practice.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/oj/mark-done",
+      "method": "POST",
+      "file": "plugins/job-hunter/routes/practice.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/oj/progress",
+      "method": "(handler)",
+      "file": "plugins/job-hunter/routes/practice.ts",
+      "ui": false
+    },
+    {
+      "path": "/api/readiness/roles",
+      "method": "GET",
+      "file": "plugins/job-hunter/routes/readiness.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/readiness/roles",
+      "method": "POST",
+      "file": "plugins/job-hunter/routes/readiness.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/readiness/roles/delete",
+      "method": "POST",
+      "file": "plugins/job-hunter/routes/readiness.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/readiness/extract",
+      "method": "POST",
+      "file": "plugins/job-hunter/routes/readiness.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/readiness/gaps",
+      "method": "GET",
+      "file": "plugins/job-hunter/routes/readiness.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/readiness/today",
+      "method": "GET",
+      "file": "plugins/job-hunter/routes/readiness.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/readiness/readiness",
+      "method": "GET",
+      "file": "plugins/job-hunter/routes/readiness.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/readiness/today/complete",
+      "method": "POST",
+      "file": "plugins/job-hunter/routes/readiness.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/retest/ensure",
+      "method": "POST",
+      "file": "plugins/job-hunter/routes/retest.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/retest/learn",
+      "method": "POST",
+      "file": "plugins/job-hunter/routes/retest.ts",
+      "ui": false
+    },
+    {
+      "path": "/api/retest/due",
+      "method": "GET",
+      "file": "plugins/job-hunter/routes/retest.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/retest/answer",
+      "method": "POST",
+      "file": "plugins/job-hunter/routes/retest.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/retest/detail",
+      "method": "GET",
+      "file": "plugins/job-hunter/routes/retest.ts",
+      "ui": false
+    },
+    {
+      "path": "/api/retest/close",
+      "method": "POST",
+      "file": "plugins/job-hunter/routes/retest.ts",
+      "ui": false
+    },
+    {
+      "path": "/api/retest/demo",
+      "method": "GET",
+      "file": "plugins/job-hunter/routes/retest.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/review/due",
+      "method": "GET",
+      "file": "plugins/job-hunter/routes/review.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/review/feedback",
+      "method": "GET",
+      "file": "plugins/job-hunter/routes/review.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/review/retry",
+      "method": "GET",
+      "file": "plugins/job-hunter/routes/review.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/review/publishable-card",
+      "method": "GET",
+      "file": "plugins/job-hunter/routes/review.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/review/wrong",
+      "method": "(handler)",
+      "file": "plugins/job-hunter/routes/review.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/review/quiz",
+      "method": "(handler)",
+      "file": "plugins/job-hunter/routes/review.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/review/quiz/generate",
+      "method": "POST",
+      "file": "plugins/job-hunter/routes/review.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/review/quiz/stats",
+      "method": "GET",
+      "file": "plugins/job-hunter/routes/review.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/review/quiz/submit",
+      "method": "POST",
+      "file": "plugins/job-hunter/routes/review.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/review/explain-stream",
+      "method": "(handler)",
+      "file": "plugins/job-hunter/routes/review.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/review/add",
+      "method": "POST",
+      "file": "plugins/job-hunter/routes/review.ts",
+      "ui": false
+    },
+    {
+      "path": "/api/review/submit",
+      "method": "POST",
+      "file": "plugins/job-hunter/routes/review.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/rss/digest",
+      "method": "(handler)",
+      "file": "plugins/job-hunter/routes/rss.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/rss/check",
+      "method": "POST",
+      "file": "plugins/job-hunter/routes/rss.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/rss/config",
+      "method": "(handler)",
+      "file": "plugins/job-hunter/routes/rss.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/study-plan",
+      "method": "GET",
+      "file": "plugins/job-hunter/routes/study.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/study-note/reset",
+      "method": "POST",
+      "file": "plugins/job-hunter/routes/study.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/study-detail-stream",
+      "method": "(handler)",
+      "file": "plugins/job-hunter/routes/study.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/study-append-stream",
+      "method": "(handler)",
+      "file": "plugins/job-hunter/routes/study.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/study-consolidate-stream",
+      "method": "(handler)",
+      "file": "plugins/job-hunter/routes/study.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/study-cluster-stream",
+      "method": "(handler)",
+      "file": "plugins/job-hunter/routes/study.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/study/note",
+      "method": "(handler)",
+      "file": "plugins/job-hunter/routes/study.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/study-detail",
+      "method": "(handler)",
+      "file": "plugins/job-hunter/routes/study.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/study-generate",
+      "method": "(handler)",
+      "file": "plugins/job-hunter/routes/study.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/study-check",
+      "method": "(handler)",
+      "file": "plugins/job-hunter/routes/study.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/study-review",
+      "method": "(handler)",
+      "file": "plugins/job-hunter/routes/study.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/study-answer",
+      "method": "(handler)",
+      "file": "plugins/job-hunter/routes/study.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/study-notes",
+      "method": "(handler)",
+      "file": "plugins/job-hunter/routes/study.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/study-notes/to-plan",
+      "method": "POST",
+      "file": "plugins/job-hunter/routes/study.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/weekly/review",
+      "method": "GET",
+      "file": "plugins/job-hunter/routes/weekly.ts",
+      "ui": false
+    },
+    {
+      "path": "/api/zhenti",
+      "method": "(handler)",
+      "file": "plugins/job-hunter/routes/zhenti.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/zhenti/collect",
+      "method": "(handler)",
+      "file": "plugins/job-hunter/routes/zhenti.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/zhenti/cookie",
+      "method": "(handler)",
+      "file": "plugins/job-hunter/routes/zhenti.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/zhenti/questions",
+      "method": "(handler)",
+      "file": "plugins/job-hunter/routes/zhenti.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/zhenti/wrong",
+      "method": "(handler)",
+      "file": "plugins/job-hunter/routes/zhenti.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/zhenti/plan",
+      "method": "(handler)",
+      "file": "plugins/job-hunter/routes/zhenti.ts",
+      "ui": true
+    }
+  ],
+  "orphans": [
+    {
+      "file": "lib/data-detect.ts",
+      "base": "data-detect",
+      "lines": 53,
+      "tests": 1
+    },
+    {
+      "file": "lib/tts-gpt-sovits.ts",
+      "base": "tts-gpt-sovits",
+      "lines": 64,
+      "tests": 1
+    }
+  ],
+  "noTestLib": [
+    {
+      "file": "lib/context-providers.ts",
+      "lines": 200,
+      "exports": 6
+    },
+    {
+      "file": "lib/contracts/common.ts",
+      "lines": 36,
+      "exports": 7
+    },
+    {
+      "file": "lib/edge-session.ts",
+      "lines": 286,
+      "exports": 5
+    },
+    {
+      "file": "lib/interview-agent.ts",
+      "lines": 135,
+      "exports": 7
+    },
+    {
+      "file": "lib/interview-config.ts",
+      "lines": 45,
+      "exports": 8
+    },
+    {
+      "file": "lib/interview-start.ts",
+      "lines": 217,
+      "exports": 3
+    },
+    {
+      "file": "lib/log-rotate.ts",
+      "lines": 25,
+      "exports": 1
+    },
+    {
+      "file": "lib/sandbox-worker.ts",
+      "lines": 227,
+      "exports": 0
+    },
+    {
+      "file": "lib/skill-constants.ts",
+      "lines": 8,
+      "exports": 2
+    },
+    {
+      "file": "lib/speech-worker.ts",
+      "lines": 47,
+      "exports": 0
+    },
+    {
+      "file": "lib/study-plan.ts",
+      "lines": 419,
+      "exports": 10
+    },
+    {
+      "file": "lib/text-utils.ts",
+      "lines": 37,
+      "exports": 4
+    },
+    {
+      "file": "lib/tools/exec-tools.ts",
+      "lines": 294,
+      "exports": 15
+    },
+    {
+      "file": "lib/tools/impl-interview.ts",
+      "lines": 129,
+      "exports": 4
+    },
+    {
+      "file": "lib/tools/impl-memory.ts",
+      "lines": 56,
+      "exports": 3
+    },
+    {
+      "file": "lib/tools/schemas.ts",
+      "lines": 580,
+      "exports": 3
+    },
+    {
+      "file": "lib/types.d.ts",
+      "lines": 96,
+      "exports": 9
+    }
+  ],
+  "routeNoUI": [
+    {
+      "path": "/api/candidates/upsert",
+      "method": "POST",
+      "file": "plugins/job-hunter/routes/candidates.ts"
+    },
+    {
+      "path": "/api/candidates/generate",
+      "method": "POST",
+      "file": "plugins/job-hunter/routes/candidates.ts"
+    },
+    {
+      "path": "/api/candidates/write-back",
+      "method": "POST",
+      "file": "plugins/job-hunter/routes/candidates.ts"
+    },
+    {
+      "path": "/api/deepdive/back",
+      "method": "GET",
+      "file": "plugins/job-hunter/routes/deepdive.ts"
+    },
+    {
+      "path": "/api/focus/stats",
+      "method": "(handler)",
+      "file": "plugins/job-hunter/routes/focus.ts"
+    },
+    {
+      "path": "/api/jobs/daily-collect",
+      "method": "(handler)",
+      "file": "plugins/job-hunter/routes/jobs.ts"
+    },
+    {
+      "path": "/api/jobs/fetch-details",
+      "method": "(handler)",
+      "file": "plugins/job-hunter/routes/jobs.ts"
+    },
+    {
+      "path": "/api/knowledge/search",
+      "method": "POST",
+      "file": "plugins/job-hunter/routes/kb.ts"
+    },
+    {
+      "path": "/api/knowledge/paragraphs/stats",
+      "method": "(handler)",
+      "file": "plugins/job-hunter/routes/kb.ts"
+    },
+    {
+      "path": "/api/knowledge/paragraphs/search-reranked",
+      "method": "POST",
+      "file": "plugins/job-hunter/routes/kb.ts"
+    },
+    {
+      "path": "/api/knowledge/followups-to-cards",
+      "method": "POST",
+      "file": "plugins/job-hunter/routes/kb.ts"
+    },
+    {
+      "path": "/api/platforms/search",
+      "method": "POST",
+      "file": "plugins/job-hunter/routes/misc.ts"
+    },
+    {
+      "path": "/api/platforms/apply",
+      "method": "POST",
+      "file": "plugins/job-hunter/routes/misc.ts"
+    },
+    {
+      "path": "/api/expression/actions",
+      "method": "(handler)",
+      "file": "plugins/job-hunter/routes/misc.ts"
+    },
+    {
+      "path": "/api/agent/sessions",
+      "method": "(handler)",
+      "file": "plugins/job-hunter/routes/misc.ts"
+    },
+    {
+      "path": "/api/challenges/mark-wrong",
+      "method": "POST",
+      "file": "plugins/job-hunter/routes/practice.ts"
+    },
+    {
+      "path": "/api/oj/progress",
+      "method": "(handler)",
+      "file": "plugins/job-hunter/routes/practice.ts"
+    },
+    {
+      "path": "/api/retest/learn",
+      "method": "POST",
+      "file": "plugins/job-hunter/routes/retest.ts"
+    },
+    {
+      "path": "/api/retest/detail",
+      "method": "GET",
+      "file": "plugins/job-hunter/routes/retest.ts"
+    },
+    {
+      "path": "/api/retest/close",
+      "method": "POST",
+      "file": "plugins/job-hunter/routes/retest.ts"
+    },
+    {
+      "path": "/api/review/add",
+      "method": "POST",
+      "file": "plugins/job-hunter/routes/review.ts"
+    },
+    {
+      "path": "/api/weekly/review",
+      "method": "GET",
+      "file": "plugins/job-hunter/routes/weekly.ts"
+    }
+  ],
+  "todoHits": [
+    {
+      "file": "lib/agent.ts",
+      "line": "execAskUser, execPlanMode, execTodoInit, execTodoDone,"
+    },
+    {
+      "file": "lib/agent.ts",
+      "line": "todo_init: \"auto\","
+    },
+    {
+      "file": "lib/agent.ts",
+      "line": "todo_done: \"auto\","
+    },
+    {
+      "file": "lib/agent.ts",
+      "line": "// （防 LLM 跳过确认直接执行；plan_mode/plan_task/todo_*/ask_user 为确认与推进工具，不受限）"
+    },
+    {
+      "file": "lib/agent.ts",
+      "line": "if (![\"plan_mode\", \"plan_task\", \"todo_init\", \"todo_done\", \"ask_user\"].includes(name)) {"
+    },
+    {
+      "file": "lib/agent.ts",
+      "line": "const { getPlan } = await import(\"./todo.mjs\");"
+    },
+    {
+      "file": "lib/agent.ts",
+      "line": "const { initPlan } = await import(\"./todo.mjs\");"
+    },
+    {
+      "file": "lib/agent.ts",
+      "line": "case \"todo_init\":"
+    },
+    {
+      "file": "lib/agent.ts",
+      "line": "return await execTodoInit(args);"
+    },
+    {
+      "file": "lib/agent.ts",
+      "line": "case \"todo_done\":"
+    },
+    {
+      "file": "lib/agent.ts",
+      "line": "return await execTodoDone(args);"
+    },
+    {
+      "file": "lib/agent.ts",
+      "line": "const { clearPlan } = await import(\"./todo.mjs\");"
+    },
+    {
+      "file": "lib/agent.ts",
+      "line": "const { planStatusText } = await import(\"./todo.mjs\");"
+    },
+    {
+      "file": "lib/agent.ts",
+      "line": "// 为当前 assistant 消息里尚未执行的剩余 tool_call 补占位响应（否则下轮 callLLM 缺 role:\"tool\" 响应 → provider 报错）"
+    },
+    {
+      "file": "lib/db.ts",
+      "line": "// 演示隔离（Spring 迭代）：MIANSHI_DEMO_MODE=1 → 独立 demo 库，现场演示的假记录绝不写进个人备考库。"
+    },
+    {
+      "file": "lib/db.ts",
+      "line": "const DEMO_MODE = process.env.MIANSHI_DEMO_MODE === \"1\";"
+    },
+    {
+      "file": "lib/db.ts",
+      "line": "|| path.join(DATA_DIR, DEMO_MODE ? \"retest-demo.db\" : \"mianshi.db\");"
+    },
+    {
+      "file": "lib/emotions.ts",
+      "line": "// 连续打卡鼓励（备用素材，暂未接入）"
+    },
+    {
+      "file": "lib/emotions.ts",
+      "line": "// 复习完成（备用素材，暂未接入）"
+    },
+    {
+      "file": "lib/emotions.ts",
+      "line": "// 新知识点学习（备用素材，暂未接入）"
+    },
+    {
+      "file": "lib/fetch-page.ts",
+      "line": "// 但 Playwright 1.62 未实现该选项（types 里没有、core 里也没有）——传了会被静默忽略，"
+    },
+    {
+      "file": "lib/llm.ts",
+      "line": "const mockText = \"（mock LLM 响应）这是测试环境的固定回答内容，用于验证路由逻辑。\";"
+    },
+    {
+      "file": "lib/loop.ts",
+      "line": "learning: { todo: number; weak: number; reviewDue: number };"
+    },
+    {
+      "file": "lib/loop.ts",
+      "line": "const todo = (plan.items || []).filter((i) => !i.done).length;"
+    },
+    {
+      "file": "lib/loop.ts",
+      "line": "if (todo > 0) suggestions.push(`📚 学习清单还有 ${todo} 项未完成——投递前先完成，面试被问到的概率高`);"
+    },
+    {
+      "file": "lib/loop.ts",
+      "line": "learning: { todo, weak: weak.length, reviewDue: dueCards },"
+    },
+    {
+      "file": "lib/rag.ts",
+      "line": "// 可信度 0.3：复盘验证产生的弱项，尚未人工核实，evidence 标注来源"
+    },
+    {
+      "file": "lib/readiness.ts",
+      "line": "warnings.push(\"knowledge_paragraphs 表不存在（知识库尚未索引）\");"
+    },
+    {
+      "file": "lib/readiness.ts",
+      "line": "evidence: ev(\"challenge\", wrongHit.item.id, `题库「${wrongHit.item.title}」错过 ${wrongHit.item.wrongCount} 次且尚未完成；${why(wrongHit.match)}`, dictMiss),"
+    },
+    {
+      "file": "lib/readiness.ts",
+      "line": "? `复习卡「${cardHit.item.topic}」已复习 ${cardHit.item.reviews} 次、记忆尚未稳定（${cardHit.item.stability.toFixed(1)} 天 < 21）；${why(cardHit.match)}`"
+    },
+    {
+      "file": "lib/readiness.ts",
+      "line": "if (!role) return { ok: false, gaps: [], persisted: false, duplicates: 0, error: \"目标岗位不存在（或 target_roles 表尚未创建）\" };"
+    },
+    {
+      "file": "lib/readiness.ts",
+      "line": "if (!role) return { ok: false, gaps: [], rebuilt: false, persisted: false, duplicates: 0, error: \"目标岗位不存在（检查 roleId，或 target_roles 表尚未创建）\" };"
+    },
+    {
+      "file": "lib/readiness.ts",
+      "line": "if (!hasTable(\"target_roles\")) return { ok: false, error: \"目标岗位表尚未创建（等待 db v8 迁移落地后重试）\" };"
+    },
+    {
+      "file": "lib/readiness.ts",
+      "line": "if (!hasTable(\"target_roles\")) return { ok: false, error: \"目标岗位表尚未创建（等待 db v8 迁移落地后重试）\" };"
+    },
+    {
+      "file": "lib/repo-analyze.ts",
+      "line": "const todo = prev && prev.ok ? prev.failedGroups : allGroups.map((_, i) => i);"
+    },
+    {
+      "file": "lib/repo-analyze.ts",
+      "line": "for (const i of todo) {"
+    },
+    {
+      "file": "lib/retest.ts",
+      "line": "if (!q) return { ok: false, error: \"该考点尚未配置评分要点\" };"
+    },
+    {
+      "file": "lib/retest.ts",
+      "line": "/** 演示模式预置评分（不调模型，明确标注），用于现场演示——只在 MIANSHI_DEMO_MODE 下允许 */"
+    },
+    {
+      "file": "lib/sandbox-runner.ts",
+      "line": "// 收尾回收 worker（幂等；超时分支已 terminate）；worker 尚未创建时（构造抛错）跳过"
+    },
+    {
+      "file": "lib/self-check.ts",
+      "line": "okc(\"自动巡检\", \"尚未运行过（正常：首次启动后按间隔触发）\");"
+    },
+    {
+      "file": "lib/skills.ts",
+      "line": "if (!r) return { ok: false, loaded: false, hint: \"skills 尚未加载（首次 agent 对话或面板操作时自动加载）\" };"
+    },
+    {
+      "file": "lib/study-plan.ts",
+      "line": "// 异步补卡会消费 mock LLM 队列/污染后续测试断言（测试间干扰）。接线测试"
+    },
+    {
+      "file": "lib/today-brief.ts",
+      "line": "planTodo: number;"
+    },
+    {
+      "file": "lib/today-brief.ts",
+      "line": "let planTodo = 0;"
+    },
+    {
+      "file": "lib/today-brief.ts",
+      "line": "try { planTodo = (getPlan().items || []).filter((i: { done?: boolean }) => !i.done).length; } catch { /* ignore */ }"
+    },
+    {
+      "file": "lib/today-brief.ts",
+      "line": "ok: true, plan, reviewDue, weakCount, planTodo, syncedReviews, quickPick,"
+    },
+    {
+      "file": "lib/today-brief.ts",
+      "line": "text: buildBriefText({ plan, reviewDue, weakCount, planTodo, syncedReviews, quickPick }),"
+    },
+    {
+      "file": "lib/today-brief.ts",
+      "line": "export function buildBriefText({ plan, reviewDue = 0, weakCount = 0, planTodo = 0, syncedReviews, quickPick }: {"
+    },
+    {
+      "file": "lib/today-brief.ts",
+      "line": "plan?: PlanBrief; reviewDue?: number; weakCount?: number; planTodo?: number;"
+    },
+    {
+      "file": "lib/today-brief.ts",
+      "line": "if (planTodo > 0) parts.push(`清单还有 ${planTodo} 项未完成`);"
+    },
+    {
+      "file": "lib/todo.mjs",
+      "line": "// 桶化（全量 TS 升级工单阶段 3 批次 E9）：实现已迁至 lib/todo.ts——本桶保持 agent/"
+    },
+    {
+      "file": "lib/todo.mjs",
+      "line": "export * from \"./todo.ts\";"
+    },
+    {
+      "file": "lib/todo.ts",
+      "line": "// Agent 任务清单（todo）：多步任务的可见进度（对标 DSH todo_write）"
+    },
+    {
+      "file": "lib/todo.ts",
+      "line": "// 持久化到 settings 表（JSON），面板刷新不丢；agent 用 todo_init/todo_done 推进"
+    },
+    {
+      "file": "lib/todo.ts",
+      "line": "// 全量 TS 升级工单阶段 3 批次 E9：lib/todo.mjs 保留为桶（agent/routes/工具实现/测试 13+ 导入位零改动）"
+    },
+    {
+      "file": "lib/todo.ts",
+      "line": "const KEY = \"agent_todo\";"
+    },
+    {
+      "file": "lib/todo.ts",
+      "line": "export interface TodoItem {"
+    },
+    {
+      "file": "lib/todo.ts",
+      "line": "export interface Todo {"
+    },
+    {
+      "file": "lib/todo.ts",
+      "line": "items: TodoItem[];"
+    },
+    {
+      "file": "lib/todo.ts",
+      "line": "export function getTodo(): Todo {"
+    },
+    {
+      "file": "lib/todo.ts",
+      "line": "function save(items: TodoItem[]): void {"
+    },
+    {
+      "file": "lib/todo.ts",
+      "line": "export function initTodo(newItems: unknown): Todo {"
+    },
+    {
+      "file": "lib/todo.ts",
+      "line": "if (!list.length) return getTodo();"
+    },
+    {
+      "file": "lib/todo.ts",
+      "line": "const existing = getTodo().items;"
+    },
+    {
+      "file": "lib/todo.ts",
+      "line": "const merged: TodoItem[] = [];"
+    },
+    {
+      "file": "lib/todo.ts",
+      "line": "export function updateTodoItem({ index = null, content = \"\", done = true }: { index?: number | null; content?: string; done?: boolean } = {}): { ok: b"
+    },
+    {
+      "file": "lib/todo.ts",
+      "line": "const cur = getTodo().items;"
+    },
+    {
+      "file": "lib/todo.ts",
+      "line": "export function clearTodo(): Todo {"
+    },
+    {
+      "file": "lib/todo.ts",
+      "line": "// 与 todo（展示层清单）分离：plan 是\"先计划后执行\"的执行状态机——"
+    },
+    {
+      "file": "lib/todo.ts",
+      "line": "/** 创建/替换计划（plan_task 写库）——steps 保留未完成项（与 initTodo 同口径合并） */"
+    },
+    {
+      "file": "lib/todo.ts",
+      "line": "return `【当前计划（执行中）】目标：${p.goal}——第 ${p.currentStep + 1}/${p.steps.length} 步：${cur ? cur.title : \"（已完成）\"}\\n未完成步骤：${p.steps.slice(p.currentStep).map((s,"
+    },
+    {
+      "file": "lib/tools/exec-tools.ts",
+      "line": "const { confirmPlan } = await import(\"../todo.mjs\");"
+    },
+    {
+      "file": "lib/tools/exec-tools.ts",
+      "line": "const { cancelPlan } = await import(\"../todo.mjs\");"
+    },
+    {
+      "file": "lib/tools/exec-tools.ts",
+      "line": "/** todo_init：建立任务清单"
+    },
+    {
+      "file": "lib/tools/exec-tools.ts",
+      "line": "export async function execTodoInit(args: { items?: Array<any> } = {}) {"
+    },
+    {
+      "file": "lib/tools/exec-tools.ts",
+      "line": "const { initTodo } = await import(\"../todo.mjs\");"
+    },
+    {
+      "file": "lib/tools/exec-tools.ts",
+      "line": "const r = initTodo(args.items);"
+    },
+    {
+      "file": "lib/tools/exec-tools.ts",
+      "line": "return { ok: true, items: r.items, hint: `任务清单已建立（${r.items.length} 步），每完成一步调用 todo_done 标记` };"
+    },
+    {
+      "file": "lib/tools/exec-tools.ts",
+      "line": "/** todo_done：更新清单进度"
+    },
+    {
+      "file": "lib/tools/exec-tools.ts",
+      "line": "export async function execTodoDone(args: { index?: number; content?: string; done?: boolean } = {}) {"
+    },
+    {
+      "file": "lib/tools/exec-tools.ts",
+      "line": "const { updateTodoItem } = await import(\"../todo.mjs\");"
+    },
+    {
+      "file": "lib/tools/exec-tools.ts",
+      "line": "const r = updateTodoItem({ index: args.index ?? null, content: args.content, done: args.done !== false });"
+    },
+    {
+      "file": "lib/tools/exec-tools.ts",
+      "line": "// 编排能力缺口工单 T1：todo_done 完成时联动推进 PlanStore（每完成一步 currentStep 后移）"
+    },
+    {
+      "file": "lib/tools/exec-tools.ts",
+      "line": "const { advancePlan } = await import(\"../todo.mjs\");"
+    },
+    {
+      "file": "lib/tools/impl-study.ts",
+      "line": "/** 对话 → 学习清单反哺：把知识点加入清单 + 自动挂学习任务（todo 面板可见进度）"
+    },
+    {
+      "file": "lib/tools/impl-study.ts",
+      "line": "* 闭环：用户说\"想学 X/提升 Y\" → 清单写入 + todo 任务，学习进度面板可见"
+    },
+    {
+      "file": "lib/tools/impl-study.ts",
+      "line": "* 添加学习清单条目（自动挂 todo 学习任务）"
+    },
+    {
+      "file": "lib/tools/impl-study.ts",
+      "line": "{ ok?: boolean; added?: number; topics?: string[]; todoItems?: unknown; hint?: string; error?: string }"
+    },
+    {
+      "file": "lib/tools/impl-study.ts",
+      "line": "// 自动挂学习任务（todo 面板可见进度；与已有任务按内容去重合并）"
+    },
+    {
+      "file": "lib/tools/impl-study.ts",
+      "line": "let todo: { items?: unknown } | null = null;"
+    },
+    {
+      "file": "lib/tools/impl-study.ts",
+      "line": "const { initTodo } = await import(\"../todo.mjs\");"
+    },
+    {
+      "file": "lib/tools/impl-study.ts",
+      "line": "const todoItems = clean.map((it) => ({ content: `📚 学习并讲解：${it.topic}` }));"
+    },
+    {
+      "file": "lib/tools/impl-study.ts",
+      "line": "todo = initTodo(todoItems);"
+    },
+    {
+      "file": "lib/tools/impl-study.ts",
+      "line": "} catch { /* todo 不可用不影响清单写入 */ }"
+    },
+    {
+      "file": "lib/tools/impl-study.ts",
+      "line": "todoItems: todo?.items || null,"
+    },
+    {
+      "file": "lib/tools/impl-study.ts",
+      "line": "hint: \"已加入学习清单并挂上学习任务（面板任务清单可见），可让用户去查看；每学完一个知识点调 todo_done 标记进度，之后可讲解/复盘/面试考察\","
+    },
+    {
+      "file": "lib/tools/schemas.ts",
+      "line": "name: \"todo_init\","
+    },
+    {
+      "file": "lib/tools/schemas.ts",
+      "line": "name: \"todo_done\","
+    },
+    {
+      "file": "lib/types.d.ts",
+      "line": "/** 计划状态（todo.mjs PlanStore——编排能力缺口工单 T1） */"
+    },
+    {
+      "file": "lib/widget-auth.ts",
+      "line": "// 文件尚未生成 / 读取失败 → 继续轮询"
+    },
+    {
+      "file": "plugins/job-hunter/routes/misc.ts",
+      "line": "import { getTodo } from \"#lib/todo.mjs\";"
+    },
+    {
+      "file": "plugins/job-hunter/routes/misc.ts",
+      "line": "// ---------- Agent 任务清单（todo 工具系统持久化进度） ----------"
+    },
+    {
+      "file": "plugins/job-hunter/routes/misc.ts",
+      "line": "router.route(\"/api/todo\", (req: IncomingMessage, res: ServerResponse) => {"
+    },
+    {
+      "file": "plugins/job-hunter/routes/misc.ts",
+      "line": "res.end(JSON.stringify({ ok: true, ...getTodo() }));"
+    },
+    {
+      "file": "plugins/job-hunter/routes/readiness.ts",
+      "line": "return failWith(ctx, 503, \"目标岗位功能尚未就绪（数据库迁移未完成）——请重启应用后再试\");"
+    },
+    {
+      "file": "plugins/job-hunter/routes/readiness.ts",
+      "line": "return failWith(ctx, 503, \"目标岗位功能尚未就绪（数据库迁移未完成）——请重启应用后再试\");"
+    },
+    {
+      "file": "plugins/job-hunter/routes/readiness.ts",
+      "line": ": failWith(ctx, 503, \"目标岗位功能尚未就绪（数据库迁移未完成）——请重启应用后再试\");"
+    },
+    {
+      "file": "plugins/job-hunter/routes/readiness.ts",
+      "line": ": failWith(ctx, 503, \"目标岗位功能尚未就绪（数据库迁移未完成）——请重启应用后再试\");"
+    },
+    {
+      "file": "plugins/job-hunter/routes/retest.ts",
+      "line": "// 演示模式：MIANSHI_DEMO_MODE=1 → 预置评分（judgeAttemptDemo），返回值带 demo:true 上屏标注"
+    },
+    {
+      "file": "plugins/job-hunter/routes/retest.ts",
+      "line": "export function isDemoMode(): boolean {"
+    },
+    {
+      "file": "plugins/job-hunter/routes/retest.ts",
+      "line": "try { return process.env.MIANSHI_DEMO_MODE === \"1\"; } catch { return false; }"
+    },
+    {
+      "file": "plugins/job-hunter/routes/retest.ts",
+      "line": "const judged = isDemoMode()"
+    },
+    {
+      "file": "plugins/job-hunter/routes/retest.ts",
+      "line": "basis: judged.basis || \"\", ...(isDemoMode() ? { demo: true } : {}),"
+    },
+    {
+      "file": "plugins/job-hunter/routes/retest.ts",
+      "line": "(() => ({ ok: true as const, demo: isDemoMode(), label: isDemoMode() ? \"演示数据（预置评分，未调用模型）\" : \"真实模式\" })),"
+    },
+    {
+      "file": "desktop/main.ts",
+      "line": "if (!token || token.length < 32) return { ok: false, error: \"桌面端尚未设置联机复习凭据\" };"
+    },
+    {
+      "file": "desktop/main.ts",
+      "line": "const pWin = panelWin; // 本地收窄：回调内固定引用刚创建的窗口（原实现每次读全局，此处窗口尚未被替换，语义等价）"
+    },
+    {
+      "file": "desktop/main.ts",
+      "line": "console.log(\"[renderer] ⚠️ 检测到 app.js/index.html/style.css 比 app.bundle.js 新——改动尚未生效！请重启桌宠（会自动重建）或运行 npm run build:renderer\");"
+    },
+    {
+      "file": "desktop/renderer/app.bundle.js",
+      "line": "// TODO: maybe change to SPRITE.BATCH_SIZE: 2000"
+    },
+    {
+      "file": "desktop/renderer/app.bundle.js",
+      "line": "// TODO: maybe add PARTICLE.BATCH_SIZE: 15000"
+    },
+    {
+      "file": "desktop/renderer/app.bundle.js",
+      "line": "* @todo At the moment, PIXI.CanvasRenderer doesn't support PIXI.Sprite as mask."
+    },
+    {
+      "file": "desktop/renderer/app.bundle.js",
+      "line": "* @todo Needs docs."
+    },
+    {
+      "file": "desktop/renderer/app.bundle.js",
+      "line": "* @todo Needs docs."
+    },
+    {
+      "file": "desktop/renderer/app.bundle.js",
+      "line": "* @todo Needs docs."
+    },
+    {
+      "file": "desktop/renderer/app.bundle.js",
+      "line": "* TODO: this should be private, but isn't because of backward compat, will fix later."
+    },
+    {
+      "file": "desktop/renderer/app.bundle.js",
+      "line": "* TODO: this should be private, but isn't because of backward compat, will fix later."
+    },
+    {
+      "file": "desktop/renderer/panel-chat.js",
+      "line": "/* exported checkServiceVersion, loadMascotModels, loadTodo */"
+    },
+    {
+      "file": "desktop/renderer/panel-chat.js",
+      "line": "// ============ 任务清单（agent todo：多步任务可见进度） ============"
+    },
+    {
+      "file": "desktop/renderer/panel-chat.js",
+      "line": "async function loadTodo() {"
+    },
+    {
+      "file": "desktop/renderer/panel-chat.js",
+      "line": "const r = await fetch(API_BASE + \"/api/todo\");"
+    },
+    {
+      "file": "desktop/renderer/panel-chat.js",
+      "line": "const box = document.getElementById(\"todo-box\");"
+    },
+    {
+      "file": "desktop/renderer/panel-chat.js",
+      "line": "document.getElementById(\"todo-progress\").textContent = `（${done}/${items.length}）`;"
+    },
+    {
+      "file": "desktop/renderer/panel-chat.js",
+      "line": "document.getElementById(\"todo-items\").innerHTML = items.map((i, _idx) => `"
+    },
+    {
+      "file": "desktop/renderer/panel-jobs.js",
+      "line": "${chip(\"📚 待学\", n.learning?.todo ?? \"—\", n.learning?.todo > 0 ? \"rgba(220,160,60,.2)\" : \"rgba(80,220,120,.2)\")}"
+    },
+    {
+      "file": "desktop/renderer/panel-jobs.js",
+      "line": "${ch(\"📚 待学\", n.learning?.todo ?? 0, n.learning?.todo > 0 ? \"warn\" : \"ok\")}"
+    },
+    {
+      "file": "desktop/renderer/panel-jobs.js",
+      "line": "${(j.planTodo ?? 0) > 0 ? ch(\"清单\", `${j.planTodo} 项未完成`, \"warn\") : \"\"}"
+    },
+    {
+      "file": "desktop/renderer/panel-react/src/main.jsx",
+      "line": "if (!Comp) throw new Error(`React 版「${tab}」未实现（已登记：${Object.keys(TABS).join(\"/\")}）`);"
+    },
+    {
+      "file": "desktop/renderer/panel-react/src/tabs/ReadinessTab.jsx",
+      "line": "<div style={{ ...muted, marginTop: 4 }}>若后端就绪度路由尚未接线，这条提示属预期现象；接线后点「🔄 刷新」重试。</div>"
+    },
+    {
+      "file": "desktop/renderer/panel-react/src/tabs/Study.jsx",
+      "line": "return \"todo\";"
+    },
+    {
+      "file": "desktop/renderer/panel-react/src/tabs/Study.jsx",
+      "line": "{ key: \"todo\", label: \"📥 待学习\" },"
+    },
+    {
+      "file": "desktop/renderer/panel-react/src/tabs/Study.jsx",
+      "line": "const g = { todo: [], learning: [], learned: [], review: [], mastered: [] };"
+    },
+    {
+      "file": "desktop/renderer/panel-readiness.js",
+      "line": "<div class=\"rd-muted\" style=\"margin-top:4px;\">若后端就绪度路由尚未接线，这条提示属预期现象；接线后点「🔄 刷新」重试。</div>`"
+    },
+    {
+      "file": "desktop/renderer/panel-rest.js",
+      "line": "const todoCount = planItems.filter((i) => !i.done).length;"
+    },
+    {
+      "file": "desktop/renderer/panel-rest.js",
+      "line": "🎯 拷打清单 <b>${drillCount}</b>（待学 <b>${todoCount}</b>）"
+    },
+    {
+      "file": "desktop/renderer/panel-rest.js",
+      "line": "// 轮询任务清单（agent todo 进度；仅 study Tab 激活时跑）"
+    },
+    {
+      "file": "desktop/renderer/panel-rest.js",
+      "line": "_gatedInterval(loadTodo, 3000, \"study\");"
+    },
+    {
+      "file": "desktop/renderer/panel-study.js",
+      "line": "return \"todo\";                               // 未开始 → 待学习"
+    },
+    {
+      "file": "desktop/renderer/panel-study.js",
+      "line": "const groups = { todo: [], learning: [], learned: [], review: [], mastered: [] };"
+    },
+    {
+      "file": "desktop/renderer/panel-study.js",
+      "line": "{ key: \"todo\", label: \"📥 待学习\", items: groups.todo },"
+    },
+    {
+      "file": "desktop/renderer/panel-vue-review/src/main.js",
+      "line": "if (!Comp) throw new Error(`Vue 版「${tab}」未实现（已登记：${Object.keys(TABS).join(\"/\")}）`);"
+    },
+    {
+      "file": "desktop/renderer/panel-vue-review/src/tabs/ReadinessTab.vue",
+      "line": "<div class=\"rdu-muted\">若后端就绪度路由尚未接线，这条提示属预期现象；接线后点「🔄 刷新」重试。</div>"
+    },
+    {
+      "file": "desktop/renderer/panel-vue-review/src/tabs/Study.vue",
+      "line": "{ key: \"todo\", label: \"📥 待学习\" },"
+    },
+    {
+      "file": "desktop/renderer/panel-vue-review/src/tabs/Study.vue",
+      "line": "return \"todo\";"
+    },
+    {
+      "file": "desktop/renderer/panel-vue-review/src/tabs/Study.vue",
+      "line": "const g = { todo: [], learning: [], learned: [], review: [], mastered: [] };"
+    },
+    {
+      "file": "desktop/renderer/panel.css",
+      "line": ".chat-msg .body, .loop-chip, .mascot-box, .todo-box, .iv-notes-box, .sd-modal,"
+    },
+    {
+      "file": "desktop/renderer/panel.css",
+      "line": ".patrol-card, .jobs-setup, .interview-setup, .today-reco, .mascot-box, .todo-box, .iv-notes-box {"
+    },
+    {
+      "file": "desktop/renderer/panel.css",
+      "line": ".mascot-box > div:first-child, .todo-box > div:first-child { color: #5d48b8 !important; }"
+    },
+    {
+      "file": "desktop/renderer/panel.html",
+      "line": "<button class=\"job-chip study-state-chip\" data-st=\"todo\">待学</button>"
+    },
+    {
+      "file": "desktop/renderer/panel.html",
+      "line": "<div id=\"todo-box\" class=\"todo-box hidden\" style=\"margin-bottom:8px;padding:8px 10px;background:rgba(109,79,216,.07);border-radius:8px;font-size:12px;"
+    },
+    {
+      "file": "desktop/renderer/panel.html",
+      "line": "<div style=\"color:#6a6790;font-weight:600;margin-bottom:4px;\">📋 真白的任务清单 <span id=\"todo-progress\" style=\"color:#6a6790;font-weight:400;\"></span></div>"
+    },
+    {
+      "file": "desktop/renderer/panel.html",
+      "line": "<div id=\"todo-items\" style=\"line-height:1.8;\"></div>"
+    },
+    {
+      "file": "desktop/renderer/practice-editor.bundle.js",
+      "line": "`;this.styleTag.textContent=o;let l=t.head||t;this.styleTag.parentNode!=l&&l.insertBefore(this.styleTag,l.firstChild)}}setNonce(e){this.styleTag&&this"
+    },
+    {
+      "file": "desktop/renderer/practice-editor.bundle.js",
+      "line": "`&&n.lineWrapping&&(i&&(i=b.single(i.main.anchor-1,i.main.head-1)),t={from:r.from,to:r.to,insert:D.of([\" \"])}),t)return Jo(n,t,i,o);if(i&&!fs(i,r)){le"
+    },
+    {
+      "file": "desktop/renderer/practice-editor.bundle.js",
+      "line": "-\u001f\\x7F-\\x9F\\xAD\\u061C\\u200B\\u200E\\u200F\\u2028\\u2029\\u202D\\u202E\\u2066\\u2067\\u2069\\uFEFF\\uFFF9-\\uFFFC]`,Eo),VO={0:\"null\",7:\"bell\",8:\"backspace\",10:\"new"
+    },
+    {
+      "file": "desktop/renderer/practice-editor.bundle.js",
+      "line": "`:i==\"r\"?\"\\r\":i==\"t\"?\"\t\":\"\\\\\")}eq(e){return this.search==e.search&&this.replace==e.replace&&this.caseSensitive==e.caseSensitive&&this.regexp==e.regexp"
+    }
+  ]
+}

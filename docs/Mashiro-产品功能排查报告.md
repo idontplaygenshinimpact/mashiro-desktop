@@ -11,9 +11,9 @@
 |---|---|---|---|
 | 1 | **周回顾（P2）后端有路由，前端 0 入口** | 高 | `/api/weekly/review` 有 lib/契约/路由/测试，但 `desktop/`、`mobile/` 全文无引用 → 用户无法看到周回顾 |
 | 2 | **候选题「生成」无 UI 触发、写回无调用方** | 高 | UI 只调 `/api/candidates/list` 和 `/adopt`；`/api/candidates/generate`、`/upsert`、`/write-back` 只有测试调用 → 「缺口→生成→写回」三条链路用户点不到 |
-| 3 | **README 声称 MCP 用 `data-detect.ts`，实际未引用** | 中 | `mcp-server.mjs` 无 data-detect 引用；该模块只被测试引用 → 文档与实现不一致（数据目录自动探测实际未接入） |
-| 4 | **`tts-gpt-sovits.ts` 是孤岛** | 低 | 仅测试引用，无生产调用方；README 说实时 TTS「暂缓」 |
-| 5 | **17 条后端路由无任何调用方** | 低-中 | 见 §四（部分可能为 MCP/外部集成预留） |
+| 3 | ~~README 声称 MCP 用 `data-detect.ts`，实际未引用~~ **已更正** | — | 复检发现 `lib/data-detect.ts` 被 `bin/mashiro-mcp.mjs`（npm bin 入口）引用并设置 `MIANSHI_DATA_DIR`，随后 `import("../mcp-server.mjs")`。此前漏扫 `bin/` 导致误判；README 实质成立 |
+| 4 | **`tts-gpt-sovits.ts` 仅测试引用** | 低 | 客户端存在未接入；`contracts/common.ts` 是真死代码（无任何引用） |
+| 5 | **22 条路由无 UI 调用方**（9 DEAD / 5 TEST-ONLY / 2 SCRIPT-ONLY / 4 CALLED / 2 拼接） | 低-中 | 见 §四；逐条分类见 `route-noUI-classified.json` |
 | 6 | 其余核对 | — | 数据表无「只写不读」；演示模式用独立 `retest-demo.db`，不污染真实库；`retest/learn` 为服务端内部调用，非缺口 |
 
 ---
@@ -50,10 +50,9 @@
 - 影响：「岗位缺口 → 生成候选题」需要外部脚本；「练习结果写回原考点」也未接入做题完成回调（`writeBackToGap` 只被路由/脚本/测试调用）。
 - 建议：候选题卡片加「生成候选题」（调 generate，把 readiness gaps 转 items）；采纳后的做题完成回调里接入 `write-back`（或由 `practice` 提交链路按 `adoptedChallengeId` 反查候选并写回）。
 
-### 3. 文档-实现不一致：data-detect（中）
-- README 第 101 行：「`mcp-server.mjs` + `lib/data-detect.ts` … 数据目录自动探测 + 敏感项 GATE 门控」。
-- 实际：`mcp-server.mjs` 无 `data-detect` 引用；`lib/data-detect.ts` 全仓只有 `tests/data-detect.test.mjs` 引用。
-- 建议：要么接回 `mcp-server.mjs`（探测数据目录），要么更新 README 去掉该声称。
+### 3. data-detect 误判更正（2026-12-20 复检）
+- 初次排查漏扫了 `bin/`：`lib/data-detect.ts` 实际被 `bin/mashiro-mcp.mjs` 引用（`resolveDataDir()` → 设置 `MIANSHI_DATA_DIR`），随后 `await import("../mcp-server.mjs")`。
+- 因此「README 声称与实现不一致」**不成立** → 撤回该条。README 的写法可更准确（入口是 `bin/mashiro-mcp.mjs`）。
 
 ### 4. tts-gpt-sovits 孤岛（低）
 - 仅 `tests/tts-client.test.mjs` 引用；README 已写「实时 TTS 待复验/暂缓」。
@@ -61,7 +60,7 @@
 
 ---
 
-## 四、17 条无调用方的后端路由
+## 四、22 条无 UI 调用方的后端路由（含分类）
 
 `/api/candidates/upsert`、`/api/candidates/generate`、`/api/candidates/write-back`、`/api/deepdive/back`、`/api/focus/stats`、`/api/jobs/fetch-details`、`/api/knowledge/search`、`/api/knowledge/paragraphs/stats`、`/api/knowledge/paragraphs/search-reranked`、`/api/knowledge/followups-to-cards`、`/api/platforms/search`、`/api/platforms/apply`、`/api/expression/actions`、`/api/agent/sessions`、`/api/retest/learn`、`/api/retest/close`、`/api/weekly/review`
 
@@ -76,9 +75,9 @@
 
 - **数据表**：32 张表均有读写引用，无「只写不读」表。
 - **演示隔离**：`MIANSHI_DEMO_MODE=1` → 独立 `retest-demo.db`，不写真实库（`lib/db.ts:13-17`）。
-- **孤岛 lib**：118 个 lib ts 仅 4 个未被 import——其中 `sandbox-worker.ts`/`speech-worker.ts` 为 worker 路径加载（非孤岛），真孤岛是 `data-detect.ts`、`tts-gpt-sovits.ts`。
+- **lib 传递覆盖**（`scripts/audit-coverage.mjs`）：144 个 lib ts 中 137 个测试可达；7 个无测试；`contracts/common.ts` 为真死代码；`tts-gpt-sovits.ts` 仅测试；`data-detect.ts` 经 `bin/mashiro-mcp.mjs` 可达（非孤岛）。
 - **测试门禁**：全量 1596 单元 + 40 集成全绿；lint/typecheck 0。
-- **路由规模**：17 个路由文件、164 条 API（其中 17 条无调用方，见 §四）。
+- **路由规模**：17 个路由文件、164 条 API（22 条无 UI 调用方，见 §四）。
 
 ---
 
@@ -86,7 +85,7 @@
 
 1. **补周回顾 UI 入口**（P2 交付可见化）
 2. **候选题生成 + 写回接入正常页面/做题回调**（P1 闭环）
-3. **修正 README 的 data-detect 声称**（文档一致性）
-4. 清理/确认 17 条无调用路由（先确认 preload/IPC 或外部/MCP 用途，不擅自删）
+3. ~~修正 README 的 data-detect 声称~~（已撤回：实际被 bin/mashiro-mcp.mjs 引用）
+4. 清理/确认 22 条无 UI 路由：其中 9 条 DEAD、5 条 TEST-ONLY、2 条 SCRIPT-ONLY 见全仓审计报告 `docs/Mashiro-全仓文件审计报告.md`
 
 > 本次仅排查，未改动上述代码（除已单独提交的 `4133baa`：端点去重 + headers 白名单修复）。
