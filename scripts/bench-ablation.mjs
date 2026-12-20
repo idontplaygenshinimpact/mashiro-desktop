@@ -102,7 +102,7 @@ const questions = load("questions.json").questions.filter((q) => q.type !== "tra
 // 随机抽样（修复：此前 slice(0, SAMPLE) 前缀切片——样本固定取前 N 题，覆盖偏斜且
 // 结果被前缀题集主导；改为固定 seed 的洗牌取前 N，可复现且覆盖全题集）
 const picked = seededShuffle(questions, SEED).slice(0, SAMPLE);
-const datasetHash = computeDatasetHash(2, load("questions.json").questions);
+const datasetHash = computeDatasetHash(load("questions.json").version ?? 2, load("questions.json").questions);
 
 // 洗牌后按顺序跑：[(题, 变体A), (题, 变体B), ...] 交错（同题不紧邻也可，随机化即可）
 const jobs = picked.flatMap((q) => [

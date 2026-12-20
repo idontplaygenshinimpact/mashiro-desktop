@@ -16,3 +16,6 @@ ts,layer,mode,datasetHash,llmModel,composite,solveScore,truthfulness,classifyRat
 2026-09-08T17:23:28.959Z,B,agent,mock,mock-llm,95,0,0,0,0,0,0,0,0,0,0,95,0,1
 2026-09-08T17:24:31.158Z,B,agent,mock,mock-llm,100,0,0,0,0,0,0,0,0,0,0,100,0,0
 2026-09-11T11:41:06.070Z,B,agent,mock,mock-llm,100,0,0,0,0,0,0,0,0,0,0,100,0,0
+2026-12-20T12:42:51.637Z,A,judge-check,6b6e5b3655d1eec3,deepseek-v4.1-flash,80,0,0,0,0,0,0,35632,0.0082,1034,1914,,0,0
+2026-12-20T12:47:50.712Z,A,quick,bcbc76bcee5bffce,deepseek-v4.1-flash,97,96,100,100,100,91.7,58,71758,0.0209,1530,21782,100,1,0
+2026-12-20T12:49:45.976Z,A,judge-check,93ac070839b27050,deepseek-v4.1-flash,84,0,0,0,0,0,0,51425,0.012,1070,2439,,0,0

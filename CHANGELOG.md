@@ -4,6 +4,13 @@
 
 ## [Unreleased]
 
+### 真实模型质量基线（opencode go · deepseek-v4.1-flash）
+
+- 📊 **首次真实模型基线**（零其他模型）：判官金标 40 组双评 exact 80.0% → **83.8%**（收紧判官提示词后）、相邻一致 96.3% → **100%**、判官间一致 92.5% → **97.5%**，成本 35,632 tokens ≈ $0.0082、p50 1.0s / p95 1.9s；quick 端到端（2 讲解题 + 1 材料题 + 分类/检测/静态）讲解 96/100（客观 2/2）、TRACe 58、分类 16/16、检测 12/12、静态 91.7%，42 次调用 71,758 tokens ≈ $0.0209、p50 1.5s / p95 21.8s
+- 🩺 **发现并修复**：设置中心里 key 失效的端点每次调用都先 401 再 failover → 新增端点熔断（401/402/403/404/410 冷却 10 分钟、成功即恢复、全冷却兜底），`tests/llm-endpoint-health.test.mjs` 4 条回归
+- 🧭 判官提示词补两条规则（答非所问 → missing；correct 门槛是答全，否则 acceptable）；`benchmark.mjs` / `bench-ablation.mjs` 的 datasetHash 改读文件 version（与 validate-evaldata 对齐）
+- 文档：[真实模型质量基线](docs/Mashiro-真实模型质量基线-20261220.md)；全量 57 题评测已启动后按要求中止（预估约 1 小时）
+
 ### CI 修复（依赖安全门禁）
 
 - 🔒 **`npm audit` 门禁长期红（最近 5 次 CI 唯一失败项）**：`npm audit fix` 升级锁文件（electron 43.2→43.10.1、zod 4.4.3→4.6.7、undici 7.29→7.30.5、ws 8.21.1→8.23.4、@modelcontextprotocol/sdk 1.30→1.32.3、express 传递链 cross-spawn/proxy-addr/body-parser 等）→ 漏洞 **39 → 13**（2 critical / 11 high 清零）；运行依赖 `npm audit --omit=dev` 现为 **0 漏洞**

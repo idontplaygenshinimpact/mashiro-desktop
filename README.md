@@ -32,7 +32,7 @@
 - [作品集案例页（本地浏览器打开）](docs/portfolio/index.html) · [演示启动、APK 下载与复现](docs/春招作品集-启动与复现.md) · [90 秒视频分镜](docs/春招作品集-90秒视频分镜.md)
 - [评分回流前的桌面推荐](docs/assets/phone-review/01-before-review.png) · [评分回流后的桌面推荐](docs/assets/phone-review/02-after-review.png)
 - [自动化命令与历史测量](#工程质量门禁)
-- [产品问题与解决方法](docs/Mashiro-产品问题与解决方法-20261220.md) · [产品差异与竞品对标](docs/Mashiro-产品差异与竞品对标-20261220.md) · [安全设施与风控方案](docs/Mashiro-安全设施现状与风险管控方案-20261220.md) · [Electron 与前端安全评估](docs/Mashiro-Electron与前端安全评估-20261220.md) · [判分评测升级](docs/Mashiro-判分评测升级-20261220.md) · [产品问题修复与评测数据集补全](docs/Mashiro-产品问题修复与评测数据集补全-20261220.md)
+- [产品问题与解决方法](docs/Mashiro-产品问题与解决方法-20261220.md) · [产品差异与竞品对标](docs/Mashiro-产品差异与竞品对标-20261220.md) · [安全设施与风控方案](docs/Mashiro-安全设施现状与风险管控方案-20261220.md) · [Electron 与前端安全评估](docs/Mashiro-Electron与前端安全评估-20261220.md) · [判分评测升级](docs/Mashiro-判分评测升级-20261220.md) · [产品问题修复与评测数据集补全](docs/Mashiro-产品问题修复与评测数据集补全-20261220.md) · [真实模型质量基线](docs/Mashiro-真实模型质量基线-20261220.md)
 
 **本地复跑（2026-12-20）**。`npm test` 全绿（最新数字见[工程质量门禁](#工程质量门禁)）；`npm run lint`、`npm run typecheck`、`npm run typecheck:desktop` 均 0；`npm run verify:card-sync-e2e` 通过；`node --experimental-strip-types scripts/verify-mobile-sim.mjs` 11/11。**注意**：宿主若预设 `NODE_TLS_REJECT_UNAUTHORIZED=0`，2 项 TLS 测试会假红，请用 `env -u NODE_TLS_REJECT_UNAUTHORIZED npm test`。
 
@@ -585,7 +585,7 @@ npm run dist    # release/ 下 NSIS 安装包 + 便携版
 - [x] 三态渲染层补口：Vue 侧全 Tab 渲染护栏（`tests/vue-tabs.render.test.mjs`）+ 未登记 Tab 不再静默挂错面板（与 React 侧同形守卫）
 - [ ] 开机自启（写注册表 / `app.setLoginItemSettings`，当前需手动双击启动或桌面快捷方式）
 - [x] 知识库精排接 UI（`/api/knowledge/paragraphs/search-reranked` 与 `/api/knowledge/followups-to-cards` 已接入 KB 面板，含段落索引统计）
-- [ ] 判官长官方差控制（金标已扩到 40 组，待有模型重跑校验 + 更多抽检）
+- [ ] 判官长官方差控制（金标 40 组已用 deepseek-v4.1-flash 复跑一次（精确 83.8% / 相邻 100%），待更多抽检与横向对比）
 - [ ] 评测集全量扩容（questions → 60+，渐进积累）
 - [ ] P2 动作层（情绪→Live2D 动作映射）、P3 反思闭环（trace 失败模式 → 调整技能/提示词）
 - [ ] Monorepo / PKCE / 受信任面板宿主（放后可选）

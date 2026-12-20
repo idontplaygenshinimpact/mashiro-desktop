@@ -97,9 +97,9 @@ export async function judgeAnswer(q: QuestionLike, answer: string): Promise<Judg
  */
 export async function judgeTruthfulness(q: QuestionLike, answer: string): Promise<TruthResult | null> {
   const prompt = `你是事实核查员。下面是一道面试题、参考要点/材料，以及 AI 的讲解。请只判断讲解的**事实正确性**（不评判文笔/结构/详略），输出一个标签：
-- correct：讲解的事实全部正确，无错误陈述
-- acceptable：基本正确，但有个别不严谨或不完整的轻微瑕疵（不影响结论）
-- missing：讲解没有回答题目的核心问题，或避而不答、只重复题干
+- correct：讲解的事实全部正确，无错误陈述，**且已回答题目所问的全部要点**
+- acceptable：基本正确，但有个别不严谨或不完整的轻微瑕疵（不影响结论）；或**答对了但明显不完整**（例如问"区别"只讲了一半、缺题目明确要求的机制）
+- missing：讲解没有回答题目的核心问题，或避而不答、只重复题干、只罗列术语不作解释
 - incorrect：讲解存在**明确、可指认**的事实错误，或结论与参考要点相悖
 判定规则（严格按序）：
 1. 回答的**篇幅长短、详尽程度、代码示例多寡，一律不影响标签**——讲解详细充分是优点，不是错误
@@ -107,6 +107,8 @@ export async function judgeTruthfulness(q: QuestionLike, answer: string): Promis
    个别措辞不严谨、某些细节未展开、举例不够全 → acceptable，不是 incorrect
 3. 讲解里出现你没见过的表述不构成错误——与标准语义一致即可；不要因内容长而提高误判概率
 4. 核心问题已作答、只是在深度/细节上有取舍 → 在 correct 与 acceptable 之间选择，不要判 missing
+5. **答非所问 → missing，即使陈述本身为真**：讲解讲的是题目相关但不是题目所问的东西（如问 A 的失败语义却只泛泛介绍 A 是什么），或只把参考要点/术语罗列出来而没有解释，不能因为"看起来相关"就判 correct
+6. **correct 的门槛是"答全"**：题目明确要求的多个要点/机制都已正确覆盖才给 correct；只覆盖一部分且无错误 → acceptable，不要因为内容为真就抬到 correct
 题目：${q.title}
 ${refText(q)}
 讲解：${answer.slice(0, 4000)}

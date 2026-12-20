@@ -141,6 +141,35 @@ function recordEval(entry: EvalMetricEntry): void {
   if (evalEnabled) evalMetrics.push(entry);
 }
 
+// ---------- 端点健康（熔断）：认证/下线类失败短期不再重复尝试 ----------
+// 背景（2026-12-20 真实模型跑评测时实测）：设置中心里配了一个 key 已失效的端点（api.deepseek.com 401），
+// 每次调用都先撞它再 failover 到 opencode-go——单次白等几百 ms，评测/对话每一步都多一次失败请求。
+// 熔断规则：端点返回 401/402/403/404/410（凭据失效、余额不足、模型下线）→ 冷却一段时间内不再尝试；
+// 成功一次即恢复；全部端点都在冷却时仍兜底全试一遍（宁可慢，不可完全不可用）。
+const endpointCooldown = new Map<string, { until: number; reason: string }>();
+function cooldownMs(): number {
+  const v = Number(process.env.MIANSHI_EP_COOLDOWN_MS);
+  return Number.isFinite(v) && v >= 0 ? v : 10 * 60 * 1000;
+}
+/** 标记端点不健康（进入冷却） */
+export function markEndpointUnhealthy(sig: string, reason: string, now: number = Date.now()): void {
+  endpointCooldown.set(sig, { until: now + cooldownMs(), reason });
+}
+/** 标记端点健康（成功一次即解除冷却） */
+export function markEndpointHealthy(sig: string): void {
+  endpointCooldown.delete(sig);
+}
+/** 端点是否处于冷却期 */
+export function isEndpointCoolingDown(sig: string, now: number = Date.now()): boolean {
+  const c = endpointCooldown.get(sig);
+  return !!c && c.until > now;
+}
+/** 清空全部冷却记录（测试用） */
+export function resetEndpointHealth(): void {
+  endpointCooldown.clear();
+}
+const AUTH_OR_GONE_STATUS = new Set([401, 402, 403, 404, 410]);
+
 /**
  * 带 failover 的 chat/completions 调用
  * @returns 非流式返回完整 json；流式返回完整文本（SSE 内部读取）
@@ -245,16 +274,24 @@ async function llmFetch(messages: LLMMessage[], opts: LLMChatOpts = {}, stream =
     const brief = blockedEndpoints.map((b) => `${b.name}(${b.region})`).join("、").slice(0, 160);
     throw new Error(`所有模型端点被出境策略（${egressPolicy}）阻断：${brief}。可调整 MIANSHI_EGRESS_POLICY / MIANSHI_EGRESS_ALLOW_HOSTS，或改用本地/境内模型端点。`);
   }
+  // 熔断过滤：冷却中的端点（凭据失效/模型下线）先跳过；全在冷却则兜底全试
+  const readyEndpoints = allowedEndpoints.filter((ep) => !isEndpointCoolingDown(epSig(ep)));
+  const tryList = readyEndpoints.length ? readyEndpoints : allowedEndpoints;
+  if (readyEndpoints.length !== allowedEndpoints.length) {
+    const skipped = allowedEndpoints.filter((ep) => !readyEndpoints.includes(ep)).map((ep) => `${ep.name}@${ep.url}`).join(", ");
+    console.log(`[llm] 跳过冷却中的端点：${skipped}`);
+  }
   // 可选出站 PII 脱敏（MIANSHI_MASK_PII=1）：只影响发往模型的 messages 副本，不改调用方数组
   const outboundMessages = maskPiiEnabled() ? maskPiiMessages(messages) : messages;
 
   let lastErr: unknown;
   const timeoutMs = pickTimeoutMs({ stream, maxTokens, timeout: opts.timeout });
   // 架构 P1-2：记录实际使用的端点/模型（failover 后审计真实降级目标——而非恒记主端点）
-  const markUsed = (ep: { url: string; model: string; name: string }) => {
+  const markUsed = (ep: { url: string; key: string; model: string; name: string; headers?: Record<string, string> }) => {
     if (usedEp) { usedEp.url = ep.url; usedEp.model = ep.model; usedEp.name = ep.name; }
+    markEndpointHealthy(epSig(ep)); // 成功一次即解除该端点的冷却
   };
-  for (const ep of allowedEndpoints) {
+  for (const ep of tryList) {
     const body: Record<string, unknown> = {
       model: ep.model,
       messages: outboundMessages,
@@ -299,6 +336,8 @@ async function llmFetch(messages: LLMMessage[], opts: LLMChatOpts = {}, stream =
         }
         if (!res.ok) {
           const errText = await res.text().catch(() => "");
+          // 凭据失效 / 余额不足 / 模型下线：短期不再尝试该端点（避免每次都先撞一次失败请求）
+          if (AUTH_OR_GONE_STATUS.has(res.status)) markEndpointUnhealthy(epSig(ep), `HTTP ${res.status}`);
           const err = new Error(`LLM ${res.status}: ${errText.slice(0, 200)}`) as RetryableError;
           err.retryable = false;
           // 上游认证/鉴权/余额不足（401/403/402）→ 502（网关错误，客户端可感知"上游拒绝"而非"服务崩溃"）；其余 500
@@ -412,7 +451,7 @@ async function llmFetch(messages: LLMMessage[], opts: LLMChatOpts = {}, stream =
         const retryable = err.retryable || err.name === "AbortError" || err.name === "TypeError" || err.message.includes("fetch failed");
         // 挂起场景快速 failover：超时（AbortError）说明网关无响应，不重试直接切备用端点
         // （重试只用于 429/5xx 瞬时错误和空响应——那可能是偶发抖动）
-        if (e instanceof Error && e.name === "AbortError" && endpoints.length > 1 && ep === endpoints[0]) {
+        if (e instanceof Error && e.name === "AbortError" && tryList.length > 1 && ep === tryList[0]) {
           console.log(`[llm] 主端点 ${ep.url} 超时无响应(${timeoutMs / 1000}s)，快速切换备用端点`);
           break;
         }
@@ -431,7 +470,7 @@ async function llmFetch(messages: LLMMessage[], opts: LLMChatOpts = {}, stream =
           await new Promise((r) => setTimeout(r, attempt * 1000));
           continue;
         }
-        if (endpoints.length > 1 && ep !== endpoints[endpoints.length - 1]) {
+        if (tryList.length > 1 && ep !== tryList[tryList.length - 1]) {
           // 主端点失败且还有备用 → 切备用（记日志带原因）
           console.log(`[llm] 主端点 ${ep.url} 失败，降级备用端点（${String(err.message).slice(0, 120)}）`);
           break; // 进入下一个端点

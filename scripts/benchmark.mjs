@@ -239,7 +239,7 @@ async function runJudgeCheck() {
   // judge-check 也写 summary 行（mode=judge-check，composite 位置放判官 exactRate）
   const costJ = summarizeEvalCost(getEvalMetrics());
   appendSummary([
-    new Date().toISOString(), "A", "judge-check", computeDatasetHash(2, load("judge-gold.json").pairs), costJ.model || "",
+    new Date().toISOString(), "A", "judge-check", computeDatasetHash(load("judge-gold.json").version ?? 2, load("judge-gold.json").pairs), costJ.model || "",
     Math.round(exactRate), 0, 0, 0, 0, 0, 0,
     costJ.costTokens, costJ.costUsd, costJ.p50Ms, costJ.p95Ms, "", costJ.failCount, 0,
   ].join(","));
@@ -410,7 +410,7 @@ if (!NO_SAVE) {
   const ts = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 16);
   // Phase 评测 W2：成本/延迟/模型/hash/pass1/failCount（回归对比与简历数据底座）
   const cost = summarizeEvalCost(getEvalMetrics());
-  const dataHash = computeDatasetHash(2, load("questions.json").questions);
+  const dataHash = computeDatasetHash(load("questions.json").version ?? 2, load("questions.json").questions);
   const failCount = [...qResults, ...traceResults].filter((r) => /失败/.test(String(r.detail || ""))).length;
   const pass1 = codeTotal > 0 ? Math.round((codePass / codeTotal) * 1000) / 10 : null; // code/predict 客观首次通过率
   console.log(`\n【成本/延迟】${formatEvalCost(cost)}`);
