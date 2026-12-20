@@ -489,6 +489,32 @@ document.getElementById("jobs-collect-btn")?.addEventListener("click", async () 
   }
 });
 
+// 抓取岗位详情（官网 JD 正文入库）：/api/jobs/fetch-details 此前无 UI 入口
+document.getElementById("jobs-fetch-details-btn")?.addEventListener("click", async () => {
+  const btn = document.getElementById("jobs-fetch-details-btn");
+  const statusEl = document.getElementById("jobs-status");
+  const oldText = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = "⏳ 抓取详情中…";
+  statusEl.textContent = "正在抓取岗位详情页 JD 正文（可能较慢，完成后自动刷新列表）…";
+  try {
+    const res = await fetch(API_BASE + "/api/jobs/fetch-details", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: "{}",
+    });
+    const j = await res.json();
+    if (j.ok === false) statusEl.textContent = "⚠️ " + (j.error || "抓取详情失败");
+    else {
+      statusEl.textContent = `详情抓取完成：总数 ${j.total ?? 0} · 成功 ${j.done ?? 0} · 更新 ${j.updated ?? 0} · 跳过 ${j.skipped ?? 0} · 失败 ${j.failed ?? 0}`;
+      loadJobs();
+    }
+  } catch (e) {
+    statusEl.textContent = "⚠️ 抓取详情失败：" + e.message;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = oldText;
+  }
+});
+
 // ============ 官方学习文档（前端/AI/Agent 三类 + 版本检测） ============
 async function loadDocs() {
   try {
@@ -740,9 +766,53 @@ async function backfillAgentTimeline() {
   finally { if (btn) setTimeout(() => { btn.disabled = false; btn.textContent = "⬇️ 回填历史会话"; }, 2500); }
 }
 
+// ============ 周回顾（P2 三项有分母的闭环指标 + 已练/仍漏答/已验证记录） ============
+async function loadWeeklyReview() {
+  const box = $("dashboard-weekly");
+  if (!box) return;
+  try {
+    const r = await fetch(API_BASE + "/api/weekly/review");
+    const j = await r.json();
+    if (!j?.ok) {
+      box.innerHTML = `<div class="empty-hint">周回顾暂不可用：${esc(String(j?.error || "接口无数据"))}</div>`;
+      return;
+    }
+    const m = j.metrics || {};
+    const metric = (label, x) => {
+      const num = Number(x?.numerator) || 0;
+      const den = Number(x?.denominator) || 0;
+      const pct = x && x.percent !== null && x.percent !== undefined ? `${x.percent}%` : "—";
+      return `<div class="stat-chip" title="${esc(String(x?.basis || ""))}">${label} <b>${num}/${den}${den ? " · " + pct : ""}</b></div>`;
+    };
+    const KIND = { practiced: "已练", stillMissing: "仍漏答", verified: "已验证" };
+    const records = Array.isArray(j.records) ? j.records : [];
+    const recHtml = ["practiced", "stillMissing", "verified"].map((k) => {
+      const list = records.filter((x) => x.kind === k);
+      if (!list.length) return "";
+      return `<div class="rd-ev-group" style="margin-top:4px;">
+        <div class="rd-ev-title">${KIND[k]} ${list.length}</div>
+        ${list.slice(0, 8).map((x) => `<div class="rd-ev-item">· ${esc(String(x.display || x.point || "—"))} <span style="color:#6a6790;">（记录：${esc(String(x.entry || "—"))}）</span></div>`).join("")}
+      </div>`;
+    }).join("");
+    const range = j.range ? `${esc(String(j.range.fromDay || ""))} ~ ${esc(String(j.range.toDay || ""))}` : "近 7 天";
+    box.innerHTML = `
+      <div style="font-size:11px;color:#6a6790;margin:6px 0;">📅 周回顾（${range}）· 三项闭环指标（分母为真实记录数，无记录显示 —）</div>
+      <div class="stats-row">
+        ${metric("推荐后开始练习", m.startedAfterRecommendation)}
+        ${metric("到期复测完成", m.dueRetestCompleted)}
+        ${metric("完成复测通过", m.passedAmongCompleted)}
+      </div>
+      ${recHtml || '<div class="empty-hint">本周暂无已练/仍漏答/已验证记录</div>'}
+      <div style="font-size:10px;color:#6a6790;margin-top:4px;">${esc(String(j.note || ""))}</div>`;
+  } catch (e) {
+    box.innerHTML = `<div class="empty-hint">周回顾加载失败：${esc(String(e?.message || e))}</div>`;
+  }
+}
+
 // ============ 求职驾驶舱（本周总览 + 7 天活动 + 累计进度 + 周报建议） ============
 async function loadDashboard() {
   loadAgentTimeline(); // Agent 会话投入区块（独立接口，不阻塞求职部分）
+  loadWeeklyReview();  // 周回顾区块（独立接口，失败不影响主驾驶舱）
   try {
     const r = await fetch(API_BASE + "/api/dashboard");
     const j = await r.json();

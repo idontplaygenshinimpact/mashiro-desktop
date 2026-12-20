@@ -170,26 +170,6 @@ export function registerKbRoutes(router: Router): void {
     });
   });
 
-  router.route("/api/knowledge/search", "POST", (req: IncomingMessage, res: ServerResponse) => {
-    readBody(req, res, async (body: string) => {
-      try {
-        const { query, topK } = JSON.parse(body || "{}");
-        // RAG 未启用：明确告知（面板显示提示而非"没有命中"）
-        if (!ragApi.ragEnabled()) {
-          res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
-          res.end(JSON.stringify({ ok: true, hits: [], disabled: true, message: "本地知识库未启用，可在设置中心开启（开启后自动重建索引，之后可搜索/问答）" }));
-          return;
-        }
-        const hits = await ragApi.searchKnowledge(query, Math.min(topK || 5, 10));
-        res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
-        res.end(JSON.stringify({ ok: true, hits }));
-      } catch (e) {
-        res.writeHead(500, { "Content-Type": "application/json" });
-        res.end(JSON.stringify({ error: eMsg(e) }));
-      }
-    });
-  });
-
   router.route("/api/knowledge/stats", (req: IncomingMessage, res: ServerResponse) => {
     try {
       res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });

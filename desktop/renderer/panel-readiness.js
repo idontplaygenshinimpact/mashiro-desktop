@@ -514,16 +514,33 @@ async function rdAdoptCandidate(candidateId, challengeId) {
   } catch (e) { rdFormMsg("err", "纳入练习失败：" + rdText(e?.message, String(e))); }
 }
 
+/** 从岗位缺口生成候选题：题库匹配优先（判据取该题测试断言），无匹配自动拟写并标待核对。 */
+async function rdGenerateCandidates(roleId) {
+  if (!roleId) return;
+  try {
+    const r = await rdFetch("/api/candidates/generate-from-gaps", { method: "POST", body: { roleId } });
+    if (!r.ok) { rdFormMsg("err", r.error || "生成候选题失败（先解析 JD 生成缺口）"); return; }
+    const j = r.json || {};
+    rdFormMsg("ok", `候选题已更新：新增 ${Number(j.created) || 0} 条，复用 ${Number(j.reused) || 0} 条`);
+    await loadReadiness(true);
+  } catch (e) { rdFormMsg("err", "生成候选题失败：" + rdText(e?.message, String(e))); }
+}
+
 /** 岗位缺口候选题：来源/原句/判据/待核对/纳入练习。依据不足的题不进可评分题库。 */
 function rdRenderCandidates() {
   const box = rdEl("rd-candidates");
   if (!box) return;
+  const roleId = String(_rdState.roleId || "");
+  const genBtn = roleId
+    ? `<button type="button" class="rd-btn" data-rd-gen-candidates="${rdEsc(roleId)}">⟳ 从岗位缺口生成候选题</button>`
+    : "";
+  const head = `<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0 4px;">${genBtn}</div>`;
   const list = Array.isArray(_rdState.candidates) ? _rdState.candidates : [];
   if (!list.length) {
-    box.innerHTML = `<div class="rd-empty">暂无候选题——解析 JD 后，可从岗位缺口生成带来源与判据的练习题。</div>`;
+    box.innerHTML = `${head}<div class="rd-empty">暂无候选题——解析 JD 生成缺口后，点上方按钮从岗位缺口生成带来源与判据的候选题。</div>`;
     return;
   }
-  box.innerHTML = list.map((c) => {
+  box.innerHTML = head + list.map((c) => {
     const status = String(c.status || "pending");
     const pending = status === "pending";
     const srcLabel = { interview: "面经", bank: "题库", project: "项目证据", ai: "AI 拟写" }[String(c.sourceType)] || "未知来源";
@@ -637,7 +654,7 @@ function rdRenderToday() {
 
 // ============ 🎯 定点复测单题弹窗（春招迭代） ============
 // 用户路径：复盘加入复测 → 学 → 隔天首页只推一题 → 闭卷作答 → 提交后才出评分依据与参考答案 → 已验证/继续待复测
-const _rdRetest = { taskId: "", question: "" };
+const _rdRetest = { taskId: "", question: "", point: "" };
 
 async function rdRetestFetch(path, method = "GET", body) {
   const ctl = typeof AbortController === "function" ? new AbortController() : null;
@@ -659,17 +676,23 @@ async function rdOpenRetest(taskId) {
   const body = rdEl("retest-body");
   if (!ov || !body || !taskId) return;
   _rdRetest.taskId = taskId;
+  _rdRetest.point = "";
   body.innerHTML = `<div class="rd-muted">加载复测题…</div>`;
   ov.classList.remove("hidden");
   try {
     // 从 state 里找已拉取的题目（避免重复请求，且题目版本与首页一致）
     const item = (_rdState.retestTasks || []).find((t) => String(t?.id) === String(taskId));
+    _rdRetest.point = rdText(item?.point, "") !== "—" ? rdText(item?.point, "") : "";
     const q = rdText(item?._question, "") !== "—" ? rdText(item?._question, "") : "";
     let question = q;
     if (!question) {
       const r = await rdRetestFetch("/api/retest/due?limit=20");
       const found = (r.questions || []).find((x) => String(x.taskId) === String(taskId));
       question = rdText(found?.question, `请回答：${rdText(item?.display, "该考点")}`);
+      if (!_rdRetest.point) {
+        const ft = (r.tasks || []).find((t) => String(t?.id) === String(taskId));
+        _rdRetest.point = rdText(ft?.point, "") !== "—" ? rdText(ft?.point, "") : "";
+      }
     }
     _rdRetest.question = question;
     const demoFlag = await rdRetestFetch("/api/retest/demo").catch(() => ({ demo: false }));
@@ -683,6 +706,7 @@ async function rdOpenRetest(taskId) {
       <div class="rd-quiz-actions" style="margin-top:10px;">
         <button type="button" class="rd-btn" id="retest-cancel">稍后再答</button>
         <button type="button" class="rd-btn rd-btn-primary" id="retest-submit">提交复测</button>
+        <button type="button" class="rd-btn" id="retest-dismiss" title="关闭该考点复测任务，不再提醒">不再复测</button>
       </div>
       <div id="retest-result"></div>`;
   } catch (e) {
@@ -715,6 +739,10 @@ async function rdSubmitRetest() {
         <div class="rd-retest-misses"><b>遗漏：</b>${rdEsc((res.misses || []).join("、") || "（无）")}</div>
         <div class="rd-retest-basis"><b>判定依据：</b>${rdEsc(rdText(res.basis, "—"))}</div>
         <div class="rd-retest-note">参考答案要点已随判定呈现——先对照自己的表述，再决定是否重评。</div>
+        <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" class="rd-btn" id="retest-history">📜 查看作答记录</button>
+          <button type="button" class="rd-btn" id="retest-deepdive">📎 查看原追问复盘</button>
+        </div>
       </div>`;
     // 结果已出：按钮恢复可用（幂等：重复提交会返回已有结果），文案改"再答一次"便于重评
     if (btn) { btn.disabled = false; btn.textContent = "再答一次"; }
@@ -725,6 +753,75 @@ async function rdSubmitRetest() {
     if (btn) { btn.disabled = false; btn.textContent = "重新提交"; }
     if (resultBox) resultBox.innerHTML = `<div class="rd-alert rd-alert-warn">评分未完成（${rdEsc(String(e?.message || e))}）。答案已保留，点「重新提交」重评。</div>`;
   }
+}
+
+/** 查看当前复测任务的历史作答（/api/retest/detail）：答案、命中/遗漏、判定依据 */
+async function rdLoadRetestHistory() {
+  const taskId = _rdRetest.taskId;
+  const box = rdEl("retest-result");
+  if (!taskId || !box) return;
+  try {
+    const r = await rdRetestFetch(`/api/retest/detail?taskId=${encodeURIComponent(taskId)}`);
+    if (r.ok === false) { rdFormMsg("err", r.error || "加载作答记录失败"); return; }
+    const attempts = Array.isArray(r.attempts) ? r.attempts : [];
+    const listHtml = attempts.length ? attempts.slice().reverse().map((a) => {
+      let verdict = {};
+      try { verdict = JSON.parse(String(a.verdict || "{}")); } catch { /* ignore */ }
+      const status = a.passed === null || a.passed === undefined ? "待评分" : Number(a.passed) === 1 ? "通过" : "未通过";
+      return `<div class="rd-evidence" style="margin-top:6px;">· ${rdEsc(rdTimeText(a.created_at))} · ${status} · 第 ${Number(a.variant ?? 0) + 1} 问法
+        <div>作答：${rdEsc(String(a.answer || "").slice(0, 120))}</div>
+        <div>命中：${rdEsc((verdict.hits || []).join("、") || "（无）")}；遗漏：${rdEsc((verdict.misses || []).join("、") || "（无）")}</div>
+        <div>依据：${rdEsc(String(verdict.basis || "—").slice(0, 140))}</div>
+      </div>`;
+    }).join("") : '<div class="rd-muted">暂无历史作答记录。</div>';
+    const old = rdEl("retest-history-box");
+    if (old) old.remove();
+    const div = document.createElement("div");
+    div.id = "retest-history-box";
+    div.innerHTML = `<div class="rd-muted" style="margin-top:8px;">共 ${attempts.length} 次作答记录</div>${listHtml}`;
+    box.appendChild(div);
+  } catch (e) { rdFormMsg("err", "加载作答记录失败：" + rdText(e?.message, String(e))); }
+}
+
+/** 回到项目追问复盘（/api/deepdive/back）：当前考点在「项目深挖训练」里的作答与证据引用 */
+async function rdLoadRetestDeepdive() {
+  const point = _rdRetest.point || "";
+  const box = rdEl("retest-result");
+  if (!point) { rdFormMsg("warn", "缺少考点信息，无法查询项目追问复盘"); return; }
+  if (!box) return;
+  try {
+    const r = await rdRetestFetch(`/api/deepdive/back?topic=${encodeURIComponent(point)}`);
+    if (r.ok === false) { rdFormMsg("err", r.error || "加载追问复盘失败"); return; }
+    const items = Array.isArray(r.items) ? r.items : [];
+    const html = items.length ? items.slice(0, 4).map((x) => {
+      const refs = (Array.isArray(x.evidenceRefs) ? x.evidenceRefs : [])
+        .map((e) => `${String(e.path || "")}:${Number(e.startLine) || 0}${e.endLine && e.endLine !== e.startLine ? "-" + e.endLine : ""}`).join("、");
+      return `<div class="rd-evidence" style="margin-top:6px;">· 第 ${Number(x.layer ?? 0) + 1} 层：${rdEsc(String(x.question || "").slice(0, 100))}
+        <div>作答：${rdEsc(String(x.answer || "（未作答）").slice(0, 100))}</div>
+        <div>证据引用：${rdEsc(refs || "—")} · 状态：${rdEsc(String(x.state || ""))}</div>
+      </div>`;
+    }).join("") : '<div class="rd-muted">该考点暂无项目追问复盘（未在「项目深挖训练」练过）。</div>';
+    const old = rdEl("retest-deepdive-box");
+    if (old) old.remove();
+    const div = document.createElement("div");
+    div.id = "retest-deepdive-box";
+    div.innerHTML = `<div class="rd-muted" style="margin-top:8px;">项目深挖追问复盘（${items.length} 条）</div>${html}`;
+    box.appendChild(div);
+  } catch (e) { rdFormMsg("err", "加载追问复盘失败：" + rdText(e?.message, String(e))); }
+}
+
+/** 关闭当前复测任务（不再提醒该考点） */
+async function rdCloseRetestTask() {
+  const taskId = _rdRetest.taskId;
+  if (!taskId) return;
+  try {
+    const r = await rdRetestFetch("/api/retest/close", "POST", { taskId });
+    if (r.ok === false) { rdFormMsg("err", r.error || "关闭复测任务失败"); return; }
+    rdEl("retest-overlay")?.classList.add("hidden");
+    rdFormMsg("ok", "已关闭该复测任务，不再提醒");
+    _rdState.loaded = false;
+    await loadReadiness(true);
+  } catch (e) { rdFormMsg("err", "关闭复测失败：" + rdText(e?.message, String(e))); }
 }
 
 // ============ 🔁 到期抽查弹窗（服务型 P0-2） ============
@@ -1290,6 +1387,8 @@ function rdBind() {
     if (rec) { rdApplyRecommend(rec.dataset.rdRec); return; }
     const adopt = t.closest("[data-rd-adopt]");
     if (adopt) { void rdAdoptCandidate(adopt.dataset.rdAdopt, adopt.dataset.rdChallenge); return; }
+    const genCand = t.closest("[data-rd-gen-candidates]");
+    if (genCand) { void rdGenerateCandidates(genCand.dataset.rdGenCandidates); return; }
     if (t.closest("#rd-refresh")) { _rdState.loaded = false; loadReadiness(true); return; }
     if (t.closest("#rd-quick")) { rdQuickPick(); return; }
     if (t.closest("#rd-add-role")) { rdAddRole(); return; }
@@ -1305,6 +1404,9 @@ function rdBind() {
       if (!t) return;
       if (t === retestOv || t.closest("#retest-close") || t.closest("#retest-cancel")) { retestOv.classList.add("hidden"); return; }
       if (t.closest("#retest-submit")) { rdSubmitRetest(); return; }
+      if (t.closest("#retest-history")) { void rdLoadRetestHistory(); return; }
+      if (t.closest("#retest-deepdive")) { void rdLoadRetestDeepdive(); return; }
+      if (t.closest("#retest-dismiss")) { void rdCloseRetestTask(); return; }
     });
   }
   // 抽查弹窗事件（弹窗在 body 层、不在 wrap 内，所以不能靠上面的委托）。幂等：只绑一次。

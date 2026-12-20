@@ -379,3 +379,28 @@ test("工单「按岗位备考」：⏱ 15 分钟按钮带 minutes=15 重拉清�
     window.close();
   }
 });
+
+test("候选题区块：「从岗位缺口生成候选题」按钮可见且可触发批量生成", async () => {
+  const { window } = await renderWith(contractShapes());
+  try {
+    const btn = window.document.querySelector("[data-rd-gen-candidates]");
+    assert.ok(btn, "有目标岗位时应显示生成候选题按钮");
+    assert.equal(btn.dataset.rdGenCandidates, "tr_1", "按钮携带岗位 ID");
+    const seen = [];
+    window.fetch = async (url, opts = {}) => {
+      seen.push({ url: String(url), method: opts.method || "GET", body: opts.body });
+      if (String(url).includes("/api/candidates/generate-from-gaps")) {
+        return { ok: true, status: 200, json: async () => ({ ok: true, created: 1, reused: 0, candidates: [] }) };
+      }
+      return { ok: true, status: 200, json: async () => ({ ok: false, error: "stub" }) };
+    };
+    btn.click();
+    await new Promise((r) => setTimeout(r, 80));
+    const call = seen.find((x) => x.url.includes("/api/candidates/generate-from-gaps"));
+    assert.ok(call, "点击应 POST /api/candidates/generate-from-gaps");
+    assert.equal(call.method, "POST");
+    assert.equal(JSON.parse(call.body).roleId, "tr_1", "请求体带岗位 ID");
+  } finally {
+    window.close();
+  }
+});

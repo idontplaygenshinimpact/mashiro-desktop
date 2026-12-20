@@ -6,6 +6,10 @@
 // React 版把工具事件以只读时间线呈现，并提供"切回原生处理审批"的入口——不做两套审批语义。
 import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 
+const SESSION_KEY = "mianshi-chat-last-session";
+const newSessionId = () => "s-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const rememberSession = (sid) => { try { if (sid) localStorage.setItem(SESSION_KEY, sid); } catch { /* ignore */ } };
+
 /** 消息状态机：流式 delta 高频到达，集中在一处 reducer（可追踪/可测试） */
 function chatReducer(state, action) {
   switch (action.type) {
@@ -36,11 +40,23 @@ export function ChatPanel() {
   const [err, setErr] = useState("");
   const listRef = useRef(null);
 
-  async function loadSessions() {
+  const chooseSid = (v) => { setSid(v); rememberSession(v); };
+
+  async function loadSessions(prefer) {
     try {
       const r = await window.kanban.chatSessions();
-      setSessions(r?.sessions || []);
-      if (!sid && r?.sessions?.length) setSid(r.sessions[0].id || r.sessions[0].sessionId || "");
+      const list = r?.sessions || [];
+      setSessions(list);
+      if (prefer) { chooseSid(prefer); return; }
+      setSid((prev) => {
+        if (prev) return prev;
+        let saved = "";
+        try { saved = localStorage.getItem(SESSION_KEY) || ""; } catch { /* ignore */ }
+        const inList = !!saved && list.some((s) => (s.id || s.sessionId) === saved);
+        const active = (inList || /^s-/.test(saved)) ? saved : (list[0]?.id || list[0]?.sessionId || "default");
+        rememberSession(active);
+        return active;
+      });
     } catch (e) { setErr("会话列表读取失败：" + String(e?.message || e).slice(0, 60)); }
   }
   useEffect(() => { loadSessions(); }, []);
@@ -67,6 +83,9 @@ export function ChatPanel() {
   async function send() {
     const msg = text.trim();
     if (!msg || busy) return;
+    // 未选会话时创建真正的新会话 id（不再落回 default 吞掉所有对话）
+    let activeSid = sid;
+    if (!activeSid) { activeSid = newSessionId(); chooseSid(activeSid); }
     setBusy(true);
     setErr("");
     dispatch({ type: "user", content: msg });
@@ -77,7 +96,7 @@ export function ChatPanel() {
         if (!ev) return;
         if (ev.type === "chunk" || ev.type === "delta") dispatch({ type: "chunk", text: String(ev.text || ev.content || "") });
         else dispatch({ type: "event", event: { type: String(ev.type || "event"), text: String(ev.text || ev.message || ev.tool || "").slice(0, 200) } });
-      }, sid || undefined);
+      }, activeSid);
       dispatch({ type: "done" });
       await loadSessions();
     } catch (e) {
@@ -88,10 +107,19 @@ export function ChatPanel() {
     }
   }
 
+  function newChat() {
+    chooseSid(newSessionId());
+    dispatch({ type: "reset", messages: [] });
+  }
+
   async function delSession() {
     if (!sid) return;
-    try { await window.kanban.chatSessionDelete(sid); setSid(""); await loadSessions(); }
-    catch (e) { setErr("删除失败：" + String(e?.message || e).slice(0, 60)); }
+    try {
+      await window.kanban.chatSessionDelete(sid);
+      try { localStorage.removeItem(SESSION_KEY); } catch { /* ignore */ }
+      setSid("");
+      await loadSessions();
+    } catch (e) { setErr("删除失败：" + String(e?.message || e).slice(0, 60)); }
   }
 
   // ⚛️ 派生：事件按类型归并计数（时间线摘要）
@@ -107,10 +135,12 @@ export function ChatPanel() {
         <div className="rf-head">
           <b className="rf-title">💬 对话 · React 版</b>
           <span style={{ display: "flex", gap: 6, alignItems: "center" }}>
-            <select className="rf-input" value={sid} onChange={(e) => setSid(e.target.value)} aria-label="选择会话">
-              <option value="">新会话</option>
-              {sessions.map((s) => <option key={s.id || s.sessionId} value={s.id || s.sessionId}>{s.title || s.id || s.sessionId}</option>)}
+            <select className="rf-input" value={sid} onChange={(e) => chooseSid(e.target.value)} aria-label="选择会话">
+              {sid && !sessions.some((s) => (s.id || s.sessionId) === sid) && <option value={sid}>新对话（未发送）</option>}
+              {!sid && <option value="">加载中…</option>}
+              {sessions.map((s) => { const id = s.id || s.sessionId; return <option key={id} value={id}>{s.title || id}</option>; })}
             </select>
+            <button type="button" className="rf-btn" onClick={newChat} title="新对话（新建独立会话）">➕ 新对话</button>
             <button type="button" className="rf-btn" onClick={delSession} disabled={!sid} title="删除当前会话">🗑 删除</button>
             <button type="button" className="rf-btn" onClick={() => window.switchRenderer?.("chat", "native")} title="审批/工具确认等阻塞式交互在原生渲染层处理">⚖️ 审批（原生）</button>
           </span>

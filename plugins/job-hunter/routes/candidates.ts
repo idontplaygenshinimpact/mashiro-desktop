@@ -2,8 +2,8 @@
 // 链路：岗位缺口 → 候选问题（来源/原句/判据）→ 查看依据 → 纳入练习 → 作答 → 结果写回原考点
 import { withContract } from "#lib/routes/contract.mjs";
 import {
-  CandidateUpsertInput, CandidateUpsertOutput,
   CandidateGenerateInput, CandidateGenerateOutput,
+  CandidateGenerateFromGapsInput,
   CandidateListInput, CandidateListOutput,
   CandidateAdoptInput, CandidateAdoptOutput,
   CandidateWriteBackInput, CandidateWriteBackOutput,
@@ -12,11 +12,6 @@ import * as candidates from "#lib/question-candidates.mjs";
 import type { Router } from "#lib/routes/router.mjs";
 
 export function registerCandidateRoutes(router: Router): void {
-  router.route("/api/candidates/upsert", "POST", withContract(
-    (input) => candidates.upsertCandidate(input),
-    { input: CandidateUpsertInput, output: CandidateUpsertOutput }
-  ));
-
   router.route("/api/candidates/generate", "POST", withContract(
     (input) => {
       let created = 0, reused = 0;
@@ -30,6 +25,11 @@ export function registerCandidateRoutes(router: Router): void {
       return { ok: true, created, reused, candidates: out };
     },
     { input: CandidateGenerateInput, output: CandidateGenerateOutput }
+  ));
+
+  router.route("/api/candidates/generate-from-gaps", "POST", withContract(
+    (input) => candidates.generateCandidatesFromGaps(input.roleId),
+    { input: CandidateGenerateFromGapsInput, output: CandidateGenerateOutput }
   ));
 
   router.route("/api/candidates/list", "GET", withContract(

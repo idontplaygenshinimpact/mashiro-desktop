@@ -1,17 +1,17 @@
 {
-  "generatedAt": "2026-12-20T09:58:03.111Z",
+  "generatedAt": "2026-12-20T10:26:01.250Z",
   "totals": {
     "files": 675,
-    "routes": 164,
-    "tests": 203
+    "routes": 160,
+    "tests": 205
   },
   "buckets": {
-    "lib": 220,
+    "lib": 218,
     "plugins": 38,
     "desktop": 81,
     "mobile": 10,
     "scripts": 100,
-    "tests": 211,
+    "tests": 213,
     "skills": 9,
     "(root)": 6
   },
@@ -133,8 +133,8 @@
     },
     {
       "file": "lib/ai-career.ts",
-      "lines": 259,
-      "bytes": 14184,
+      "lines": 263,
+      "bytes": 14573,
       "exports": 15,
       "prodReferrers": 13,
       "prodReferencedBy": [
@@ -157,10 +157,11 @@
         "tests/path-all.test.mjs",
         "tests/practice-next.test.mjs",
         "tests/practice-phone-review.test.mjs",
+        "tests/question-candidates.test.mjs",
         "tests/sandbox-listtree-helpers.test.mjs",
         "tests/study-acm-explain.test.mjs"
       ],
-      "testCount": 13,
+      "testCount": 14,
       "hasRoute": true
     },
     {
@@ -211,12 +212,13 @@
         "tests/path-all.test.mjs",
         "tests/practice-next.test.mjs",
         "tests/practice-phone-review.test.mjs",
+        "tests/question-candidates.test.mjs",
         "tests/rss.test.mjs",
         "tests/sandbox-listtree-helpers.test.mjs",
         "tests/study-acm-explain.test.mjs",
         "tests/study-routes.test.mjs"
       ],
-      "testCount": 20,
+      "testCount": 21,
       "hasRoute": false
     },
     {
@@ -435,11 +437,12 @@
         "tests/path-all.test.mjs",
         "tests/practice-next.test.mjs",
         "tests/practice-phone-review.test.mjs",
+        "tests/question-candidates.test.mjs",
         "tests/quiz.test.mjs",
         "tests/sandbox-listtree-helpers.test.mjs",
         "tests/study-acm-explain.test.mjs"
       ],
-      "testCount": 16,
+      "testCount": 17,
       "hasRoute": true
     },
     {
@@ -489,9 +492,9 @@
     },
     {
       "file": "lib/contracts/candidates.ts",
-      "lines": 86,
-      "bytes": 2416,
-      "exports": 13,
+      "lines": 91,
+      "bytes": 2618,
+      "exports": 14,
       "prodReferrers": 4,
       "prodReferencedBy": [
         "lib/contracts/candidates.mjs",
@@ -518,22 +521,10 @@
       ],
       "testFiles": [
         "tests/boot-lazy-graph.test.mjs",
-        "tests/contracts.test.mjs"
+        "tests/contracts.test.mjs",
+        "tests/panel-chat-session.test.mjs"
       ],
-      "testCount": 2,
-      "hasRoute": false
-    },
-    {
-      "file": "lib/contracts/common.ts",
-      "lines": 36,
-      "bytes": 1503,
-      "exports": 7,
-      "prodReferrers": 1,
-      "prodReferencedBy": [
-        "lib/contracts/common.mjs"
-      ],
-      "testFiles": [],
-      "testCount": 0,
+      "testCount": 3,
       "hasRoute": false
     },
     {
@@ -765,9 +756,10 @@
         "plugins/job-hunter/server.ts"
       ],
       "testFiles": [
+        "tests/panel-dashboard-weekly.test.mjs",
         "tests/weekly-review.test.mjs"
       ],
-      "testCount": 1,
+      "testCount": 2,
       "hasRoute": false
     },
     {
@@ -1886,11 +1878,12 @@
     },
     {
       "file": "lib/question-candidates.ts",
-      "lines": 202,
-      "bytes": 11208,
-      "exports": 12,
-      "prodReferrers": 4,
+      "lines": 317,
+      "bytes": 16771,
+      "exports": 16,
+      "prodReferrers": 5,
       "prodReferencedBy": [
+        "lib/ai-career.ts",
         "lib/question-candidates.mjs",
         "plugins/job-hunter/routes/candidates.ts",
         "scripts/verify-p1-candidates.mjs",
@@ -2921,16 +2914,16 @@
   ],
   "routes": [
     {
-      "path": "/api/candidates/upsert",
-      "method": "POST",
-      "file": "plugins/job-hunter/routes/candidates.ts",
-      "ui": false
-    },
-    {
       "path": "/api/candidates/generate",
       "method": "POST",
       "file": "plugins/job-hunter/routes/candidates.ts",
-      "ui": false
+      "ui": true
+    },
+    {
+      "path": "/api/candidates/generate-from-gaps",
+      "method": "POST",
+      "file": "plugins/job-hunter/routes/candidates.ts",
+      "ui": true
     },
     {
       "path": "/api/candidates/list",
@@ -2984,7 +2977,7 @@
       "path": "/api/deepdive/back",
       "method": "GET",
       "file": "plugins/job-hunter/routes/deepdive.ts",
-      "ui": false
+      "ui": true
     },
     {
       "path": "/api/focus/start",
@@ -3014,7 +3007,7 @@
       "path": "/api/focus/stats",
       "method": "(handler)",
       "file": "plugins/job-hunter/routes/focus.ts",
-      "ui": false
+      "ui": true
     },
     {
       "path": "/api/focus/blacklist",
@@ -3122,7 +3115,7 @@
       "path": "/api/jobs/fetch-details",
       "method": "(handler)",
       "file": "plugins/job-hunter/routes/jobs.ts",
-      "ui": false
+      "ui": true
     },
     {
       "path": "/api/companies",
@@ -3203,12 +3196,6 @@
       "ui": true
     },
     {
-      "path": "/api/knowledge/search",
-      "method": "POST",
-      "file": "plugins/job-hunter/routes/kb.ts",
-      "ui": false
-    },
-    {
       "path": "/api/knowledge/stats",
       "method": "(handler)",
       "file": "plugins/job-hunter/routes/kb.ts",
@@ -3224,19 +3211,19 @@
       "path": "/api/knowledge/paragraphs/stats",
       "method": "(handler)",
       "file": "plugins/job-hunter/routes/kb.ts",
-      "ui": false
+      "ui": true
     },
     {
       "path": "/api/knowledge/paragraphs/search-reranked",
       "method": "POST",
       "file": "plugins/job-hunter/routes/kb.ts",
-      "ui": false
+      "ui": true
     },
     {
       "path": "/api/knowledge/followups-to-cards",
       "method": "POST",
       "file": "plugins/job-hunter/routes/kb.ts",
-      "ui": false
+      "ui": true
     },
     {
       "path": "/api/knowledge/rebuild",
@@ -3485,22 +3472,10 @@
       "ui": true
     },
     {
-      "path": "/api/expression/actions",
-      "method": "(handler)",
-      "file": "plugins/job-hunter/routes/misc.ts",
-      "ui": false
-    },
-    {
       "path": "/api/expression/action",
       "method": "POST",
       "file": "plugins/job-hunter/routes/misc.ts",
       "ui": true
-    },
-    {
-      "path": "/api/agent/sessions",
-      "method": "(handler)",
-      "file": "plugins/job-hunter/routes/misc.ts",
-      "ui": false
     },
     {
       "path": "/api/agent/session",
@@ -3653,12 +3628,6 @@
       "ui": true
     },
     {
-      "path": "/api/retest/learn",
-      "method": "POST",
-      "file": "plugins/job-hunter/routes/retest.ts",
-      "ui": false
-    },
-    {
       "path": "/api/retest/due",
       "method": "GET",
       "file": "plugins/job-hunter/routes/retest.ts",
@@ -3674,13 +3643,13 @@
       "path": "/api/retest/detail",
       "method": "GET",
       "file": "plugins/job-hunter/routes/retest.ts",
-      "ui": false
+      "ui": true
     },
     {
       "path": "/api/retest/close",
       "method": "POST",
       "file": "plugins/job-hunter/routes/retest.ts",
-      "ui": false
+      "ui": true
     },
     {
       "path": "/api/retest/demo",
@@ -3866,7 +3835,7 @@
       "path": "/api/weekly/review",
       "method": "GET",
       "file": "plugins/job-hunter/routes/weekly.ts",
-      "ui": false
+      "ui": true
     },
     {
       "path": "/api/zhenti",
@@ -3924,11 +3893,6 @@
       "file": "lib/context-providers.ts",
       "lines": 200,
       "exports": 6
-    },
-    {
-      "file": "lib/contracts/common.ts",
-      "lines": 36,
-      "exports": 7
     },
     {
       "file": "lib/edge-session.ts",
@@ -4008,59 +3972,14 @@
   ],
   "routeNoUI": [
     {
-      "path": "/api/candidates/upsert",
-      "method": "POST",
-      "file": "plugins/job-hunter/routes/candidates.ts"
-    },
-    {
-      "path": "/api/candidates/generate",
-      "method": "POST",
-      "file": "plugins/job-hunter/routes/candidates.ts"
-    },
-    {
       "path": "/api/candidates/write-back",
       "method": "POST",
       "file": "plugins/job-hunter/routes/candidates.ts"
     },
     {
-      "path": "/api/deepdive/back",
-      "method": "GET",
-      "file": "plugins/job-hunter/routes/deepdive.ts"
-    },
-    {
-      "path": "/api/focus/stats",
-      "method": "(handler)",
-      "file": "plugins/job-hunter/routes/focus.ts"
-    },
-    {
       "path": "/api/jobs/daily-collect",
       "method": "(handler)",
       "file": "plugins/job-hunter/routes/jobs.ts"
-    },
-    {
-      "path": "/api/jobs/fetch-details",
-      "method": "(handler)",
-      "file": "plugins/job-hunter/routes/jobs.ts"
-    },
-    {
-      "path": "/api/knowledge/search",
-      "method": "POST",
-      "file": "plugins/job-hunter/routes/kb.ts"
-    },
-    {
-      "path": "/api/knowledge/paragraphs/stats",
-      "method": "(handler)",
-      "file": "plugins/job-hunter/routes/kb.ts"
-    },
-    {
-      "path": "/api/knowledge/paragraphs/search-reranked",
-      "method": "POST",
-      "file": "plugins/job-hunter/routes/kb.ts"
-    },
-    {
-      "path": "/api/knowledge/followups-to-cards",
-      "method": "POST",
-      "file": "plugins/job-hunter/routes/kb.ts"
     },
     {
       "path": "/api/platforms/search",
@@ -4070,16 +3989,6 @@
     {
       "path": "/api/platforms/apply",
       "method": "POST",
-      "file": "plugins/job-hunter/routes/misc.ts"
-    },
-    {
-      "path": "/api/expression/actions",
-      "method": "(handler)",
-      "file": "plugins/job-hunter/routes/misc.ts"
-    },
-    {
-      "path": "/api/agent/sessions",
-      "method": "(handler)",
       "file": "plugins/job-hunter/routes/misc.ts"
     },
     {
@@ -4093,29 +4002,9 @@
       "file": "plugins/job-hunter/routes/practice.ts"
     },
     {
-      "path": "/api/retest/learn",
-      "method": "POST",
-      "file": "plugins/job-hunter/routes/retest.ts"
-    },
-    {
-      "path": "/api/retest/detail",
-      "method": "GET",
-      "file": "plugins/job-hunter/routes/retest.ts"
-    },
-    {
-      "path": "/api/retest/close",
-      "method": "POST",
-      "file": "plugins/job-hunter/routes/retest.ts"
-    },
-    {
       "path": "/api/review/add",
       "method": "POST",
       "file": "plugins/job-hunter/routes/review.ts"
-    },
-    {
-      "path": "/api/weekly/review",
-      "method": "GET",
-      "file": "plugins/job-hunter/routes/weekly.ts"
     }
   ],
   "todoHits": [
@@ -4622,6 +4511,10 @@
     {
       "file": "desktop/renderer/panel-chat.js",
       "line": "/* exported checkServiceVersion, loadMascotModels, loadTodo */"
+    },
+    {
+      "file": "desktop/renderer/panel-chat.js",
+      "line": "// 刚点「新对话」还没发首条消息的会话（s- 开头、尚未落库）也要保留"
     },
     {
       "file": "desktop/renderer/panel-chat.js",

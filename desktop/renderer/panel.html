@@ -575,6 +575,7 @@
             <label style="display:flex;align-items:center;gap:3px;"><input type="checkbox" name="jobs-direction" value="algorithm"> 算法</label>
             <button id="jobs-direction-btn" class="secondary">设置方向 + 生成建议</button>
             <button id="jobs-collect-btn" class="secondary">🔍 搜集校招</button>
+            <button id="jobs-fetch-details-btn" class="secondary" title="抓取官网岗位详情页 JD 正文入库（慢，按需点）">📥 抓取岗位详情</button>
           </div>
         </div>
         <div id="jobs-direction-advice" class="jobs-advice"></div>
@@ -700,6 +701,9 @@
         </div>
         <div id="dashboard-progress" style="margin-top:10px;"></div>
 
+        <!-- 周回顾（P2 闭环指标：推荐后开始练习 / 到期复测完成 / 完成复测通过 + 记录） -->
+        <div id="dashboard-weekly" style="margin-top:14px;"></div>
+
         <!-- Agent 会话投入（多源感知沉淀：DSH / OpenCode / Codex / Claude Code） -->
         <div id="dashboard-agent" style="margin-top:14px;">
           <div class="form-row">
@@ -723,8 +727,10 @@
           <label>🧠 本地知识库（面经讲解/学习清单/复习卡/岗位/官方文档 · 关键词+语义混合检索）</label>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
             <input id="kb-input" placeholder="搜索：事件循环 / React Hooks / 防抖节流 / 某公司面经..." style="flex:1;min-width:200px;padding:6px 10px;border:1px solid rgba(109,79,216,.25);border-radius:6px;background:rgba(255,255,255,.8);font-size:12px;">
+            <label style="font-size:12px;display:flex;align-items:center;gap:4px;color:#3a3658;white-space:nowrap;"><input type="checkbox" id="kb-rerank"> 精排</label>
             <button id="kb-search-btn" class="secondary">🔍 搜索</button>
             <button id="kb-rebuild-btn" class="secondary">🔄 重建索引</button>
+            <button id="kb-followup-btn" class="secondary">🃏 追问转复习卡</button>
           </div>
         </div>
         <div class="resume-status" id="kb-status"></div>

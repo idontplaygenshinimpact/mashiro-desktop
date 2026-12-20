@@ -11,11 +11,28 @@ const busy = ref(false);
 const err = ref("");
 const listEl = ref(null);
 
+const SESSION_KEY = "mianshi-chat-last-session";
+const newSessionId = () => "s-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+function rememberSession(sid) {
+  try { if (sid) localStorage.setItem(SESSION_KEY, sid); } catch { /* ignore */ }
+}
+function chooseSid(v) {
+  sid.value = v;
+  rememberSession(v);
+}
+
 async function loadSessions() {
   try {
     const r = await window.kanban.chatSessions();
-    sessions.value = r?.sessions || [];
-    if (!sid.value && sessions.value.length) sid.value = sessions.value[0].id || sessions.value[0].sessionId || "";
+    const list = r?.sessions || [];
+    sessions.value = list;
+    if (!sid.value) {
+      let saved = "";
+      try { saved = localStorage.getItem(SESSION_KEY) || ""; } catch { /* ignore */ }
+      const inList = !!saved && list.some((s) => (s.id || s.sessionId) === saved);
+      const active = (inList || /^s-/.test(saved)) ? saved : (list[0]?.id || list[0]?.sessionId || "default");
+      chooseSid(active);
+    }
   } catch (e) { err.value = "会话列表读取失败：" + String(e?.message || e).slice(0, 60); }
 }
 onMounted(loadSessions);
@@ -38,6 +55,9 @@ watch(() => [state.messages.length, state.events.length], async () => {
 async function send() {
   const msg = text.value.trim();
   if (!msg || busy.value) return;
+  // 未选会话时创建真正的新会话 id（不再落回 default 吞掉所有对话）
+  let activeSid = sid.value;
+  if (!activeSid) { activeSid = newSessionId(); chooseSid(activeSid); }
   busy.value = true; err.value = "";
   state.messages.push({ role: "user", content: msg });
   text.value = "";
@@ -51,7 +71,7 @@ async function send() {
       } else {
         state.events.push({ type: String(ev.type || "event"), text: String(ev.text || ev.message || ev.tool || "").slice(0, 200) });
       }
-    }, sid.value || undefined);
+    }, activeSid);
     const last = state.messages[state.messages.length - 1];
     if (last?.streaming) last.streaming = false;
     await loadSessions();
@@ -62,10 +82,19 @@ async function send() {
   } finally { busy.value = false; }
 }
 
+function newChat() {
+  chooseSid(newSessionId());
+  state.messages = []; state.events = [];
+}
+
 async function delSession() {
   if (!sid.value) return;
-  try { await window.kanban.chatSessionDelete(sid.value); sid.value = ""; state.messages = []; state.events = []; await loadSessions(); }
-  catch (e) { err.value = "删除失败：" + String(e?.message || e).slice(0, 60); }
+  try {
+    await window.kanban.chatSessionDelete(sid.value);
+    try { localStorage.removeItem(SESSION_KEY); } catch { /* ignore */ }
+    sid.value = ""; state.messages = []; state.events = [];
+    await loadSessions();
+  } catch (e) { err.value = "删除失败：" + String(e?.message || e).slice(0, 60); }
 }
 
 /** 🟢 computed 派生：事件按类型归并计数 */
@@ -82,10 +111,12 @@ const eventSummary = computed(() => {
       <div class="rf-head">
         <b class="rf-title">💬 对话 · Vue 版</b>
         <span style="display:flex;gap:6px;align-items:center">
-          <select class="rf-input" v-model="sid" aria-label="选择会话">
-            <option value="">新会话</option>
+          <select class="rf-input" :value="sid" aria-label="选择会话" @change="chooseSid($event.target.value)">
+            <option v-if="sid && !sessions.some((s) => (s.id || s.sessionId) === sid)" :value="sid">新对话（未发送）</option>
+            <option v-if="!sid" value="">加载中…</option>
             <option v-for="s in sessions" :key="s.id || s.sessionId" :value="s.id || s.sessionId">{{ s.title || s.id || s.sessionId }}</option>
           </select>
+          <button type="button" class="rf-btn" title="新对话（新建独立会话）" @click="newChat">➕ 新对话</button>
           <button type="button" class="rf-btn" :disabled="!sid" title="删除当前会话" @click="delSession">🗑 删除</button>
           <button type="button" class="rf-btn" title="审批/工具确认等阻塞式交互在原生渲染层处理" @click="window.switchRenderer?.('chat', 'native')">⚖️ 审批（原生）</button>
         </span>

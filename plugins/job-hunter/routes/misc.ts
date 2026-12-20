@@ -654,10 +654,6 @@ export function registerMiscRoutes(router: Router): void {
       return Array.isArray(v) ? v.slice(-200) : [];
     } catch { return []; }
   };
-  router.route("/api/expression/actions", (req: IncomingMessage, res: ServerResponse) => {
-    res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
-    res.end(JSON.stringify({ ok: true, actions: expressionActions() }));
-  });
   router.route("/api/expression/action", "POST", (req: IncomingMessage, res: ServerResponse) => {
     readBody(req, res, (raw: string) => {
       try {
@@ -684,17 +680,6 @@ export function registerMiscRoutes(router: Router): void {
   });
 
   // ---------- 本机 Agent 会话：可解释状态、单会话详情与用户处理动作 ----------
-  router.route("/api/agent/sessions", (req: IncomingMessage, res: ServerResponse) => {
-    try {
-      const days = Number(new URL(String(req.url), "http://127.0.0.1").searchParams.get("days")) || 7;
-      const { recent } = agentTimelineApi.getAgentTimeline({ days: Math.max(1, Math.min(days, 90)), limit: 30 });
-      res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
-      res.end(JSON.stringify({ ok: true, sessions: recent }));
-    } catch (e) {
-      res.writeHead(500, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ error: eMsg(e) }));
-    }
-  });
   router.route("/api/agent/session", (req: IncomingMessage, res: ServerResponse) => {
     try {
       const id = new URL(String(req.url), "http://127.0.0.1").searchParams.get("id") || "";

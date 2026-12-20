@@ -3,7 +3,7 @@
 // 演示模式：MIANSHI_DEMO_MODE=1 → 预置评分（judgeAttemptDemo），返回值带 demo:true 上屏标注
 import { withContract } from "#lib/routes/contract.mjs";
 import {
-  RetestEnsureInput, RetestEnsureOutput, RetestLearnInput, RetestLearnOutput,
+  RetestEnsureInput, RetestEnsureOutput,
   RetestDueInput, RetestDueOutput, RetestAnswerInput, RetestAnswerOutput,
   RetestDetailInput, RetestDetailOutput, RetestCloseInput, RetestCloseOutput, RetestDemoOutput,
 } from "#lib/contracts/retest.mjs";
@@ -20,11 +20,6 @@ export function registerRetestRoutes(router: Router): void {
   router.route("/api/retest/ensure", "POST", withContract(
     (input) => retest.ensureTask(input),
     { input: RetestEnsureInput, output: RetestEnsureOutput }
-  ));
-
-  router.route("/api/retest/learn", "POST", withContract(
-    (input) => retest.markLearned(input.taskId),
-    { input: RetestLearnInput, output: RetestLearnOutput }
   ));
 
   router.route("/api/retest/due", "GET", withContract(

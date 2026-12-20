@@ -8,6 +8,7 @@ import { setupTempDb, cleanupTempDb, clearAllTables } from "./helpers.mjs";
 const dbDir = setupTempDb("question-candidates", { isolateDataDir: true });
 const { db } = await import("../lib/db.ts");
 const C = await import("../lib/question-candidates.ts");
+const aiCareer = await import("../lib/ai-career.ts");
 
 const ROLE = "role_fullstack";
 function seedRole() {
@@ -98,6 +99,44 @@ test("采纳为练习 → 结果写回原岗位考点；pending 题不可采纳"
   assert.equal(wb.ok, true);
   const gap = db.prepare("SELECT state FROM readiness_gaps WHERE id=?").get(wb.gapId);
   assert.equal(gap.state, "mastered", "通过后写回为已掌握");
+});
+
+test("从岗位缺口生成：题库匹配（测试断言作判据）/ 无匹配自动拟写待核对 / 重复点击幂等", () => {
+  seedGap("防抖");
+  seedGap("离线同步");
+  db.prepare(`INSERT INTO challenges (id,title,category,difficulty,frequency,time_limit,description,source,created_at,test_code,mode,io_cases)
+    VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`)
+    .run("bank_debounce", "手写防抖 debounce", "handwrite", 2, 3, 15, "实现防抖函数", "test", Date.now(),
+      `async function __test__(debounce){ __assert__(typeof debounce === "function", "导出函数"); __assert__(true, "快速调用只执行一次"); }`, "core", "");
+
+  const first = C.generateCandidatesFromGaps(ROLE);
+  assert.equal(first.ok, true);
+  const bank = first.candidates.find((c) => c.point === C.normalizePoint("防抖"));
+  assert.ok(bank, "防抖缺口匹配题库题");
+  assert.equal(bank.sourceType, "bank");
+  assert.equal(bank.sourceUrl, "challenge:bank_debounce");
+  assert.equal(bank.status, "ready", "有测试断言判据 → 可评分");
+  assert.deepEqual(bank.criteria, ["导出函数", "快速调用只执行一次"], "判据来自该题测试断言原文");
+
+  const ai = first.candidates.find((c) => c.point === C.normalizePoint("离线同步"));
+  assert.ok(ai, "无题库匹配的缺口仍生成候选题");
+  assert.equal(ai.sourceType, "ai");
+  assert.equal(ai.aiWritten, true, "自动拟写问法要标注");
+  assert.equal(ai.status, "pending", "无判据 → 待核对");
+
+  const again = C.generateCandidatesFromGaps(ROLE);
+  assert.equal(again.created, 0, "重复生成不再新建");
+  assert.equal(again.reused, first.candidates.length, "全部复用同一条记录");
+
+  // 候选题采纳后作答：自动判题/标记完成/标记不会 都经 applyChallengeFeedback 写回原考点
+  const adopted = C.adoptToPractice(bank.id);
+  assert.equal(adopted.ok, true);
+  aiCareer.applyChallengeFeedback({ id: adopted.challengeId, title: "防抖·候选题" }, true);
+  let gap = db.prepare("SELECT state FROM readiness_gaps WHERE role_id=? AND point=?").get(ROLE, C.normalizePoint("防抖"));
+  assert.equal(gap.state, "mastered", "做题通过 → 写回已掌握");
+  aiCareer.applyChallengeFeedback({ id: adopted.challengeId, title: "防抖·候选题" }, false);
+  gap = db.prepare("SELECT state FROM readiness_gaps WHERE role_id=? AND point=?").get(ROLE, C.normalizePoint("防抖"));
+  assert.equal(gap.state, "weak", "做题未通过 → 写回薄弱");
 });
 
 test("人工标注五种判分：完整/漏答/关键词堆砌/等价正确/证据不足", () => {

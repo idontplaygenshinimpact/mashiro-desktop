@@ -4,10 +4,36 @@
 let chatHistory = [];
 let curSession = "default";   // 当前会话 id（多会话：测试/真实对话隔离）
 let sessions = [];            // 会话列表 [{id, title, count, updatedAt}]
+const CHAT_SESSION_KEY = "mianshi-chat-last-session"; // 记住上次所在会话（重启后不回到 default 吞掉所有消息）
 $("chat-send").addEventListener("click", sendChat);
 $("chat-input").addEventListener("keydown", (e) => { if (e.key === "Enter") sendChat(); });
 
 const newSessionId = () => "s-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+function rememberChatSession(sid) {
+  try { if (sid) localStorage.setItem(CHAT_SESSION_KEY, String(sid)); } catch { /* ignore */ }
+}
+function rememberedChatSession() {
+  try { return String(localStorage.getItem(CHAT_SESSION_KEY) || ""); } catch { return ""; }
+}
+
+/** 拉取并渲染指定会话的消息（清空日志重绘——多会话切换/启动恢复共用） */
+async function renderChatSessionMessages(sid) {
+  try {
+    const r = await window.kanban.chatMessages(sid);
+    chatHistory = (r.messages || []).filter((m) => m.role === "user" || m.role === "assistant")
+      .map((m) => ({ role: m.role, content: String(m.content || "").slice(0, 500) }));
+  } catch { chatHistory = []; }
+  const log = $("chat-log");
+  log.innerHTML = "";
+  if (!chatHistory.length) {
+    const empty = document.createElement("div");
+    empty.className = "chat-msg bot";
+    empty.innerHTML = `<div class="avatar">🎀</div><div class="msg-main"><div class="who">真白</div><div class="body">新的对话，说点什么吧～</div></div>`;
+    log.appendChild(empty);
+  } else {
+    for (const m of chatHistory) addChatMsg(m.role, m.content);
+  }
+}
 
 async function loadChatSessions() {
   try {
@@ -24,25 +50,29 @@ async function loadChatSessions() {
 }
 
 async function switchChatSession(sid) {
-  if (sid === curSession) return;
+  if (!sid || sid === curSession) return;
   curSession = sid;
+  rememberChatSession(sid);
+  await renderChatSessionMessages(sid);
+  await loadChatSessions();
+}
+
+/** 启动恢复：优先上次所在会话；否则选最近更新的会话（而非死守 default） */
+async function initChatSessions() {
+  let active;
   try {
-    const r = await window.kanban.chatMessages(sid);
-    chatHistory = (r.messages || []).filter((m) => m.role === "user" || m.role === "assistant")
-      .map((m) => ({ role: m.role, content: String(m.content || "").slice(0, 500) }));
-  } catch { chatHistory = []; }
-  // 重渲染整个会话（不再累积跨会话消息——用户痛点：测试对话一直摆着）
-  const log = $("chat-log");
-  log.innerHTML = "";
-  if (!chatHistory.length) {
-    const empty = document.createElement("div");
-    empty.className = "chat-msg bot";
-    empty.innerHTML = `<div class="avatar">🎀</div><div class="msg-main"><div class="who">真白</div><div class="body">新的对话，说点什么吧～</div></div>`;
-    log.appendChild(empty);
-  } else {
-    for (const m of chatHistory) addChatMsg(m.role, m.content);
-  }
-  loadChatSessions();
+    const r = await window.kanban.chatSessions();
+    sessions = (r?.sessions || []);
+    const remembered = rememberedChatSession();
+    const inList = !!remembered && sessions.some((s) => String(s.id) === remembered);
+    // 刚点「新对话」还没发首条消息的会话（s- 开头、尚未落库）也要保留
+    const isFresh = !!remembered && /^s-/.test(remembered) && !inList;
+    active = (inList || isFresh) ? remembered : (sessions[0]?.id || "default");
+  } catch { /* 列表失败：仍按本地记忆恢复 */ active = rememberedChatSession() || "default"; }
+  curSession = String(active || "default");
+  rememberChatSession(curSession);
+  await renderChatSessionMessages(curSession);
+  await loadChatSessions();
 }
 
 $("chat-new-session").addEventListener("click", async () => {
@@ -50,6 +80,7 @@ $("chat-new-session").addEventListener("click", async () => {
     if (!(await window.__askConfirm("切换到新对话？当前输入框内容将保留（不会丢失已发送的聊天记录）。", { title: "新建对话" }))) return;
   }
   curSession = newSessionId();
+  rememberChatSession(curSession);
   chatHistory = [];
   const log = $("chat-log");
   log.innerHTML = "";
@@ -57,7 +88,7 @@ $("chat-new-session").addEventListener("click", async () => {
   empty.className = "chat-msg bot";
   empty.innerHTML = `<div class="avatar">🎀</div><div class="msg-main"><div class="who">真白</div><div class="body">新的对话，说点什么吧～</div></div>`;
   log.appendChild(empty);
-  loadChatSessions();
+  await loadChatSessions();
 });
 
 $("chat-del-session").addEventListener("click", async () => {
@@ -65,22 +96,20 @@ $("chat-del-session").addEventListener("click", async () => {
   if (!(await window.__askConfirm("删除当前会话？该会话的聊天记录将从本地删除（不可恢复）。", { title: "删除会话", okText: "删除", danger: true }))) return;
   try {
     await window.kanban.chatSessionDelete(curSession);
-    chatHistory = [];
-    const log = $("chat-log");
-    log.innerHTML = "";
-    const empty = document.createElement("div");
-    empty.className = "chat-msg bot";
-    empty.innerHTML = `<div class="avatar">🎀</div><div class="msg-main"><div class="who">真白</div><div class="body">已删除。新的对话，说点什么吧～</div></div>`;
-    log.appendChild(empty);
-    curSession = "default";
+    await loadChatSessions();
+    // 删完切到最近更新的剩余会话（都删光则回到 default 新对话）
+    const next = sessions[0]?.id || "default";
+    curSession = next;
+    rememberChatSession(next);
+    await renderChatSessionMessages(next);
     await loadChatSessions();
   } catch (e) {
     window.kanban.notify("💬 对话", "删除失败: " + String(e.message || e).slice(0, 60));
   }
 });
 
-// 启动：加载会话列表（当前默认会话直接可用）
-loadChatSessions();
+// 启动：恢复上次会话并加载消息（不再固定 default）
+initChatSessions();
 
 function addChatMsg(role, text) {
   const log = $("chat-log");

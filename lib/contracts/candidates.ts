@@ -54,6 +54,11 @@ export const CandidateGenerateOutput = z.object({
   candidates: z.array(CandidateShape),
 });
 
+/** 从岗位缺口自动收集候选（题库匹配/自动拟写，不调模型）；输出同批量生成 */
+export const CandidateGenerateFromGapsInput = z.object({
+  roleId: z.string().min(1),
+});
+
 /** 列表 */
 export const CandidateListInput = z.object({
   roleId: z.string().min(1),

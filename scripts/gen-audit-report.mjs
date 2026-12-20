@@ -38,7 +38,7 @@ for (const f of allFiles) {
 const SCRIPT_ONLY = new Set(["lib/acm-bank.ts", "lib/eval-cost.ts", "lib/eval-scoring.ts", "lib/eval-summary.ts"]);
 const TEST_ONLY = new Set(["lib/tts-gpt-sovits.ts"]);
 const WORKER_CHAIN = new Set(["lib/speech.ts"]);
-const DEAD = new Set(["lib/contracts/common.ts"]);
+const DEAD = new Set(); // 2026-12-20 全量修复：lib/contracts/common.ts 已删除，当前无死代码孤岛
 
 // lib 表
 const libEntries = audit.lib.map((l) => {
@@ -94,24 +94,26 @@ const md = `# Mashiro 全仓逐文件审计报告
 
 ## 二、关键发现（按严重度）
 
-### 🔴 高：产品闭环断点
-1. **周回顾（P2）无 UI 入口** — \`/api/weekly/review\` 后端存在（lib/contracts/routes/测试），但 \`desktop/\`、\`mobile/\` 无引用，用户不可达。
-2. **候选题生成/写回无 UI 触发** — 界面只调 \`/api/candidates/list\`、\`/api/candidates/adopt\`；\`generate\`/\`upsert\`/\`write-back\` 仅测试调用，\`writeBackToGap\` 未接入做题回调。
+### 🟢 已修复（2026-12-20 全量修复）
+1. **周回顾 UI 已接线** — 驾驶舱新增「周回顾」区块（\`panel.html #dashboard-weekly\` + \`panel-jobs.js loadWeeklyReview\`），调用 \`/api/weekly/review\` 渲染三项指标分子/分母与已练/仍漏答/已验证记录。
+2. **候选题生成/写回闭环** — 就绪度面板新增「从岗位缺口生成候选题」按钮（\`/api/candidates/generate-from-gaps\`：题库匹配取测试断言作判据，无匹配自动拟写标待核对）；做题通过/未通过经 \`applyChallengeFeedback → writeBackByChallenge\` 自动写回原岗位考点。
+3. **其余无 UI 入口** — 知识库接入段落索引统计/精排检索/追问转复习卡；复测弹窗接入作答记录详情（\`retest/detail\`）、关闭任务（\`retest/close\`）、回看项目追问（\`deepdive/back\`）；驾驶舱接入今日专注统计（\`focus/stats\`）；校招面板接入抓取岗位详情（\`jobs/fetch-details\`）。
+4. **死代码/重复路由清理** — 删除 \`lib/contracts/common.ts/.mjs\`；移除重复路由 \`/api/knowledge/search\`、\`/api/agent/sessions\`、\`/api/expression/actions\`、\`/api/retest/learn\`、\`/api/candidates/upsert\`。
+5. **保留为 API（非 UI 功能）** — \`/api/candidates/generate\`、\`/api/candidates/write-back\`：批量写入/手动写回的集成接口（UI 链路走 generate-from-gaps 与自动回流）。
 
-### 🟠 中：死代码 / 文档不一致 / 无 UI 路由
-- **真死代码**：\`lib/contracts/common.ts\`（PageQuery/DateTimeStamp/EntityId）全仓无 import（连桶也没人引）。
+### 🟠 观察项
 - **仅测试引用**：\`lib/tts-gpt-sovits.ts\`（客户端存在，未接入；README 已写实时 TTS 暂缓）。
-- **已更正**：\`lib/data-detect.ts\` 并非孤岛——被 \`bin/mashiro-mcp.mjs\`（npm 包入口）引用并设置 \`MIANSHI_DATA_DIR\`，随后 \`import("../mcp-server.mjs")\`。之前"仅测试引用"是漏扫 \`bin/\` 所致。README 的声称实质成立（入口是 bin 而非 mcp-server）。
+- **已更正**：\`lib/data-detect.ts\` 并非孤岛——被 \`bin/mashiro-mcp.mjs\`（npm 包入口）引用并设置 \`MIANSHI_DATA_DIR\`，随后 \`import("../mcp-server.mjs")\`。README 的声称实质成立（入口是 bin 而非 mcp-server）。
 - **路径加载 worker**（非孤岛）：\`lib/speech-worker.ts\`（\`new Worker(path)\`，desktop/main.ts:892）、\`lib/sandbox-worker.ts\`（sandbox-runner 按路径加载）。
 
-### 🟡 低：无 UI 调用方路由 ${routeNoUI.length} 条（分类见 §四）
+### 🟡 低：无 UI 调用方路由 ${routeNoUI.length} 条（均为内部/自动化/框架/集成的 API 调用，无 DEAD 功能断点；分类见 §四）
 
 ### 无测试（传递覆盖不到，${cov.noTest.length} 个）
 ${cov.noTest.map((f) => `- \`${f}\``).join("\n")}
 
 ### 孤岛（生产不可达，${cov.orphans.length} 个）
 ${cov.orphans.map((f) => `- \`${f}\``).join("\n")}
-> 说明：acm-bank 被 scripts/import-acm-bank.mjs 用；eval-* 被 scripts/bench*.mjs 用；speech 被 speech-worker（路径加载）用；tts-gpt-sovits 仅测试；contracts/common 真死。
+> 说明：acm-bank 被 scripts/import-acm-bank.mjs 用；eval-* 被 scripts/bench*.mjs 用；speech 被 speech-worker（路径加载）用；tts-gpt-sovits 仅测试。
 
 ## 三、lib 逐文件表（${audit.lib.length} 个实现文件）
 

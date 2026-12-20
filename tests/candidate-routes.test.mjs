@@ -76,6 +76,21 @@ test("路由闭环：批量生成 → 列表 → 采纳 → 写回，重复生�
   assert.equal(gap.state, "mastered", "结果写回原岗位考点");
 });
 
+test("路由：/api/candidates/generate-from-gaps 从缺口生成（真实题库匹配）且重复幂等", async () => {
+  db.prepare(`INSERT INTO challenges (id,title,category,difficulty,frequency,time_limit,description,source,created_at,test_code,mode,io_cases)
+    VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`)
+    .run("bank_debounce", "手写防抖 debounce", "handwrite", 2, 3, 15, "实现防抖函数", "test", Date.now(),
+      `async function __test__(debounce){ __assert__(true, "快速调用只执行一次"); }`, "core", "");
+  const r1 = await call("/api/candidates/generate-from-gaps", { method: "POST", body: { roleId: "role_r" } });
+  assert.equal(r1.status, 200);
+  assert.equal(r1.json.created, 1);
+  assert.equal(r1.json.candidates[0].sourceType, "bank");
+  assert.deepEqual(r1.json.candidates[0].criteria, ["快速调用只执行一次"]);
+  const r2 = await call("/api/candidates/generate-from-gaps", { method: "POST", body: { roleId: "role_r" } });
+  assert.equal(r2.json.reused, 1, "重复生成复用同一条");
+  assert.equal(r2.json.candidates[0].id, r1.json.candidates[0].id);
+});
+
 test("待核对题采纳被拒（契约层错误人话）", async () => {
   const g = await call("/api/candidates/generate", { method: "POST", body: { roleId: "role_r", items: [{ roleId: "role_r", point: "防抖", question: "防抖原理？", sourceType: "ai" }] } });
   const id = g.json.candidates[0].id;

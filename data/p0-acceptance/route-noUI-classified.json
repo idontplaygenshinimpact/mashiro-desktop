@@ -1,45 +1,12 @@
 [
   {
-    "path": "/api/candidates/upsert",
-    "method": "POST",
-    "file": "plugins/job-hunter/routes/candidates.ts",
-    "kind": "DEAD",
-    "callers": []
-  },
-  {
-    "path": "/api/candidates/generate",
-    "method": "POST",
-    "file": "plugins/job-hunter/routes/candidates.ts",
-    "kind": "TEST-ONLY",
-    "callers": [
-      "tests/candidate-routes.test.mjs"
-    ]
-  },
-  {
     "path": "/api/candidates/write-back",
     "method": "POST",
     "file": "plugins/job-hunter/routes/candidates.ts",
-    "kind": "TEST-ONLY",
+    "kind": "CALLED",
     "callers": [
-      "tests/candidate-routes.test.mjs"
-    ]
-  },
-  {
-    "path": "/api/deepdive/back",
-    "method": "GET",
-    "file": "plugins/job-hunter/routes/deepdive.ts",
-    "kind": "TEST-ONLY",
-    "callers": [
-      "tests/deepdive-routes.test.mjs"
-    ]
-  },
-  {
-    "path": "/api/focus/stats",
-    "method": "(handler)",
-    "file": "plugins/job-hunter/routes/focus.ts",
-    "kind": "TEST-ONLY",
-    "callers": [
-      "tests/path-all.test.mjs",
+      "scripts/gen-audit-report.mjs",
+      "tests/candidate-routes.test.mjs",
       "tests/routes-registry.test.mjs"
     ]
   },
@@ -52,43 +19,6 @@
       "lib/job-collect.ts",
       "tests/routes-registry.test.mjs"
     ]
-  },
-  {
-    "path": "/api/jobs/fetch-details",
-    "method": "(handler)",
-    "file": "plugins/job-hunter/routes/jobs.ts",
-    "kind": "TEST-ONLY",
-    "callers": [
-      "tests/routes-registry.test.mjs"
-    ]
-  },
-  {
-    "path": "/api/knowledge/search",
-    "method": "POST",
-    "file": "plugins/job-hunter/routes/kb.ts",
-    "kind": "DEAD",
-    "callers": []
-  },
-  {
-    "path": "/api/knowledge/paragraphs/stats",
-    "method": "(handler)",
-    "file": "plugins/job-hunter/routes/kb.ts",
-    "kind": "DEAD",
-    "callers": []
-  },
-  {
-    "path": "/api/knowledge/paragraphs/search-reranked",
-    "method": "POST",
-    "file": "plugins/job-hunter/routes/kb.ts",
-    "kind": "DEAD",
-    "callers": []
-  },
-  {
-    "path": "/api/knowledge/followups-to-cards",
-    "method": "POST",
-    "file": "plugins/job-hunter/routes/kb.ts",
-    "kind": "DEAD",
-    "callers": []
   },
   {
     "path": "/api/platforms/search",
@@ -107,20 +37,6 @@
     "callers": [
       "desktop/renderer/panel-jobs.js P_API + \"/apply\""
     ]
-  },
-  {
-    "path": "/api/expression/actions",
-    "method": "(handler)",
-    "file": "plugins/job-hunter/routes/misc.ts",
-    "kind": "DEAD",
-    "callers": []
-  },
-  {
-    "path": "/api/agent/sessions",
-    "method": "(handler)",
-    "file": "plugins/job-hunter/routes/misc.ts",
-    "kind": "DEAD",
-    "callers": []
   },
   {
     "path": "/api/challenges/mark-wrong",
@@ -148,29 +64,6 @@
     ]
   },
   {
-    "path": "/api/retest/learn",
-    "method": "POST",
-    "file": "plugins/job-hunter/routes/retest.ts",
-    "kind": "DEAD",
-    "callers": []
-  },
-  {
-    "path": "/api/retest/detail",
-    "method": "GET",
-    "file": "plugins/job-hunter/routes/retest.ts",
-    "kind": "SCRIPT-ONLY",
-    "callers": [
-      "scripts/verify-phone-review-e2e.mjs"
-    ]
-  },
-  {
-    "path": "/api/retest/close",
-    "method": "POST",
-    "file": "plugins/job-hunter/routes/retest.ts",
-    "kind": "DEAD",
-    "callers": []
-  },
-  {
     "path": "/api/review/add",
     "method": "POST",
     "file": "plugins/job-hunter/routes/review.ts",
@@ -181,15 +74,6 @@
       "tests/path-all.test.mjs",
       "tests/review-terminal-states.test.mjs",
       "tests/routes-registry.test.mjs"
-    ]
-  },
-  {
-    "path": "/api/weekly/review",
-    "method": "GET",
-    "file": "plugins/job-hunter/routes/weekly.ts",
-    "kind": "SCRIPT-ONLY",
-    "callers": [
-      "scripts/gen-audit-report.mjs"
     ]
   }
 ]

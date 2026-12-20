@@ -7,6 +7,7 @@ import { db } from "./db.mjs";
 import { memory } from "./memory.mjs";
 import { review } from "./review.mjs";
 import { challengeTopicFor } from "./study-plan.ts"; // 题目 → 清单/卡片 topic 的单一来源（笔试题·/算法题·/手写题·）
+import { writeBackByChallenge } from "./question-candidates.ts";
 
 const SANDBOX_TIMEOUT_MS = 15000; // 总超时（同步死循环 + 异步不 resolve 都掐）
 
@@ -214,6 +215,9 @@ export function applyChallengeFeedback(
   challenge: { id: string; title: string; mode?: unknown; category?: unknown },
   passed: boolean,
 ): void {
+  // 候选题回流（P1 闭环）：采纳自候选题的挑战做完后，把通过/未通过写回原岗位考点。
+  // 非候选题（adopted_challenge_id 查不到）静默返回，不影响题库既有回流。
+  try { writeBackByChallenge(challenge.id, passed); } catch { /* 回流失败不影响判题结果 */ }
   if (passed) {
     try { memory.recordProgress(challenge.title, "done"); } catch { /* 不影响题库结果 */ }
     return;

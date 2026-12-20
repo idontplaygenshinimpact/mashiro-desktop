@@ -217,6 +217,12 @@ async function loadKbStats() {
     }
     const kinds = (j.byKind || []).map((k) => `${KIND_LABEL[k.kind] || k.kind} ${k.n}`).join(" · ");
     statusEl.textContent = `📦 ${j.total} 条（${kinds}）${j.lastBuild ? " · 构建于 " + new Date(j.lastBuild).toLocaleString("zh-CN") : ""}${j.enabled === false ? " · 未启用（设置可开）" : " · 关键词检索"}`;
+    // 段落索引统计（/api/knowledge/paragraphs/stats）：可选增强，失败不影响主统计
+    try {
+      const pr = await fetch(API_BASE + "/api/knowledge/paragraphs/stats");
+      const pj = await pr.json();
+      if (pj?.ok) statusEl.textContent += ` · 段落索引 ${pj.total ?? 0} 段/${pj.docs ?? 0} 篇（含追问 ${pj.followups ?? 0}）`;
+    } catch { /* ignore */ }
   } catch (e) {
     $("kb-status").textContent = "⚠️ " + e.message;
   }
@@ -228,16 +234,17 @@ async function kbSearch() {
   if (!q) { list.innerHTML = ""; return; }
   list.innerHTML = '<div class="empty-hint">🔍 检索中…</div>';
   try {
-    // 个人学习知识库工单任务 1：段落级混合检索（BM25 + 向量 + RRF——追问段落优先）
-    const res = await fetch(API_BASE + "/api/knowledge/paragraphs/search", {
+    // 个人学习知识库工单任务 1/2：段落级混合检索（BM25 + 向量 + RRF）；勾选「精排」走交叉编码器精排
+    const rerank = !!$("kb-rerank")?.checked;
+    const res = await fetch(API_BASE + (rerank ? "/api/knowledge/paragraphs/search-reranked" : "/api/knowledge/paragraphs/search"), {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ query: q, topK: 8 }),
+      body: JSON.stringify({ query: q, topK: rerank ? 5 : 8 }),
     });
     const j = await res.json();
     if (j.disabled) { list.innerHTML = `<div class="empty-hint">📭 知识库未启用——到「⚙️ 设置」开启后即可搜索</div>`; return; }
     if (!j.hits?.length) { list.innerHTML = '<div class="empty-hint">没有命中——换个说法，或点「🔄 重建索引」</div>'; return; }
     const fu = j.hits.filter((h) => h.kind === "followup").length;
-    list.innerHTML = `<div style="font-size:11px;color:#6a6790;margin:2px 0 6px;">命中 ${j.hits.length} 段（${j.stats?.docs || 0} 篇文档 · ${j.stats?.followups || 0} 段追问 · 混合检索 · 向量 ${j.stats?.withVectors || 0}/${j.stats?.total || 0}${(j.stats?.missingVectors || 0) > 0 ? "（后台补齐中）" : ""}）${fu ? ` · 追问段 ${fu} 段优先` : ""}</div>` +
+    list.innerHTML = `<div style="font-size:11px;color:#6a6790;margin:2px 0 6px;">命中 ${j.hits.length} 段（${j.stats?.docs || 0} 篇文档 · ${j.stats?.followups || 0} 段追问 · ${rerank ? "精排检索" : "混合检索"} · 向量 ${j.stats?.withVectors || 0}/${j.stats?.total || 0}${(j.stats?.missingVectors || 0) > 0 ? "（后台补齐中）" : ""}）${fu ? ` · 追问段 ${fu} 段优先` : ""}</div>` +
       j.hits.map((h) => `
       <div class="job-item">
         <div class="job-head">
@@ -278,6 +285,25 @@ $("kb-ask-btn")?.addEventListener("click", async () => {
   }
 });
 $("kb-ask-input")?.addEventListener("keydown", (e) => { if (e.key === "Enter") $("kb-ask-btn").click(); });
+// 追问段落 → 复习卡（"问过 → 复习 → 掌握"闭环）：此前只有后端路由无 UI 入口
+$("kb-followup-btn")?.addEventListener("click", async () => {
+  const btn = $("kb-followup-btn");
+  if (btn) { btn.disabled = true; btn.textContent = "⏳ 转换中…"; }
+  try {
+    const res = await fetch(API_BASE + "/api/knowledge/followups-to-cards", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: "{}",
+    });
+    const j = await res.json();
+    const msg = j.message || `已把 ${j.added?.length || 0} 个追问转成复习卡（进 FSRS 调度）`;
+    if ($("kb-status")) $("kb-status").textContent = "🃏 " + msg;
+    window.kanban?.notify?.("🧠 知识库", msg);
+  } catch (e) {
+    if ($("kb-status")) $("kb-status").textContent = "⚠️ " + e.message;
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = "🃏 追问转复习卡"; }
+  }
+});
+
 $("kb-rebuild-btn")?.addEventListener("click", async () => {
   const btn = $("kb-rebuild-btn");
   btn.disabled = true;
@@ -1392,6 +1418,14 @@ async function loadFocus() {
     const r = await fetch(API_BASE + "/api/focus/status");
     const j = await r.json();
     renderFocus(j);
+    // 今日专注统计（/api/focus/stats）：此前无前端调用；只在非专注态拉取，避免 1s 轮询重复请求
+    if (!j.active && $("focus-status")) {
+      try {
+        const sr = await fetch(API_BASE + "/api/focus/stats");
+        const sj = await sr.json();
+        if (sj?.ok) $("focus-status").textContent += ` · 今日累计 ${Number(sj.minutes) || 0} 分钟（完成 ${Number(sj.count) || 0} 次${Number(sj.distracts) ? ` / 分心 ${Number(sj.distracts)} 次` : ""}）`;
+      } catch { /* 统计失败不影响计时器 */ }
+    }
     // 专注中每秒刷新倒计时；空闲时停止轮询
     if (j.active && !focusPollTimer) {
       focusPollTimer = setInterval(loadFocus, 1000);

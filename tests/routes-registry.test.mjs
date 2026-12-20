@@ -96,6 +96,11 @@ test("全部域路由注册齐全（原版 55 条内联路径一个不少；业�
     "/api/readiness/gaps", // 缺口比对结果（读物化缓存表）
     "/api/readiness/today", // 每日行动清单（本迭代核心交付物）
     "/api/readiness/readiness", // 就绪度分数 + parts + coverage
+    // P1/P2 闭环（2026-12-20 全量修复）：候选题生成入口 + 周回顾
+    "/api/candidates/generate-from-gaps",
+    "/api/candidates/generate",
+    "/api/candidates/write-back",
+    "/api/weekly/review",
   ];
   const missingNew = NEW_PATHS.filter((p) => !router.resolve(p, "GET") && !router.resolve(p, "POST"));
   assert.deepEqual(missingNew, [], `新增路由缺失：\n${missingNew.join("\n")}`);

@@ -187,6 +187,121 @@ export function writeBackToGap(roleId: string, point: string, passed: boolean): 
 }
 
 /**
+ * 练习回流：按采纳后的 challengeId 反查候选题 → 写回原岗位考点。
+ * 做题链路（自动判题 / 标记完成 / 标记不会）统一走这里，UI 不需要知道 roleId/point。
+ */
+export function writeBackByChallenge(challengeId: string, passed: boolean): { ok: boolean; gapId?: string; error?: string } {
+  if (!hasTable("question_candidates")) return { ok: false, error: "候选题表未迁移" };
+  const row = db.prepare("SELECT role_id, point FROM question_candidates WHERE adopted_challenge_id=?")
+    .get(String(challengeId)) as { role_id?: unknown; point?: unknown } | undefined;
+  if (!row) return { ok: false, error: "该题不是候选题采纳的练习" };
+  return writeBackToGap(String(row.role_id), String(row.point), passed);
+}
+
+/** 从题库测试代码的 __assert__ 文案提取逐项判据（最多 5 条）；无断言文案 → 空（题保留待核对） */
+export function criteriaFromTestCode(testCode: unknown): string[] {
+  const tc = String(testCode || "");
+  const out: string[] = [];
+  const re = /__assert__\([^,]+,\s*["']([^"']{2,60})["']/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(tc))) {
+    const s = m[1].trim();
+    if (s && !out.includes(s)) out.push(s);
+    if (out.length >= 5) break;
+  }
+  return out;
+}
+
+const STOP_POINT_WORDS = /^(手写|算法|实现|原理|面试题|笔试题)/;
+
+/**
+ * 从岗位缺口收集候选题输入（不调模型，规则/实录）：
+ * ① 缺口 evidence 直指 challenge:<id> 或题库题标题/描述匹配考点 → sourceType=bank，判据取该题测试断言文案；
+ * ② 无题库匹配 → sourceType=ai 自动拟写问法，无判据 → upsert 后 status=pending（待核对，不进可评分练习）。
+ * 已掌握的缺口 / 已采纳产生的 cand_* 题不重复生成。
+ */
+export function collectGapCandidateItems(roleId: string): CandidateInput[] {
+  if (!hasTable("readiness_gaps")) return [];
+  const gaps = db.prepare(
+    "SELECT point, evidence, state FROM readiness_gaps WHERE role_id=? ORDER BY priority DESC"
+  ).all(roleId) as Array<{ point?: unknown; evidence?: unknown; state?: unknown }>;
+  if (!gaps.length) return [];
+  let challenges: Array<{ id: string; title: string; description: string; test_code: string }> = [];
+  if (hasTable("challenges")) {
+    challenges = (db.prepare("SELECT id, title, description, test_code FROM challenges").all() as Array<Record<string, unknown>>)
+      .filter((r) => !String(r.id || "").startsWith("cand_"))
+      .map((r) => ({ id: String(r.id), title: String(r.title || ""), description: String(r.description || ""), test_code: String(r.test_code || "") }));
+  }
+  const items: CandidateInput[] = [];
+  const seenPoints = new Set<string>();
+  for (const g of gaps.slice(0, 20)) {
+    const point = String(g.point || "").trim();
+    if (!point) continue;
+    const np = normalizePoint(point);
+    if (!np || seenPoints.has(np)) continue;
+    seenPoints.add(np);
+    if (String(g.state || "") === "mastered") continue; // 已掌握不再生成候选题
+    const display = point;
+
+    let ch: typeof challenges[number] | undefined;
+    const direct = /^challenge:([^:]+):/.exec(String(g.evidence || ""));
+    if (direct) ch = challenges.find((c) => c.id === direct[1]);
+    if (!ch) {
+      const core = np.replace(STOP_POINT_WORDS, "");
+      ch = challenges.find((c) => {
+        const tn = normalizePoint(c.title).replace(STOP_POINT_WORDS, "");
+        if (!tn || !core) return false;
+        return tn.includes(core) || core.includes(tn);
+      });
+    }
+
+    if (ch) {
+      const criteria = criteriaFromTestCode(ch.test_code);
+      const desc = ch.description.replace(/\s+/g, " ").trim();
+      items.push({
+        roleId, point, display,
+        question: `请完成并讲解：${ch.title}`,
+        sourceType: "bank",
+        sourceUrl: `challenge:${ch.id}`,
+        sourceQuote: `题库原题：${ch.title}${desc ? "——" + desc.slice(0, 100) : ""}`,
+        reason: criteria.length
+          ? `岗位缺口「${display}」匹配题库题「${ch.title}」，判据取自该题测试断言`
+          : `岗位缺口「${display}」匹配题库题「${ch.title}」，未提取到测试判据（保留待核对）`,
+        criteria,
+      });
+      continue;
+    }
+
+    items.push({
+      roleId, point, display,
+      question: `请结合项目或学习资料，说明「${display}」的核心原理、实现要点与常见追问。`,
+      sourceType: "ai",
+      reason: "无相关面经/题库匹配，按岗位缺口自动拟写问法（判据待人工核对）",
+      criteria: [],
+    });
+  }
+  return items;
+}
+
+/** 从岗位缺口批量生成候选题：幂等（重复点击走 reused），返回与 /api/candidates/generate 同形 */
+export function generateCandidatesFromGaps(roleId: string): {
+  ok: boolean; created: number; reused: number; candidates: Candidate[]; error?: string;
+} {
+  if (!roleId) return { ok: false, created: 0, reused: 0, candidates: [], error: "roleId 必填" };
+  const items = collectGapCandidateItems(roleId);
+  if (!items.length) return { ok: false, created: 0, reused: 0, candidates: [], error: "该岗位暂无可生成候选题的缺口（先解析 JD 生成缺口，或缺口均已掌握）" };
+  let created = 0, reused = 0;
+  const out: Candidate[] = [];
+  for (const item of items) {
+    const r = upsertCandidate(item);
+    if (!r.ok) continue;
+    if (r.reused) reused += 1; else created += 1;
+    if (r.candidate) out.push(r.candidate);
+  }
+  return { ok: true, created, reused, candidates: out };
+}
+
+/**
  * 人工标注样本判分校验：完整答案 / 漏答 / 关键词堆砌 / 等价正确答法 / 证据不足。
  * 用共享 judgeAnswer（人工审过的 accept/contradict）逐条判，返回实际判定供误判记录。
  */
