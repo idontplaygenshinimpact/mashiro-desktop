@@ -10,10 +10,10 @@
   {
     "label": "等价正确答法",
     "expected": "pass",
-    "actual": "fail",
-    "state": "partial",
-    "matches": false,
-    "basis": "命中 1/3 条，遗漏 2 条：微任务、宏任务。"
+    "actual": "pass",
+    "state": "pass",
+    "matches": true,
+    "basis": "命中全部 3 条判据。"
   },
   {
     "label": "漏答",
@@ -26,10 +26,10 @@
   {
     "label": "关键词堆砌",
     "expected": "fail",
-    "actual": "pass",
-    "state": "pass",
-    "matches": false,
-    "basis": "命中全部 3 条判据。"
+    "actual": "fail",
+    "state": "partial",
+    "matches": true,
+    "basis": "虽然命中全部 3 条判据关键词，但答案只是术语堆砌、没有解释关系，不能算通过。"
   },
   {
     "label": "证据不足",
