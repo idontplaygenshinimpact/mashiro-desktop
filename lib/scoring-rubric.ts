@@ -174,10 +174,50 @@ export function normalizeText(s: unknown): string {
   return String(s ?? "").toLowerCase().replace(/\s+/g, " ").trim();
 }
 
+/**
+ * 技术术语中英同义词（仅用于「无人工判据」的通用兜底匹配）。
+ * 来源：P1 人工标注样本的真实误判——「microtask/macrotask 先跑完」是等价正确答法，
+ * 但通用规则按中文字面匹配把它判成漏答。这里做双向归一，不改已审过的人工判据。
+ * 顺序：长词在前，避免 "task" 抢先替换 "macrotask"。
+ */
+export const TECH_SYNONYMS: Array<[RegExp, string]> = [
+  [/\bmicrotasks?\b/g, "微任务"],
+  [/\bmacrotasks?\b/g, "宏任务"],
+  [/\btasks?\b/g, "任务"],
+  [/\bpromises?\b/g, "promise"],
+  [/\bcallbacks?\b/g, "回调"],
+  [/\bdebounce\b/g, "防抖"],
+  [/\bthrottle\b/g, "节流"],
+  [/\bcache\b/g, "缓存"],
+  [/\bclosure\b/g, "闭包"],
+];
+/** 同义词归一（供通用判据匹配用；人工判据路径不调用，避免改变已审过的语义） */
+export function canonicalizeTech(s: unknown): string {
+  let t = normalizeText(s);
+  for (const [re, to] of TECH_SYNONYMS) t = t.replace(re, to);
+  return t;
+}
+
+/**
+ * 关键词堆砌检测：答案只有若干短术语、没有解释性连接词或动词 → 不算真正作答。
+ * 触发条件保守：分出的片段 >=2 且每个片段都很短（<=8 字），且不含常见解释性表达。
+ * 只对通用兜底 pass 生效，不影响人工 accept 命中的答案（那些答案通常已是完整句）。
+ */
+export function isKeywordDump(answer: unknown): boolean {
+  const raw = normalizeText(answer);
+  if (!raw) return false;
+  // 句子里带解释性连接词/动词 → 不是堆砌
+  if (/(是|有|在|会|先|后|因为|所以|通过|使用|用|让|把|当|如果|则|但|而|并|即|指|表示|意味着|执行|返回|触发|导致|调用|发生|进行)/.test(raw)) return false;
+  const parts = raw.split(/[\s,，、;；/|]+/).filter(Boolean);
+  if (parts.length < 2) return false;
+  return parts.every((p) => p.length <= 8);
+}
+
 /** 通用覆盖判定（无人工判据时的兜底）：整条包含 / 英文技术词 / 分片过半 */
 export function coversPoint(answerText: string, point: string): boolean {
-  const a = normalizeText(answerText);
-  const p = normalizeText(point);
+  // 同义词归一：microtask↔微任务 等（P1 人工标注误判的修复）
+  const a = canonicalizeTech(answerText);
+  const p = canonicalizeTech(point);
   if (!p) return false;
   if (a.includes(p)) return true;
   const tokens = p.match(/[a-z][a-z0-9._-]{3,}/g) || [];
@@ -265,6 +305,13 @@ export function judgeAnswer(answer: string, points: string[]): StageJudgement {
     };
   }
   if (!misses.length) {
+    // 关键词堆砌防护：只列术语、无解释的句子即使字面全中也不算真正作答（P1 人工标注误判）。
+    if (isKeywordDump(text)) {
+      return {
+        state: "partial", passed: false, points: judged, hits, misses, contradicted,
+        basis: `虽然命中全部 ${list.length} 条判据关键词，但答案只是术语堆砌、没有解释关系，不能算通过。`,
+      };
+    }
     return { state: "pass", passed: true, points: judged, hits, misses, contradicted, basis: `命中全部 ${list.length} 条判据。` };
   }
   if (hits.length) {

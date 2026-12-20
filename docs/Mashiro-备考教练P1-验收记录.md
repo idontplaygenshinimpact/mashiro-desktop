@@ -39,21 +39,23 @@
 | 样本 | 预期 | 实际 | 是否误判 |
 |---|---|---|---|
 | 完整答案 | pass | pass | 否 |
-| 等价正确答法（microtask/macrotask 中英写法） | pass | fail（partial，命中 1/3） | **是** |
+| 等价正确答法（microtask/macrotask 中英写法） | pass | fail（partial，命中 1/3） | **是（已修复）** |
 | 漏答 | fail | fail | 否 |
-| 关键词堆砌 | fail | pass | **是** |
+| 关键词堆砌 | fail | pass | **是（已修复）** |
 | 证据不足 | fail | fail | 否 |
 
-两类误判如实保留：① 通用规则按中文判据字面匹配，中英等价写法覆盖不到；② 关键词堆砌因三条关键词都出现被判通过。改进方向是为候选题判据补人工审过的 accept/contradict（如现有 AUDITED_RUBRICS），本轮不擅自扩写共享判据集。
+两类误判在初版验收中被发现，随后于 2026-12-20 修复，复测后 5 例全部符合预期（误判数 2 → 0，见 `data/p0-acceptance/p1-candidates-result.json`）：
+- **修复一（中英等价）**：`lib/scoring-rubric.ts` 新增 `TECH_SYNONYMS` / `canonicalizeTech`，在通用兜底 `coversPoint` 里对答案与判据做双向归一（microtask↔微任务、debounce↔防抖 等）。**只改通用兜底路径，不动已人工审过的 AUDITED_RUBRICS**。
+- **修复二（关键词堆砌）**：新增 `isKeywordDump`，答案只有短术语、无解释性连接词/动词时，即使字面全中也不判 pass，降为 partial 并给出人话理由。
 
 ## 五、回归与门禁
 
-新增回归：`tests/question-candidates.test.mjs`（6 条：三组输入/幂等/归并/采纳写回/判分）、`tests/candidate-routes.test.mjs`（2 条：路由闭环/待核对拒绝）。面板测试 `readiness-panel-render.test.mjs` 更新请求计数（8→9，新增候选题请求）并加候选题上屏断言。
+新增回归：`tests/question-candidates.test.mjs`（6 条：三组输入/幂等/归并/采纳写回/判分）、`tests/candidate-routes.test.mjs`（2 条：路由闭环/待核对拒绝）、`tests/scoring-rubric-synonyms.test.mjs`（5 条：同义词归一/等价答法/关键词堆砌/人工判据不受影响/coversPoint）。面板测试 `readiness-panel-render.test.mjs` 更新请求计数（8→9，新增候选题请求）并加候选题上屏断言。
 
-相关测试合计 24/24 通过。全量门禁见 `data/p0-acceptance/logs/final-gates2.log`（lint/typecheck/typecheck:desktop/npm test 全绿）。
+全量门禁见 `data/p0-acceptance/logs/final-gates3.log`（lint/typecheck/typecheck:desktop 全 0，1588 单元 + 40 集成全绿，0 失败/0 跳过）。
 
 ## 六、待验 / 边界
 
 - 真实面经抓取（牛客/掘金 cookie、联网）：本轮用模拟采集结果，未实际抓取。
 - Electron GUI 里候选题区块的实际点击体验：面板渲染由 jsdom 测试覆盖，真窗口截图待补。
-- 候选题判据的中英等价与关键词堆砌误判：待补人工审过的 accept/contradict。
+- 判分误判已修复；同义词表目前覆盖常见前端术语，小众术语的中英等价仍可能漏判，遇到具体误判再按同样方式补表。
