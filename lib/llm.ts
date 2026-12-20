@@ -4,6 +4,9 @@
 // lib/llm.mjs 保留为桶（60+ 调用方与 mock.module URL 零改动）
 import { config } from "../config.mjs";
 import { db } from "./db.mjs";
+import { evaluateEgress, currentEgressPolicy } from "./egress-policy.mjs";
+import { maskPiiEnabled, maskPiiMessages } from "./pii-mask.mjs";
+import { recordSecurityEvent } from "./security-events.mjs";
 
 const DEFAULT_TIMEOUT = 120000; // 单次调用超时（流式长文保留 2 分钟）
 const DEFAULT_TIMEOUT_NON_STREAM = 20000; // 非流式短任务（主端点慢/网关抖动时快速 failover）
@@ -224,16 +227,37 @@ async function llmFetch(messages: LLMMessage[], opts: LLMChatOpts = {}, stream =
     addEp({ url: config.fallbackBaseUrl, key: config.fallbackApiKey, model: config.officialModel || config.model, name: "fallback" });
   }
 
+  // 出境/外呼策略过滤（MIANSHI_EGRESS_POLICY / MIANSHI_EGRESS_ALLOW_HOSTS）：
+  // 只对真正要发起请求的端点做判定；被阻断端点记安全事件，全部被阻断时给出可读错误。
+  const egressPolicy = currentEgressPolicy();
+  const blockedEndpoints: Array<{ name: string; region: string; reason: string }> = [];
+  const allowedEndpoints = endpoints.filter((ep) => {
+    const decision = evaluateEgress(ep.url);
+    if (decision.allowed) return true;
+    blockedEndpoints.push({ name: ep.name, region: decision.region, reason: decision.reason });
+    recordSecurityEvent({
+      category: "egress", severity: "warn", event: "egress.blocked", actor: "system", toolName: "llm",
+      detail: `${ep.name} host=${decision.host} region=${decision.region} ${decision.reason}`,
+    });
+    return false;
+  });
+  if (!allowedEndpoints.length) {
+    const brief = blockedEndpoints.map((b) => `${b.name}(${b.region})`).join("、").slice(0, 160);
+    throw new Error(`所有模型端点被出境策略（${egressPolicy}）阻断：${brief}。可调整 MIANSHI_EGRESS_POLICY / MIANSHI_EGRESS_ALLOW_HOSTS，或改用本地/境内模型端点。`);
+  }
+  // 可选出站 PII 脱敏（MIANSHI_MASK_PII=1）：只影响发往模型的 messages 副本，不改调用方数组
+  const outboundMessages = maskPiiEnabled() ? maskPiiMessages(messages) : messages;
+
   let lastErr: unknown;
   const timeoutMs = pickTimeoutMs({ stream, maxTokens, timeout: opts.timeout });
   // 架构 P1-2：记录实际使用的端点/模型（failover 后审计真实降级目标——而非恒记主端点）
   const markUsed = (ep: { url: string; model: string; name: string }) => {
     if (usedEp) { usedEp.url = ep.url; usedEp.model = ep.model; usedEp.name = ep.name; }
   };
-  for (const ep of endpoints) {
+  for (const ep of allowedEndpoints) {
     const body: Record<string, unknown> = {
       model: ep.model,
-      messages,
+      messages: outboundMessages,
       max_tokens: maxTokens,
       temperature,
       stream,

@@ -100,6 +100,7 @@ const md = `# Mashiro 全仓逐文件审计报告
 3. **其余无 UI 入口** — 知识库接入段落索引统计/精排检索/追问转复习卡；复测弹窗接入作答记录详情（\`retest/detail\`）、关闭任务（\`retest/close\`）、回看项目追问（\`deepdive/back\`）；驾驶舱接入今日专注统计（\`focus/stats\`）；校招面板接入抓取岗位详情（\`jobs/fetch-details\`）。
 4. **死代码/重复路由清理** — 删除 \`lib/contracts/common.ts/.mjs\`；移除重复路由 \`/api/knowledge/search\`、\`/api/agent/sessions\`、\`/api/expression/actions\`、\`/api/retest/learn\`、\`/api/candidates/upsert\`。
 5. **保留为 API（非 UI 功能）** — \`/api/candidates/generate\`、\`/api/candidates/write-back\`：批量写入/手动写回的集成接口（UI 链路走 generate-from-gaps 与自动回流）。
+6. **安全增强（2026-12-20）** — 安全事件哈希链 \`security_events\` + \`/api/security/report\` + 自检项；模型端点出境策略（\`MIANSHI_EGRESS_POLICY\`）与可选 PII 脱敏（\`MIANSHI_MASK_PII\`）；数据主体权利 \`/api/privacy/export\`、\`/api/privacy/clear\`；驾驶舱新增安全与审计块。
 
 ### 🟠 观察项
 - **仅测试引用**：\`lib/tts-gpt-sovits.ts\`（客户端存在，未接入；README 已写实时 TTS 暂缓）。

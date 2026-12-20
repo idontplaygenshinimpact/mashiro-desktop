@@ -64,6 +64,28 @@
     ]
   },
   {
+    "path": "/api/privacy/export",
+    "method": "GET",
+    "file": "plugins/job-hunter/routes/privacy.ts",
+    "kind": "CALLED",
+    "callers": [
+      "scripts/gen-audit-report.mjs",
+      "tests/routes-registry.test.mjs",
+      "tests/security-privacy-routes.test.mjs"
+    ]
+  },
+  {
+    "path": "/api/privacy/clear",
+    "method": "POST",
+    "file": "plugins/job-hunter/routes/privacy.ts",
+    "kind": "CALLED",
+    "callers": [
+      "scripts/gen-audit-report.mjs",
+      "tests/routes-registry.test.mjs",
+      "tests/security-privacy-routes.test.mjs"
+    ]
+  },
+  {
     "path": "/api/review/add",
     "method": "POST",
     "file": "plugins/job-hunter/routes/review.ts",

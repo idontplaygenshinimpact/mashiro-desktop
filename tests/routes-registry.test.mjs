@@ -101,6 +101,10 @@ test("全部域路由注册齐全（原版 55 条内联路径一个不少；业�
     "/api/candidates/generate",
     "/api/candidates/write-back",
     "/api/weekly/review",
+    // 安全运营与数据主体权利（2026-12-20 安全增强）
+    "/api/security/report",
+    "/api/privacy/export",
+    "/api/privacy/clear",
   ];
   const missingNew = NEW_PATHS.filter((p) => !router.resolve(p, "GET") && !router.resolve(p, "POST"));
   assert.deepEqual(missingNew, [], `新增路由缺失：\n${missingNew.join("\n")}`);

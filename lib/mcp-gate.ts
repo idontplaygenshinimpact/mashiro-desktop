@@ -8,6 +8,7 @@
 // 纯函数设计：不 import mcp-server（避免循环依赖），可独立单测。
 import { z } from "zod";
 import { traceTool } from "./trace.mjs";
+import { recordSecurityEvent } from "./security-events.ts";
 
 /** 敏感数据工具集（可读个人隐私/本地源码——外部 agent 无感读取需门控） */
 export const SENSITIVE_MCP_TOOLS: ReadonlySet<string> = new Set([
@@ -62,6 +63,14 @@ export function recordMcpRead(name: string, args: unknown = {}, ok = true): void
       ok,
       error: ok ? null : "门控拒绝",
       durationMs: 0,
+    });
+    recordSecurityEvent({
+      category: "mcp",
+      severity: ok ? "info" : "warn",
+      event: "mcp.sensitive_read",
+      actor: "mcp",
+      toolName: `mcp_read:${name}`,
+      detail: ok ? "敏感数据读取放行" : "敏感数据读取被门控拒绝",
     });
   } catch { /* 审计失败不影响读取 */ }
 }

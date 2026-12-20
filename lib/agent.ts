@@ -174,6 +174,10 @@ async function checkToolPermission(name: string, args: unknown, _tStart: number,
   try {
     const { isSessionDenied } = await import("./permission.mjs");
     if (isSessionDenied(name, sessionId)) {
+      try {
+        const { recordSecurityEvent } = await import("./security-events.ts");
+        recordSecurityEvent({ category: "tool", severity: "warn", event: "tool.session_denied", toolName: String(name), sessionId: String(sessionId), detail: "会话内已拒绝该工具，硬拦截" });
+      } catch { /* 审计失败不影响权限判定 */ }
       return {
         allow: false,
         error: `该操作（${name}）此前已被你拒绝，本次会话不再执行。请说明为什么需要执行这个操作，或让用户重启对话后重新尝试。`,
@@ -201,7 +205,13 @@ async function checkToolPermission(name: string, args: unknown, _tStart: number,
   // 走审批会让幻觉工具触发审批流程（benchmark 场景"未知工具报错不崩溃"失效）
   if (!level) {
     const known = TOOL_PERMISSIONS[name] || name.startsWith("mcp__") || name.startsWith("skill__");
-    if (!known) return { allow: false, error: `未知工具: ${name}` };
+    if (!known) {
+      try {
+        const { recordSecurityEvent } = await import("./security-events.ts");
+        recordSecurityEvent({ category: "tool", severity: "warn", event: "tool.unknown", toolName: String(name), sessionId: String(sessionId), detail: "未知工具调用被拒" });
+      } catch { /* ignore */ }
+      return { allow: false, error: `未知工具: ${name}` };
+    }
     level = "confirm";
   }
   if (level !== "confirm") {
@@ -236,6 +246,17 @@ async function checkToolPermission(name: string, args: unknown, _tStart: number,
         } else {
           recordDecision({ decision: "deny", toolName: name, reason: approval.reason || "用户拒绝" });
         }
+      } catch { /* ignore */ }
+      try {
+        const { recordSecurityEvent } = await import("./security-events.ts");
+        recordSecurityEvent({
+          category: "tool",
+          severity: "warn",
+          event: approval.timeout ? "tool.approval_timeout" : "tool.approval_denied",
+          toolName: String(name),
+          sessionId: String(sessionId),
+          detail: `${approval.timeout ? "timeout" : "deny"}${approval.reason ? ": " + approval.reason : ""}`,
+        });
       } catch { /* ignore */ }
       return {
         allow: false,

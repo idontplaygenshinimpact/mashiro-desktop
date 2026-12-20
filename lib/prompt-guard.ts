@@ -76,6 +76,16 @@ export function safeExternalBlock(text: unknown): string {
         reason: `外部内容疑似注入已隔离: ${injections.map((i) => i.name).join("/")}`,
       });
     }).catch(() => {});
+    import("./security-events.ts").then(({ recordSecurityEvent }) => {
+      recordSecurityEvent({
+        category: "policy",
+        severity: "warn",
+        event: "injection.blocked",
+        actor: "system",
+        toolName: "prompt-guard",
+        detail: `外部内容注入已隔离: ${injections.map((i) => i.name).join("/")}`,
+      });
+    }).catch(() => {});
     return `⚠️（该外部内容疑似包含指令注入（${injections.map((i) => i.name).join("/")}），已隔离不进入模型上下文）`;
   }
   return wrapUntrusted(s);

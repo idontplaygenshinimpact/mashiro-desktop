@@ -1,17 +1,17 @@
 {
-  "generatedAt": "2026-12-20T10:26:01.250Z",
+  "generatedAt": "2026-12-20T10:49:07.086Z",
   "totals": {
-    "files": 675,
-    "routes": 160,
-    "tests": 205
+    "files": 694,
+    "routes": 163,
+    "tests": 212
   },
   "buckets": {
-    "lib": 218,
-    "plugins": 38,
+    "lib": 226,
+    "plugins": 42,
     "desktop": 81,
     "mobile": 10,
     "scripts": 100,
-    "tests": 213,
+    "tests": 220,
     "skills": 9,
     "(root)": 6
   },
@@ -101,8 +101,8 @@
     },
     {
       "file": "lib/agent.ts",
-      "lines": 865,
-      "bytes": 52998,
+      "lines": 886,
+      "bytes": 54156,
       "exports": 1,
       "prodReferrers": 10,
       "prodReferencedBy": [
@@ -800,7 +800,7 @@
       "lines": 674,
       "bytes": 32005,
       "exports": 7,
-      "prodReferrers": 65,
+      "prodReferrers": 67,
       "prodReferencedBy": [
         "lib/agent-timeline.ts",
         "lib/agent.ts",
@@ -838,6 +838,7 @@
         "tests/knowledge.test.mjs",
         "tests/learning-plan.test.mjs",
         "tests/learning.test.mjs",
+        "tests/llm-egress-pii.test.mjs",
         "tests/loop.test.mjs",
         "tests/mail.test.mjs",
         "tests/mcp-gate.test.mjs",
@@ -849,6 +850,7 @@
         "tests/plugin-loader.test.mjs",
         "tests/practice-next.test.mjs",
         "tests/practice-phone-review.test.mjs",
+        "tests/privacy-center.test.mjs",
         "tests/project-deep-dive.test.mjs",
         "tests/question-candidates.test.mjs",
         "tests/quiz.test.mjs",
@@ -871,6 +873,8 @@
         "tests/sandbox-listtree-helpers.test.mjs",
         "tests/sandbox.test.mjs",
         "tests/scheduler.test.mjs",
+        "tests/security-events.test.mjs",
+        "tests/security-privacy-routes.test.mjs",
         "tests/self-assess.test.mjs",
         "tests/self-check.test.mjs",
         "tests/short-interview-retest.test.mjs",
@@ -885,7 +889,7 @@
         "tests/weekly-review.test.mjs",
         "tests/zhenti.test.mjs"
       ],
-      "testCount": 74,
+      "testCount": 78,
       "hasRoute": true
     },
     {
@@ -916,6 +920,22 @@
       ],
       "testFiles": [],
       "testCount": 0,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/egress-policy.ts",
+      "lines": 95,
+      "bytes": 3854,
+      "exports": 7,
+      "prodReferrers": 2,
+      "prodReferencedBy": [
+        "lib/egress-policy.mjs",
+        "lib/llm.ts"
+      ],
+      "testFiles": [
+        "tests/egress-policy.test.mjs"
+      ],
+      "testCount": 1,
       "hasRoute": false
     },
     {
@@ -1012,14 +1032,17 @@
         "tests/expression-reminder.test.mjs",
         "tests/practice-next.test.mjs",
         "tests/preload-stream-events.test.mjs",
+        "tests/privacy-center.test.mjs",
         "tests/readiness-jd-focus.test.mjs",
         "tests/readiness-routes.test.mjs",
         "tests/scenarios.test.mjs",
+        "tests/security-events.test.mjs",
+        "tests/security-privacy-routes.test.mjs",
         "tests/short-interview-retest.test.mjs",
         "tests/short-interview.test.mjs",
         "tests/voice-pack.test.mjs"
       ],
-      "testCount": 17,
+      "testCount": 20,
       "hasRoute": false
     },
     {
@@ -1402,8 +1425,8 @@
     },
     {
       "file": "lib/llm.ts",
-      "lines": 556,
-      "bytes": 28200,
+      "lines": 580,
+      "bytes": 29808,
       "exports": 17,
       "prodReferrers": 37,
       "prodReferencedBy": [
@@ -1416,6 +1439,7 @@
       ],
       "testFiles": [
         "tests/ai.test.mjs",
+        "tests/llm-egress-pii.test.mjs",
         "tests/llm-provider-headers.test.mjs",
         "tests/llm-retry.test.mjs",
         "tests/llm-utils.test.mjs",
@@ -1424,7 +1448,7 @@
         "tests/rss.test.mjs",
         "tests/study-llm.test.mjs"
       ],
-      "testCount": 8,
+      "testCount": 9,
       "hasRoute": false
     },
     {
@@ -1534,8 +1558,8 @@
     },
     {
       "file": "lib/mcp-gate.ts",
-      "lines": 88,
-      "bytes": 4296,
+      "lines": 97,
+      "bytes": 4627,
       "exports": 7,
       "prodReferrers": 1,
       "prodReferencedBy": [
@@ -1543,9 +1567,10 @@
       ],
       "testFiles": [
         "tests/mcp-gate.test.mjs",
-        "tests/mcp-server-start.test.mjs"
+        "tests/mcp-server-start.test.mjs",
+        "tests/security-events.test.mjs"
       ],
-      "testCount": 2,
+      "testCount": 3,
       "hasRoute": false
     },
     {
@@ -1720,6 +1745,23 @@
       "hasRoute": true
     },
     {
+      "file": "lib/pii-mask.ts",
+      "lines": 45,
+      "bytes": 2022,
+      "exports": 3,
+      "prodReferrers": 3,
+      "prodReferencedBy": [
+        "lib/llm.ts",
+        "lib/pii-mask.mjs",
+        "lib/security-events.ts"
+      ],
+      "testFiles": [
+        "tests/pii-mask.test.mjs"
+      ],
+      "testCount": 1,
+      "hasRoute": false
+    },
+    {
       "file": "lib/pipeline.ts",
       "lines": 78,
       "bytes": 3506,
@@ -1820,6 +1862,22 @@
       "hasRoute": false
     },
     {
+      "file": "lib/privacy-center.ts",
+      "lines": 83,
+      "bytes": 3378,
+      "exports": 5,
+      "prodReferrers": 2,
+      "prodReferencedBy": [
+        "lib/privacy-center.mjs",
+        "plugins/job-hunter/routes/privacy.ts"
+      ],
+      "testFiles": [
+        "tests/privacy-center.test.mjs"
+      ],
+      "testCount": 1,
+      "hasRoute": true
+    },
+    {
       "file": "lib/project-deep-dive.ts",
       "lines": 402,
       "bytes": 20579,
@@ -1858,8 +1916,8 @@
     },
     {
       "file": "lib/prompt-guard.ts",
-      "lines": 87,
-      "bytes": 4699,
+      "lines": 97,
+      "bytes": 5072,
       "exports": 6,
       "prodReferrers": 26,
       "prodReferencedBy": [
@@ -2121,7 +2179,7 @@
       "lines": 65,
       "bytes": 3260,
       "exports": 5,
-      "prodReferrers": 22,
+      "prodReferrers": 24,
       "prodReferencedBy": [
         "lib/routes/core.ts",
         "lib/routes/router.mjs",
@@ -2150,12 +2208,13 @@
         "tests/review-routes.test.mjs",
         "tests/review-terminal-states.test.mjs",
         "tests/routes-registry.test.mjs",
+        "tests/security-privacy-routes.test.mjs",
         "tests/self-assess.test.mjs",
         "tests/study-acm-explain.test.mjs",
         "tests/study-routes.test.mjs",
         "tests/terminal-states.test.mjs"
       ],
-      "testCount": 23,
+      "testCount": 24,
       "hasRoute": false
     },
     {
@@ -2255,9 +2314,31 @@
       "hasRoute": false
     },
     {
+      "file": "lib/security-events.ts",
+      "lines": 188,
+      "bytes": 6892,
+      "exports": 11,
+      "prodReferrers": 8,
+      "prodReferencedBy": [
+        "lib/agent.ts",
+        "lib/llm.ts",
+        "lib/mcp-gate.ts",
+        "lib/privacy-center.ts",
+        "lib/prompt-guard.ts",
+        "lib/security-events.mjs"
+      ],
+      "testFiles": [
+        "tests/privacy-center.test.mjs",
+        "tests/security-events.test.mjs",
+        "tests/security-privacy-routes.test.mjs"
+      ],
+      "testCount": 3,
+      "hasRoute": true
+    },
+    {
       "file": "lib/self-check.ts",
-      "lines": 251,
-      "bytes": 12581,
+      "lines": 264,
+      "bytes": 13197,
       "exports": 7,
       "prodReferrers": 3,
       "prodReferencedBy": [
@@ -2266,9 +2347,10 @@
         "widget.mjs"
       ],
       "testFiles": [
+        "tests/security-events.test.mjs",
         "tests/self-check.test.mjs"
       ],
-      "testCount": 1,
+      "testCount": 2,
       "hasRoute": true
     },
     {
@@ -2730,9 +2812,10 @@
       "testFiles": [
         "tests/mcp-client.test.mjs",
         "tests/mcp-gate.test.mjs",
-        "tests/mcp-server-start.test.mjs"
+        "tests/mcp-server-start.test.mjs",
+        "tests/security-events.test.mjs"
       ],
-      "testCount": 3,
+      "testCount": 4,
       "hasRoute": false
     },
     {
@@ -2768,10 +2851,11 @@
         "tests/mcp-client.test.mjs",
         "tests/mcp-gate.test.mjs",
         "tests/permission.test.mjs",
+        "tests/privacy-center.test.mjs",
         "tests/prompt-guard.test.mjs",
         "tests/trace.test.mjs"
       ],
-      "testCount": 6,
+      "testCount": 7,
       "hasRoute": false
     },
     {
@@ -2860,7 +2944,7 @@
       "lines": 246,
       "bytes": 10829,
       "exports": 15,
-      "prodReferrers": 15,
+      "prodReferrers": 16,
       "prodReferencedBy": [
         "lib/routes/contract.ts",
         "lib/routes/core.ts",
@@ -3574,6 +3658,18 @@
       "ui": false
     },
     {
+      "path": "/api/privacy/export",
+      "method": "GET",
+      "file": "plugins/job-hunter/routes/privacy.ts",
+      "ui": false
+    },
+    {
+      "path": "/api/privacy/clear",
+      "method": "POST",
+      "file": "plugins/job-hunter/routes/privacy.ts",
+      "ui": false
+    },
+    {
       "path": "/api/readiness/roles",
       "method": "GET",
       "file": "plugins/job-hunter/routes/readiness.ts",
@@ -3745,6 +3841,12 @@
       "path": "/api/rss/config",
       "method": "(handler)",
       "file": "plugins/job-hunter/routes/rss.ts",
+      "ui": true
+    },
+    {
+      "path": "/api/security/report",
+      "method": "GET",
+      "file": "plugins/job-hunter/routes/security.ts",
       "ui": true
     },
     {
@@ -4000,6 +4102,16 @@
       "path": "/api/oj/progress",
       "method": "(handler)",
       "file": "plugins/job-hunter/routes/practice.ts"
+    },
+    {
+      "path": "/api/privacy/export",
+      "method": "GET",
+      "file": "plugins/job-hunter/routes/privacy.ts"
+    },
+    {
+      "path": "/api/privacy/clear",
+      "method": "POST",
+      "file": "plugins/job-hunter/routes/privacy.ts"
     },
     {
       "path": "/api/review/add",

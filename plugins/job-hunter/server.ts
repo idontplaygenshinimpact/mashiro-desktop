@@ -22,6 +22,8 @@ import { registerRetestRoutes } from "./routes/retest.mjs";
 import { registerDeepDiveRoutes } from "./routes/deepdive.mjs";
 import { registerCandidateRoutes } from "./routes/candidates.mjs";
 import { registerWeeklyRoutes } from "./routes/weekly.mjs";
+import { registerSecurityRoutes } from "./routes/security.mjs";
+import { registerPrivacyRoutes } from "./routes/privacy.mjs";
 import type { Router } from "#lib/routes/router.mjs";
 
 /** 插件元信息（manifest 同源：id/name/version） */
@@ -73,5 +75,8 @@ export function register(api: PluginApi): { ok: boolean } {
   registerCandidateRoutes(router);
   // P2：周回顾三项闭环指标（规则统计，不调模型）
   registerWeeklyRoutes(router);
+  // 安全运营底座：安全事件报告（哈希链）+ 隐私导出/清除
+  registerSecurityRoutes(router);
+  registerPrivacyRoutes(router);
   return { ok: true };
 }

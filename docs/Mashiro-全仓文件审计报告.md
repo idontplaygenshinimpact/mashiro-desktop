@@ -1,24 +1,24 @@
 # Mashiro 全仓逐文件审计报告
 
-生成时间：2026-12-20T10:26:02.053Z · 方式：静态扫描（零模型调用）
+生成时间：2026-12-20T10:49:16.631Z · 方式：静态扫描（零模型调用）
 数据：`data/p0-acceptance/repo-audit.json`、`repo-coverage.json`、`route-noUI-classified.json`
 
 ## 一、总览
 
 | 指标 | 数值 |
 |---|---|
-| 源码文件总数 | 680 |
-| lib/*.ts（实现） | 143 |
-| lib/*.mjs（桶） | 75 |
-| 路由条数 | 160 |
-| 测试文件 | 205 |
-| lib 测试可达（传递） | 137 / 143 |
+| 源码文件总数 | 699 |
+| lib/*.ts（实现） | 147 |
+| lib/*.mjs（桶） | 79 |
+| 路由条数 | 163 |
+| 测试文件 | 212 |
+| lib 测试可达（传递） | 141 / 147 |
 | lib 无测试（传递） | 6 |
 | lib 孤岛（生产不可达） | 6 |
-| 无 UI 调用方的路由 | 7 |
+| 无 UI 调用方的路由 | 9 |
 | TODO/待办标记 | 165 |
 
-目录分布：lib=218 · plugins=38 · desktop=81 · mobile=10 · scripts=100 · tests=213 · skills=9 · bin=5 · (root)=6
+目录分布：lib=226 · plugins=42 · desktop=81 · mobile=10 · scripts=100 · tests=220 · skills=9 · bin=5 · (root)=6
 
 ## 二、关键发现（按严重度）
 
@@ -28,13 +28,14 @@
 3. **其余无 UI 入口** — 知识库接入段落索引统计/精排检索/追问转复习卡；复测弹窗接入作答记录详情（`retest/detail`）、关闭任务（`retest/close`）、回看项目追问（`deepdive/back`）；驾驶舱接入今日专注统计（`focus/stats`）；校招面板接入抓取岗位详情（`jobs/fetch-details`）。
 4. **死代码/重复路由清理** — 删除 `lib/contracts/common.ts/.mjs`；移除重复路由 `/api/knowledge/search`、`/api/agent/sessions`、`/api/expression/actions`、`/api/retest/learn`、`/api/candidates/upsert`。
 5. **保留为 API（非 UI 功能）** — `/api/candidates/generate`、`/api/candidates/write-back`：批量写入/手动写回的集成接口（UI 链路走 generate-from-gaps 与自动回流）。
+6. **安全增强（2026-12-20）** — 安全事件哈希链 `security_events` + `/api/security/report` + 自检项；模型端点出境策略（`MIANSHI_EGRESS_POLICY`）与可选 PII 脱敏（`MIANSHI_MASK_PII`）；数据主体权利 `/api/privacy/export`、`/api/privacy/clear`；驾驶舱新增安全与审计块。
 
 ### 🟠 观察项
 - **仅测试引用**：`lib/tts-gpt-sovits.ts`（客户端存在，未接入；README 已写实时 TTS 暂缓）。
 - **已更正**：`lib/data-detect.ts` 并非孤岛——被 `bin/mashiro-mcp.mjs`（npm 包入口）引用并设置 `MIANSHI_DATA_DIR`，随后 `import("../mcp-server.mjs")`。README 的声称实质成立（入口是 bin 而非 mcp-server）。
 - **路径加载 worker**（非孤岛）：`lib/speech-worker.ts`（`new Worker(path)`，desktop/main.ts:892）、`lib/sandbox-worker.ts`（sandbox-runner 按路径加载）。
 
-### 🟡 低：无 UI 调用方路由 7 条（均为内部/自动化/框架/集成的 API 调用，无 DEAD 功能断点；分类见 §四）
+### 🟡 低：无 UI 调用方路由 9 条（均为内部/自动化/框架/集成的 API 调用，无 DEAD 功能断点；分类见 §四）
 
 ### 无测试（传递覆盖不到，6 个）
 - `lib/context-providers.ts`
@@ -53,7 +54,7 @@
 - `lib/tts-gpt-sovits.ts`
 > 说明：acm-bank 被 scripts/import-acm-bank.mjs 用；eval-* 被 scripts/bench*.mjs 用；speech 被 speech-worker（路径加载）用；tts-gpt-sovits 仅测试。
 
-## 三、lib 逐文件表（143 个实现文件）
+## 三、lib 逐文件表（147 个实现文件）
 
 | 文件 | 行 | 导出 | 生产引用 | 测试文件 | 路由 | 判定 |
 |---|---|---|---|---|---|---|
@@ -62,7 +63,7 @@
 | `lib/adapters/agent-watcher.ts` | 614 | 24 | 3 | 1 |  | ✓ |
 | `lib/adapters/cc-watcher.ts` | 206 | 8 | 3 | 1 |  | ✓ |
 | `lib/agent-timeline.ts` | 553 | 15 | 3 | 2 |  | ✓ |
-| `lib/agent.ts` | 865 | 1 | 10 | 13 |  | ✓ |
+| `lib/agent.ts` | 886 | 1 | 10 | 13 |  | ✓ |
 | `lib/ai-career.ts` | 263 | 15 | 13 | 14 | ✓ | ✓ |
 | `lib/ai-compact.ts` | 129 | 6 | 3 | 1 |  | ✓ |
 | `lib/ai.ts` | 837 | 17 | 16 | 21 |  | ✓ |
@@ -92,14 +93,15 @@
 | `lib/contracts/weekly.ts` | 28 | 4 | 4 | 2 |  | ✓ |
 | `lib/data-detect.ts` | 53 | 3 | 0 | 1 |  | ✓ |
 | `lib/date-utils.ts` | 23 | 2 | 11 | 1 |  | ✓ |
-| `lib/db.ts` | 674 | 7 | 65 | 74 | ✓ | ✓ |
+| `lib/db.ts` | 674 | 7 | 67 | 78 | ✓ | ✓ |
 | `lib/dreaming.ts` | 305 | 8 | 2 | 1 |  | ✓ |
 | `lib/edge-session.ts` | 286 | 5 | 2 | 0 |  | ✓ |
+| `lib/egress-policy.ts` | 95 | 7 | 2 | 1 |  | ✓ |
 | `lib/emotions.ts` | 40 | 2 | 2 | 1 |  | ✓ |
 | `lib/eval-cost.ts` | 91 | 5 | 2 | 1 |  | ⚠仅脚本引用 |
 | `lib/eval-scoring.ts` | 132 | 11 | 2 | 1 |  | ⚠仅脚本引用 |
 | `lib/eval-summary.ts` | 74 | 5 | 6 | 1 |  | ⚠仅脚本引用 |
-| `lib/events.ts` | 145 | 12 | 10 | 17 |  | ✓ |
+| `lib/events.ts` | 145 | 12 | 10 | 20 |  | ✓ |
 | `lib/fetch-page.ts` | 608 | 19 | 17 | 2 |  | ✓ |
 | `lib/focus.ts` | 414 | 21 | 8 | 5 | ✓ | ✓ |
 | `lib/followup-cache.ts` | 168 | 10 | 4 | 1 | ✓ | ✓ |
@@ -121,14 +123,14 @@
 | `lib/lane.ts` | 56 | 3 | 1 | 1 |  | ✓ |
 | `lib/learning-plan.ts` | 334 | 10 | 11 | 2 |  | ✓ |
 | `lib/learning.ts` | 221 | 10 | 2 | 3 | ✓ | ✓ |
-| `lib/llm.ts` | 556 | 17 | 37 | 8 |  | ✓ |
+| `lib/llm.ts` | 580 | 17 | 37 | 9 |  | ✓ |
 | `lib/log-rotate.ts` | 25 | 1 | 2 | 0 |  | ⚠无测试 |
 | `lib/loop.ts` | 461 | 12 | 3 | 3 | ✓ | ✓ |
 | `lib/mail.ts` | 562 | 22 | 9 | 2 | ✓ | ✓ |
 | `lib/mascot-models.ts` | 81 | 4 | 1 | 1 |  | ✓ |
 | `lib/match-utils.ts` | 72 | 6 | 5 | 1 |  | ✓ |
 | `lib/mcp-client.ts` | 162 | 6 | 3 | 1 |  | ✓ |
-| `lib/mcp-gate.ts` | 88 | 7 | 1 | 2 |  | ✓ |
+| `lib/mcp-gate.ts` | 97 | 7 | 1 | 3 |  | ✓ |
 | `lib/memory.ts` | 660 | 9 | 35 | 32 | ✓ | ✓ |
 | `lib/music.ts` | 171 | 12 | 1 | 1 |  | ⚠无测试 |
 | `lib/oj.ts` | 321 | 15 | 7 | 9 | ✓ | ✓ |
@@ -136,15 +138,17 @@
 | `lib/patrol.ts` | 411 | 9 | 2 | 2 |  | ✓ |
 | `lib/permission.ts` | 148 | 9 | 5 | 3 |  | ✓ |
 | `lib/personal-projects.ts` | 398 | 9 | 9 | 5 | ✓ | ✓ |
+| `lib/pii-mask.ts` | 45 | 3 | 3 | 1 |  | ✓ |
 | `lib/pipeline.ts` | 78 | 5 | 1 | 2 |  | ✓ |
 | `lib/platform-accounts.ts` | 133 | 10 | 3 | 2 |  | ✓ |
 | `lib/platforms/boss.ts` | 296 | 12 | 2 | 1 |  | ✓ |
 | `lib/plugin-admin.ts` | 192 | 16 | 2 | 1 |  | ✓ |
 | `lib/plugin-loader.ts` | 126 | 8 | 1 | 2 |  | ✓ |
 | `lib/practice-next.ts` | 168 | 3 | 2 | 3 |  | ✓ |
+| `lib/privacy-center.ts` | 83 | 5 | 2 | 1 | ✓ | ✓ |
 | `lib/project-deep-dive.ts` | 402 | 14 | 3 | 1 | ✓ | ✓ |
 | `lib/project-evidence.ts` | 291 | 12 | 4 | 3 |  | ✓ |
-| `lib/prompt-guard.ts` | 87 | 6 | 26 | 1 | ✓ | ✓ |
+| `lib/prompt-guard.ts` | 97 | 6 | 26 | 1 | ✓ | ✓ |
 | `lib/question-candidates.ts` | 317 | 16 | 5 | 1 | ✓ | ✓ |
 | `lib/quiz.ts` | 252 | 10 | 2 | 1 | ✓ | ✓ |
 | `lib/rag.ts` | 505 | 11 | 8 | 5 |  | ✓ |
@@ -155,14 +159,15 @@
 | `lib/review.ts` | 699 | 4 | 27 | 27 | ✓ | ✓ |
 | `lib/routes/contract.ts` | 193 | 11 | 14 | 4 |  | ✓ |
 | `lib/routes/core.ts` | 700 | 3 | 2 | 11 |  | ✓ |
-| `lib/routes/router.ts` | 65 | 5 | 22 | 23 |  | ✓ |
+| `lib/routes/router.ts` | 65 | 5 | 24 | 24 |  | ✓ |
 | `lib/rss.ts` | 293 | 16 | 5 | 1 | ✓ | ✓ |
 | `lib/sandbox-runner.ts` | 86 | 3 | 1 | 1 |  | ✓ |
 | `lib/sandbox-worker.ts` | 227 | 0 | 0 | 0 |  | ⚠无测试 |
 | `lib/scenarios.ts` | 112 | 7 | 2 | 1 |  | ✓ |
 | `lib/scheduler.ts` | 406 | 12 | 2 | 1 |  | ✓ |
 | `lib/scoring-rubric.ts` | 342 | 13 | 4 | 2 |  | ✓ |
-| `lib/self-check.ts` | 251 | 7 | 3 | 1 | ✓ | ✓ |
+| `lib/security-events.ts` | 188 | 11 | 8 | 3 | ✓ | ✓ |
+| `lib/self-check.ts` | 264 | 7 | 3 | 2 | ✓ | ✓ |
 | `lib/short-interview.ts` | 376 | 8 | 1 | 3 |  | ✓ |
 | `lib/similarity.ts` | 250 | 18 | 6 | 1 |  | ✓ |
 | `lib/skill-constants.ts` | 8 | 2 | 2 | 0 |  | ⚠无测试 |
@@ -189,19 +194,19 @@
 | `lib/tools/impl-misc.ts` | 45 | 2 | 2 | 1 |  | ✓ |
 | `lib/tools/impl-search.ts` | 358 | 4 | 3 | 1 |  | ✓ |
 | `lib/tools/impl-study.ts` | 188 | 6 | 2 | 1 |  | ✓ |
-| `lib/tools/mcp.ts` | 66 | 3 | 3 | 3 |  | ✓ |
+| `lib/tools/mcp.ts` | 66 | 3 | 3 | 4 |  | ✓ |
 | `lib/tools/schemas.ts` | 580 | 3 | 2 | 0 |  | ✓ |
-| `lib/trace.ts` | 249 | 16 | 11 | 6 |  | ✓ |
+| `lib/trace.ts` | 249 | 16 | 11 | 7 |  | ✓ |
 | `lib/tts-gpt-sovits.ts` | 64 | 3 | 0 | 1 |  | ⚠仅测试引用 |
 | `lib/types.d.ts` | 96 | 9 | 6 | 0 |  | ✓ |
 | `lib/web-search.ts` | 182 | 4 | 3 | 2 |  | ✓ |
 | `lib/weekly-review.ts` | 134 | 6 | 3 | 1 | ✓ | ✓ |
 | `lib/widget-auth.ts` | 143 | 9 | 1 | 1 |  | ✓ |
-| `lib/widget-core.ts` | 246 | 15 | 15 | 2 | ✓ | ✓ |
+| `lib/widget-core.ts` | 246 | 15 | 16 | 2 | ✓ | ✓ |
 | `lib/win-toast.ts` | 30 | 2 | 1 | 1 |  | ✓ |
 | `lib/zhenti.ts` | 436 | 16 | 6 | 1 | ✓ | ✓ |
 
-## 四、无 UI 调用方的路由（7 条）
+## 四、无 UI 调用方的路由（9 条）
 
 | 方法 | 路径 | 分类 |
 |---|---|---|
@@ -211,11 +216,13 @@
 | POST | `/api/platforms/apply` | CALLED(拼接) |
 | POST | `/api/challenges/mark-wrong` | CALLED |
 | (handler) | `/api/oj/progress` | CALLED |
+| GET | `/api/privacy/export` | CALLED |
+| POST | `/api/privacy/clear` | CALLED |
 | POST | `/api/review/add` | CALLED |
 
 ## 五、各目录文件清单
 
-### plugins（38）
+### plugins（42）
 | 文件 | 字节 | 首行说明 |
 |---|---|---|
 | `plugins/job-hunter/routes/candidates.mjs` | 33 | export * from "./candidates.ts";  |
@@ -238,6 +245,8 @@
 | `plugins/job-hunter/routes/oj.ts` | 3658 | // oj 域路由（纵向拆分：/api/oj* 从 widget.mjs 迁出） import * as ojApi from "#lib/ |
 | `plugins/job-hunter/routes/practice.mjs` | 116 | // practice 域路由（实现已迁至 practice.ts，此处仅保留同名薄桶） export * from "./practice |
 | `plugins/job-hunter/routes/practice.ts` | 14875 | // 题库域路由（纵向拆分：原 widget.mjs /api/challenges/*、/api/oj/mark-done、/api/oj |
+| `plugins/job-hunter/routes/privacy.mjs` | 30 | export * from "./privacy.ts";  |
+| `plugins/job-hunter/routes/privacy.ts` | 1690 | // 隐私/数据主体权利路由：导出个人业务数据 + 按范围清除（必须显式 confirm="DELETE"） import { readBo |
 | `plugins/job-hunter/routes/readiness.mjs` | 429 | // 全量 TS 升级工单阶段 4（插件）：routes/readiness.mjs → .ts 后保留的一行桶 // 为什么必须有：plu |
 | `plugins/job-hunter/routes/readiness.ts` | 23506 | // 就绪度域路由（纵向拆分：/api/readiness/* 归本域） // 设计：docs/迭代设计-目标岗位就绪度闭环.md 第 3  |
 | `plugins/job-hunter/routes/retest.mjs` | 29 | export * from "./retest.ts";  |
@@ -246,6 +255,8 @@
 | `plugins/job-hunter/routes/review.ts` | 14213 | // 复习域路由（纵向拆分：原 widget.mjs /api/review/*） // 依赖：lib/review.mjs（FSRS 调度 |
 | `plugins/job-hunter/routes/rss.mjs` | 101 | // rss 域路由（实现已迁至 rss.ts，此处仅保留同名薄桶） export * from "./rss.ts";  |
 | `plugins/job-hunter/routes/rss.ts` | 2761 | // rss 域路由（纵向拆分：/api/rss* 从 widget.mjs 迁出） import { readBody } from "# |
+| `plugins/job-hunter/routes/security.mjs` | 31 | export * from "./security.ts";  |
+| `plugins/job-hunter/routes/security.ts` | 1075 | // 安全域路由：安全事件汇总报告（哈希链完整性 + 近 N 天事件统计 + 最近事件，全部脱敏） import * as security |
 | `plugins/job-hunter/routes/study.mjs` | 107 | // study 域路由（实现已迁至 study.ts，此处仅保留同名薄桶） export * from "./study.ts";  |
 | `plugins/job-hunter/routes/study.ts` | 50889 | // 学习清单域路由（纵向拆分：/api/study-* 从 widget.mjs 迁出） // 依赖注入：corsOrigin（SSE 跨 |
 | `plugins/job-hunter/routes/weekly.mjs` | 29 | export * from "./weekly.ts";  |
@@ -253,7 +264,7 @@
 | `plugins/job-hunter/routes/zhenti.mjs` | 110 | // zhenti 域路由（实现已迁至 zhenti.ts，此处仅保留同名薄桶） export * from "./zhenti.ts";  |
 | `plugins/job-hunter/routes/zhenti.ts` | 5363 | // zhenti 域路由（纵向拆分：/api/zhenti* 从 widget.mjs 迁出） import { readBody } f |
 | `plugins/job-hunter/server.mjs` | 361 | // 全量 TS 升级工单阶段 4（插件）：plugins/job-hunter/server.mjs → .ts 后保留的一行桶 // 原 |
-| `plugins/job-hunter/server.ts` | 4114 | // plugins/job-hunter/server.ts —— 面试陪练插件入口 // 协议：导出 register(api)，api |
+| `plugins/job-hunter/server.ts` | 4393 | // plugins/job-hunter/server.ts —— 面试陪练插件入口 // 协议：导出 register(api)，api |
 | `plugins/plugin-template/server.mjs` | 153 | // 示例插件 server（实现已迁至 server.ts，此处仅保留同名薄桶——manifest.server 路径约定不变） expo |
 | `plugins/plugin-template/server.ts` | 4676 | // 示例插件 server（协议即文档——新插件照抄本文件） // 演示 4 个注册点： // 1) API 路由（router）：GET |
 
@@ -279,9 +290,9 @@
 | `desktop/renderer/error-text.ts` | 2307 | // 产品化 P0-4：错误文案脱水（前端上屏前的最后一道防线） // 背景：后端契约层 catch(e) 会把 `String(e.mes |
 | `desktop/renderer/index.html` | 1561 | <!DOCTYPE html> <html lang="zh-CN"> <head> |
 | `desktop/renderer/lib/live2d.min.js` | 129056 |  (function(){var j=true;function aa(){if(j){return;}this._$MT=null;thi |
-| `desktop/renderer/panel-chat.js` | 48942 | // 真白面板 · 对话/产出/杂项域（纵向拆分） /* exported checkServiceVersion, loadMascotM |
+| `desktop/renderer/panel-chat.js` | 48930 | // 真白面板 · 对话/产出/杂项域（纵向拆分） /* exported checkServiceVersion, loadMascotM |
 | `desktop/renderer/panel-core.js` | 52117 | // 真白面板 · 核心（纵向拆分：desktop/renderer/panel.js → 5 个文件，普通 script 按序加载共享全局 |
-| `desktop/renderer/panel-jobs.js` | 93841 | // 真白面板 · 求职/设置域（纵向拆分） /* exported loadLoop, loadLoopBar, loadTodayBar |
+| `desktop/renderer/panel-jobs.js` | 96024 | // 真白面板 · 求职/设置域（纵向拆分） /* exported loadLoop, loadLoopBar, loadTodayBar |
 | `desktop/renderer/panel-react/index.html` | 411 | <!DOCTYPE html> <html lang="zh-CN"> <head> |
 | `desktop/renderer/panel-react/public/mic-worklet.js` | 575 | /* global AudioWorkletProcessor, registerProcessor */ // 麦克风采集 AudioWo |
 | `desktop/renderer/panel-react/src/api.js` | 621 | // React 版面板的数据入口（前端三态并行展示工单任务 2） // 复用渲染层统一 client（api-client.mjs）：端口 |
@@ -326,7 +337,7 @@
 | `desktop/renderer/panel-vue-review/src/useReview.js` | 16646 | // 复习卡业务状态（FSRS 调度可视化） // 数据源：面板环境走 window.kanban.reviewDue/reviewSubm |
 | `desktop/renderer/panel-vue-review/vite.config.js` | 693 | // 独立 Vite 项目（Vue 版复习卡：FSRS 调度可视化） // 生产构建：vite build → dist/（固定产物名 as |
 | `desktop/renderer/panel.css` | 79052 |  /* ===== 字号设计 token（2026-08-27 归一化：13 种 → 5 级）===== */ :root { |
-| `desktop/renderer/panel.html` | 72067 | <!DOCTYPE html> <html lang="zh-CN"> <head> |
+| `desktop/renderer/panel.html` | 72245 | <!DOCTYPE html> <html lang="zh-CN"> <head> |
 | `desktop/renderer/pcm-worklet.js` | 845 | // desktop/renderer/pcm-worklet.js —— AudioWorklet 处理器：采集麦克风 PCM 到主线程  |
 | `desktop/renderer/practice-editor.bundle.js` | 505964 | var PracticeEditor=(()=>{var br=Object.defineProperty;var Nd=Object.ge |
 | `desktop/renderer/practice-editor.ts` | 3717 | // 判题代码编辑器（CodeMirror 6 封装）——三态渲染层共用的唯一编辑器实现 // 为什么单独成文件 + esbuild IIF |
@@ -393,7 +404,7 @@
 | `scripts/download-paraformer.mjs` | 1767 | // scripts/download-paraformer.mjs —— 下载 sherpa-onnx paraformer-zh 离线  |
 | `scripts/electron-e2e.mjs` | 11076 | // E2E 冒烟测试：Electron 桌宠窗口层（Playwright _electron） // 验证：窗口创建 / 渲染进程零未捕获 |
 | `scripts/fixtures/listtree-refs.mjs` | 2582 | // 链表/树题参考解（用于验证 scripts/gen-listtree-tests.mjs 生成的 test_code 是否**判得对* |
-| `scripts/gen-audit-report.mjs` | 8763 | // 生成全量逐文件审计报告：docs/Mashiro-全仓文件审计报告.md + 全量 CSV import { readFileSync |
+| `scripts/gen-audit-report.mjs` | 9274 | // 生成全量逐文件审计报告：docs/Mashiro-全仓文件审计报告.md + 全量 CSV import { readFileSync |
 | `scripts/gen-bench-report.mjs` | 5369 | // 评测可视化报告生成（Phase 评测 W4 §6.1：无前端依赖） // 用法: node scripts/gen-bench-rep |
 | `scripts/gen-challenge-tests.mjs` | 5443 | // 题库 test_code 自动生成：从 CodeTop 题目描述解析示例 → 生成沙箱测试用例 // 覆盖范围：函数题（骨架为 fun |
 | `scripts/gen-listtree-tests.mjs` | 8736 | // 链表/树题 test_code 生成（2026-09-16） // 为什么需要：真实库 448 道 core 题里 167 道没有 t |
@@ -482,7 +493,7 @@
 | `scripts/_verify-vue.mjs` | 1438 | // 验证：tab-review 恢复原生独占（无 Vue 叠加） import { _electron } from "playwrigh |
 | `scripts/_worker-asr-probe.mjs` | 968 | // scripts/_worker-asr-probe.mjs —— 被 Electron 主进程 fork 的 worker：加载 sh |
 
-### tests（213）
+### tests（220）
 | 文件 | 字节 | 首行说明 |
 |---|---|---|
 | `tests/acm-mode.test.mjs` | 10351 | // ACM 模式（标准输入输出判题）回归护栏 // 背景：秋招笔试（牛客/赛码等）绝大多数是 ACM 模式——自己读输入、自己输出、多组用 |
@@ -521,6 +532,7 @@
 | `tests/dev-history-guide.test.mjs` | 5042 | // dev-history-guide 技能测试：三源读取（git/opencode/DSH）+ 生成编排 + 红线（只读/不读凭据/截断 |
 | `tests/discover.test.mjs` | 4747 | // discover 管线阶段测试：collectPostsStage（列表提取/去重/历史过滤/AI挑帖）+ classifyStage |
 | `tests/dreaming.test.mjs` | 9866 | // dreaming.mjs 单测：候选收集（origin 门禁）/ 加权筛选 / 巩固流程（真实临时 DB + 注入 fake LLM） |
+| `tests/egress-policy.test.mjs` | 3152 | // 出境策略单测：端点地域分类 + all/no-overseas/local-only + 显式白名单 import test, { a |
 | `tests/emotions.test.mjs` | 1003 | // emotions.ts 单测 import { test } from "node:test"; import assert from |
 | `tests/error-text.test.mjs` | 2731 | // 产品化 P0-4 护栏：错误文案上屏前脱水。 // 锁死：① 中文人话原样透传（保护 readiness 域既有的人话断言）；② 英文 |
 | `tests/eval-metrics.test.mjs` | 6364 | // 评测指标层单测（Phase 评测 W2）：eval-cost 汇总 / eval-summary CSV / bench-compar |
@@ -557,6 +569,7 @@
 | `tests/lane.test.mjs` | 2390 | // lane.ts 测试：串行执行/错误隔离/状态 // 2026-09：用 createLane 独立实例——lane 是全局单例，测试 |
 | `tests/learning-plan.test.mjs` | 13016 | // learning-plan.mjs 单测：长期学习计划引擎（计划 CRUD / 事件流 / scope 归属 / 趋势聚合 / 通用反 |
 | `tests/learning.test.mjs` | 4348 | // learning 模块单测：清单读取 / 版本检测（mock fetch-page + 临时 DB）/ registry 兜底 / 项 |
+| `tests/llm-egress-pii.test.mjs` | 3739 | // LLM 出站控制回归：出境策略阻断（不发 fetch + 记安全事件）；MIANSHI_MASK_PII=1 时请求体脱敏 impor |
 | `tests/llm-provider-headers.test.mjs` | 5252 | // provider 自定义请求头 + 端点去重回归（opencode go 通道要求 x-opencode-session 才能路由）  |
 | `tests/llm-retry.test.mjs` | 9000 | // llm.mjs 空响应重试测试：网关偶发 HTTP 200 + 空 content → llmChat 应自动重试 import {  |
 | `tests/llm-utils.test.mjs` | 1918 | // llm.mjs 纯函数单测：extractJson / getReplyText import { test } from "node |
@@ -576,6 +589,7 @@
 | `tests/output-import.test.mjs` | 3242 | // tests/output-import.test.mjs —— 手动导入面经落盘单测（临时目录隔离） import { mkdtemp |
 | `tests/panel-challenges.test.mjs` | 16567 | // tests/panel-challenges.test.mjs —— 手写题库面板功能（搜索/状态筛选/懒加载/编辑器高亮） // 背 |
 | `tests/panel-chat-session.test.mjs` | 2692 | // 对话多会话回归：修「永远是同一个 default 会话」——启动应恢复最近/上次会话并载入其消息； // 点「新对话」应生成独立 se |
+| `tests/panel-dashboard-security.test.mjs` | 2182 | // 驾驶舱安全块回归：显示哈希链完整性 + 近 7 天事件计数 + 最近事件（脱敏） import test from "node:tes |
 | `tests/panel-dashboard-weekly.test.mjs` | 2769 | // 驾驶舱周回顾 UI 回归：P2 周回顾后端原本无前端入口——切到驾驶舱应拉取 /api/weekly/review 并渲染 // 三项 |
 | `tests/panel-dom-consistency.test.mjs` | 9324 | // tests/panel-dom-consistency.test.mjs —— 面板 JS 元素引用 ↔ HTML 实际元素一致性 / |
 | `tests/panel-focus-jsdom.test.mjs` | 4420 | // tests/panel-focus-jsdom.test.mjs —— 专注监督 + 面板基础交互 jsdom 回归测试 // 背景： |
@@ -595,6 +609,7 @@
 | `tests/permission.test.mjs` | 12172 | // 权限门禁测试：审批状态机 + agent 接入（mock LLM 驱动） import { test, beforeEach, aft |
 | `tests/personal-projects-learn.test.mjs` | 7966 | // 工单任务 1/2/4：subagent task 八股提取 + 学习文档存档（独立文件——mockLLM 必须在 import 前，  |
 | `tests/personal-projects.test.mjs` | 7634 | // tests/personal-projects.test.mjs —— 个人项目档案上下文注入单测 // 背景：清单"简历项目"条目讲 |
+| `tests/pii-mask.test.mjs` | 1634 | // PII / 密钥脱敏单测：手机号/邮箱/身份证/API Key/Bearer 被替换为占位符；普通文本与时间戳不误伤 import t |
 | `tests/pipeline.test.mjs` | 2181 | // pipeline 管线测试：顺序执行/中间产物/错误处理（fatal vs 非 fatal）+ discover 阶段函数 impor |
 | `tests/plan-store.test.mjs` | 4990 | // 编排能力缺口工单 T1：PlanStore 计划状态机（创建/确认/推进/取消/恢复 + 门禁） import { test, bef |
 | `tests/platform-accounts.test.mjs` | 3566 | // 平台账号配置单测：读写/默认值/频率限制/投递计数（临时文件隔离） import { test, before, after } fr |
@@ -606,6 +621,7 @@
 | `tests/practice-phone-review.test.mjs` | 5019 | // 手机评分回流 → 桌面推荐排序。 // // 真实缺陷：桌面发布的卡 sourceId 是 "practice:phone_targe |
 | `tests/preload-stream-events.test.mjs` | 4238 | // preload 流式桥回归护栏（闭环清查）：SSE 事件必须按类型送到正确的回调 // 背景：streamPromise 把 type |
 | `tests/preset-skills.test.mjs` | 4944 | // 预设技能测试：5 个内置技能加载/形态/工具路由/mock LLM 跑通 import { test, before, after } |
+| `tests/privacy-center.test.mjs` | 3235 | // 数据主体权利：导出不含 settings/密钥；清除必须 confirm="DELETE" 且写安全事件 import test, { |
 | `tests/project-deep-dive.test.mjs` | 8851 | // 工单「仓库证据与项目拷打」交付三回归：从文档进入追问与复测 // // 验收口径（对照工单原文）： |
 | `tests/project-doc.test.mjs` | 7406 | // project-doc skill 测试：分步生成 / 源码外信息注入 / 打磨循环 / 覆盖校验 / 缩水保护 // mockLLM |
 | `tests/project-evidence.test.mjs` | 9951 | // 工单「仓库证据与项目拷打」交付二回归：证据整理 → 学习文档 // // 验收口径（对照工单原文）： |
@@ -644,14 +660,16 @@
 | `tests/review-routes.test.mjs` | 4538 | // review 路由契约测试（TS 升级发现并修复的真实缺陷回归护栏） // 缺陷：/api/review/feedback 与 /ap |
 | `tests/review-terminal-states.test.mjs` | 5292 | // 复习终态回归护栏（闭环清查）：错题本门槛与重练队列终态 // 背景：① 错题本 SQL 曾排除"首刷那次答错" → 门槛被抬成"要错  |
 | `tests/review.test.mjs` | 24511 | // review.mjs 单测：FSRS 复习卡调度（临时 DB 隔离） import { test, beforeEach, after |
-| `tests/routes-registry.test.mjs` | 7284 | // 路由注册表回归测试：把 widget.mjs 的全部域路由注册到 fake router， // 断言关键路径齐全（防纵向拆分再次丢路 |
+| `tests/routes-registry.test.mjs` | 7439 | // 路由注册表回归测试：把 widget.mjs 的全部域路由注册到 fake router， // 断言关键路径齐全（防纵向拆分再次丢路 |
 | `tests/rss.test.mjs` | 6314 | // RSS 聚合测试：fetchRss（假 parser 注入）+ buildDigest（LLM 注入：成功/失败/垃圾/去重/上限）  |
 | `tests/sandbox-listtree-helpers.test.mjs` | 3988 | // 链表/树沙箱构造器 护栏（2026-09-16）：__buildListNode__/__listToArray__/__buildT |
 | `tests/sandbox.test.mjs` | 9480 | // 判题沙箱测试（第二轮任务 ③：最危险组件补盲区） // lib/sandbox-runner.ts（worker 线程）+ lib/s |
 | `tests/scenarios.test.mjs` | 5991 | // 场景装配单测（Phase P1）：事件→场景匹配/优先级/兜底/切换幂等/状态持久化 import { test } from "no |
 | `tests/scheduler.test.mjs` | 15501 | // scheduler.mjs 单测：持久化定时任务（临时 DB + 注入时钟 + 注入 executes，全离线，无真实定时器） imp |
 | `tests/scoring-rubric-synonyms.test.mjs` | 2627 | // 判分器误判修复回归（来自 P1 人工标注样本）： // ① 中英等价答法（microtask/macrotask）不能被通用规则判成漏 |
+| `tests/security-events.test.mjs` | 3622 | // 安全事件台账 + 哈希链回归：追加记录、脱敏、汇总、篡改定位、MCP 门控接入、自检安全项 import test, { before |
 | `tests/security-modules.test.mjs` | 3017 | // 安全模块最小用例集（测试与 CI 工单任务 3①）：win-toast 注入 / chrome-cookies 失败可见 / eval |
+| `tests/security-privacy-routes.test.mjs` | 3767 | // 安全/隐私路由闭环：GET /api/security/report、GET /api/privacy/export、POST /ap |
 | `tests/self-assess.test.mjs` | 4918 | // 薄弱点闭环工单任务 1：知识树三档自评摸底测试 // 覆盖：自评"不会"写入薄弱点+入清单 / "一般"写掌握度 / "熟悉"不采信（ |
 | `tests/self-check.test.mjs` | 8657 | // 系统自检测试：表堆积自动清理 / 产出污染检测 / 巡检停摆 / LLM 失败率 / 错误日志 / 正常态 import { test |
 | `tests/short-interview-grading.test.mjs` | 6314 | // 短面试判分回归：3 个人工审过的考点 × 三类答案（正确改述 / 只答一半 / 明确答反）。 // 要求：正确改述必须判过（不能只认原 |

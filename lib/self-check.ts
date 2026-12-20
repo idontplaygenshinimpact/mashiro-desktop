@@ -15,6 +15,7 @@ import { readFileSync, existsSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { hoursSinceLastBackup, getLastBackupOutcome } from "./backup.mjs";
 import { errMsg } from "./text-utils.ts"; // 技术债 L3 同类收敛：错误转字符串单点
+import { verifySecurityChain } from "./security-events.ts";
 
 /** 单条检查结论（面板逐项展示） */
 export interface SelfCheckItem {
@@ -223,6 +224,18 @@ export function runSelfCheck({ now = Date.now(), outputDir = OUTPUT_DIR }: { now
     }
   } catch (e) {
     warn("数据备份", `检查失败: ${errMsg(e).slice(0, 60)}`);
+  }
+
+  // ---------- 9) 安全审计链完整性（安全事件 append-only 哈希链被改动 → 立即报告） ----------
+  try {
+    const chain = verifySecurityChain();
+    if (!chain.ok) {
+      warn("安全审计链", `安全事件哈希链校验失败${chain.brokenAt ? `（断点 id=${chain.brokenAt}）` : ""}：${chain.reason || "疑似被改动"}`, false);
+    } else {
+      okc("安全审计链", `完整性通过（${chain.total} 条事件）`);
+    }
+  } catch (e) {
+    warn("安全审计链", `检查失败: ${errMsg(e).slice(0, 60)}`);
   }
 
   return {

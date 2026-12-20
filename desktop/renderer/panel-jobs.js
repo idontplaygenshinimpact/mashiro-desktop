@@ -809,10 +809,38 @@ async function loadWeeklyReview() {
   }
 }
 
+// ============ 安全与审计（哈希链完整性 + 近 7 天事件摘要） ============
+async function loadSecurityReport() {
+  const box = $("dashboard-security");
+  if (!box) return;
+  try {
+    const r = await fetch(API_BASE + "/api/security/report?days=7");
+    const j = await r.json();
+    if (!j?.ok) { box.innerHTML = `<div class="empty-hint">安全报告暂不可用：${esc(String(j?.error || "无数据"))}</div>`; return; }
+    const chain = j.chain || {};
+    const sev = j.bySeverity || {};
+    const recent = Array.isArray(j.recent) ? j.recent : [];
+    const SEV_LABEL = { info: "信息", warn: "警告", critical: "严重" };
+    box.innerHTML = `
+      <div style="font-size:11px;color:#6a6790;margin:6px 0;">🛡️ 安全与审计（近 ${esc(String(j.windowDays ?? 7))} 天）· 事件哈希链 ${chain.ok ? "✅ 完整" : "❌ 异常"}（${Number(chain.total) || 0} 条）</div>
+      <div class="stats-row">
+        <div class="stat-chip">近7天事件 <b>${Number(j.total) || 0}</b></div>
+        <div class="stat-chip">警告 <b>${Number(sev.warn) || 0}</b></div>
+        <div class="stat-chip">严重 <b>${Number(sev.critical) || 0}</b></div>
+        <div class="stat-chip">信息 <b>${Number(sev.info) || 0}</b></div>
+      </div>
+      ${recent.length ? recent.slice(0, 6).map((e) => `<div style="font-size:11px;color:#6a6790;line-height:1.7;">· ${esc(new Date(Number(e.ts) || 0).toLocaleString("zh-CN"))} · ${esc(SEV_LABEL[e.severity] || String(e.severity || ""))} · ${esc(String(e.category || ""))}/${esc(String(e.event || ""))}${e.toolName ? ` · ${esc(String(e.toolName))}` : ""}${e.detail ? `：${esc(String(e.detail).slice(0, 90))}` : ""}</div>`).join("") : '<div class="empty-hint">暂无安全事件</div>'}
+      ${chain.ok === false ? `<div class="rd-alert rd-alert-warn" style="margin-top:4px;">哈希链断点 id=${esc(String(chain.brokenAt ?? "?"))}：${esc(String(chain.reason || ""))}</div>` : ""}`;
+  } catch (e) {
+    box.innerHTML = `<div class="empty-hint">安全报告加载失败：${esc(String(e?.message || e))}</div>`;
+  }
+}
+
 // ============ 求职驾驶舱（本周总览 + 7 天活动 + 累计进度 + 周报建议） ============
 async function loadDashboard() {
   loadAgentTimeline(); // Agent 会话投入区块（独立接口，不阻塞求职部分）
   loadWeeklyReview();  // 周回顾区块（独立接口，失败不影响主驾驶舱）
+  loadSecurityReport(); // 安全与审计区块（独立接口，失败不影响主驾驶舱）
   try {
     const r = await fetch(API_BASE + "/api/dashboard");
     const j = await r.json();
