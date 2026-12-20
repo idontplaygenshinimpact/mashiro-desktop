@@ -16,7 +16,7 @@ const DAY = (n) => {
 
 beforeEach(async () => {
   await clearAllTables();
-  for (const t of ["daily_action_log", "retest_tasks", "retest_attempts", "readiness_gaps", "target_roles"]) {
+  for (const t of ["daily_action_log", "recommendation_events", "retest_tasks", "retest_attempts", "readiness_gaps", "target_roles"]) {
     try { db.exec(`DELETE FROM ${t}`); } catch { /* ignore */ }
   }
   db.prepare(`INSERT INTO target_roles (id,company,title,jd_text,created_at) VALUES (?,?,?,?,?)`)

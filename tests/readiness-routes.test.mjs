@@ -100,7 +100,7 @@ function restoreV8() {
 beforeEach(async () => {
   await clearAllTables();
   db.exec("DELETE FROM challenges"); // clearAllTables 不含 challenges（实测）
-  for (const t of ["target_roles", "readiness_gaps"]) {
+  for (const t of ["target_roles", "readiness_gaps", "recommendation_events"]) {
     try { db.exec(`DELETE FROM ${t}`); } catch { /* 上个用例可能删过表 */ }
   }
   resetMemoryState(memory);
@@ -372,6 +372,9 @@ test("S2：POST /today/complete 落库 → GET /today 回显 done=true，且不�
   const point = before.json.items[0]?.point;
   assert.ok(point, "今日清单应有条目");
   assert.equal(before.json.items[0].done, false, "初始未勾选");
+  // 推荐曝光埋点：展示今日清单即写入 recommendation_events（周回顾指标①的真实分母）
+  const exposure = db.prepare("SELECT COUNT(*) n FROM recommendation_events WHERE role_id=? AND point=?").get(roleId, point);
+  assert.equal(Number(exposure?.n || 0), 1, "今日清单展示应记一条曝光（role+point+day 幂等）");
 
   const done = await call("/api/readiness/today/complete", { method: "POST", body: { roleId, point, done: true } });
   assert.equal(done.status, 200, done.raw);

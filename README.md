@@ -1,25 +1,56 @@
 # 真白 · Mashiro Desktop（mashiro-desktop）
 
-> 🎀 **面试陪练桌面 agent**：宿主「真白」+ 插件「面试陪练」。
-> 告诉它你的目标岗位，它帮你找出还差什么，每天给你该练的，练完把薄弱点记下来——**下次专挑这些问你**。
-> 真白是 Electron 桌宠宿主（Live2D / 语音 / 面板框架 / 设置中心），面试陪练是跑在宿主上的能力插件（面经采集 / 模拟面试 / 学习清单 / 复习卡 / 题库 / 知识库 / 对话 agent / 就绪度闭环）。
-> 2026-08 起升级为**事件驱动自主桌宠**：感知（Claude Code 会话 watcher）→ 决策（自主规则引擎）→ 装配（场景技能子集）→ 表达（气泡/语音），并落地 **API 契约层（zod）与双层 AI 评测体系（真实消融基线）**。
-> 2026-09 起：**渲染层三态并行**（原生 / React / Vue 同屏可切 + dist 体积实测对比 + 两侧全 Tab 渲染护栏）、**UI 质量机器指标门禁**（8 类指标归零）、**本地 ASR 长音频分段识别**（实测 CER 4.1% → 0%）、**全量 TS 迁移完成**（实现全在 `.ts`，`.mjs` 只剩同名一行桶 → 插件协议 / Electron 入口 / `#lib/*` 调用方零改动；三条 tsc 门禁 + 每模块一提交）。
+**Mashiro 是一个本地优先的求职备考教练。** 在 Windows 桌面端选定目标岗位，Mashiro 用岗位要求和你的练习记录推荐下一步。答漏的考点可以安排定点复测，手机复习的评分也会回到桌面，影响后续推荐。
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE) [![CI](https://github.com/idontplaygenshinimpact/mashiro-desktop/actions/workflows/ci.yml/badge.svg)](https://github.com/idontplaygenshinimpact/mashiro-desktop/actions/workflows/ci.yml) [![npm](https://img.shields.io/npm/v/mashiro-mcp?color=cb3837&label=mashiro-mcp)](https://www.npmjs.com/package/mashiro-mcp) ![Node](https://img.shields.io/badge/Node-%3E%3D22-5fa04e) ![Tests](https://img.shields.io/badge/tests-1231%2B-8a5adc) ![Platform](https://img.shields.io/badge/Windows-10%2F11-0078d6)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE) [![CI](https://github.com/idontplaygenshinimpact/mashiro-desktop/actions/workflows/ci.yml/badge.svg)](https://github.com/idontplaygenshinimpact/mashiro-desktop/actions/workflows/ci.yml) [![npm](https://img.shields.io/npm/v/mashiro-mcp?color=cb3837&label=mashiro-mcp)](https://www.npmjs.com/package/mashiro-mcp) ![Node](https://img.shields.io/badge/Node-%3E%3D22.18-5fa04e) ![Platform](https://img.shields.io/badge/Windows-10%2F11-0078d6)
+
+## 项目现状
+
+2026-12-20 更新。桌面端已接入按岗位备考、仓库证据项目追问、手机评分回流、岗位候选题与周回顾；对话支持多会话；安全侧有端点出境策略、出站脱敏、隐私导出/清除与安全事件哈希链。Android 有包含短面试与复测入口的调试包。案例页、复现说明和讲稿已归档。
+
+| 模块 | 当前能力 | 验收证据 |
+|---|---|---|
+| **桌面备考** | 已有面经采集、知识库、模拟面试和专项练习。粘贴 JD 后按考点显示原句、最近练习证据和推荐理由。未测考点有匹配题时可直接摸底，15 分钟模式会挑一项可开始的练习。 | 同一学习记录换两份 JD，首选任务随岗位变化。面试、专项练习与复测记录可用于后续推荐。[阶段 0–1 验收](docs/备考教练功能扩展-阶段0-1-验收记录.md) |
+| **仓库证据与项目追问** | 按文件行范围分块分析仓库，失败分组可补跑，缓存随仓库版本变化。学习文档引用由主流程检查文件及行范围，未能定位的结论留待核对。项目追问根据文档证据列判据，漏点可加入定点复测。 | 三层追问与三条源码引用已人工核对；漏点重复加入只保留一条活动任务。真实模型全量生成与 Electron 实操待验（单步真实生成草稿见 `data/p0-acceptance/real-docgen-draft.md`）。[P0 验收](docs/Mashiro-备考教练P0-验收记录.md) |
+| **Android 与桌面同步** | Android 有今日、复习卡、记录三个页面，支持离线卡片评分、联网补传、短面试和漏点复测。桌面按稳定题目 ID 消费评分，未掌握的题可以升到推荐前列，同一考点的复测任务可归并。 | 接口与 Electron 端到端 26/26 通过；模拟环境（持久化 profile 强杀恢复 + 自签 HTTPS + 旧 WebView 降级）11/11 通过。飞行模式/强杀重开/录屏的物理真机复验仍待有设备环境确认。[双端验收](docs/工单-手机评分回流与漏点归并-验收记录.md) |
+| **岗位候选题与周回顾** | 从岗位缺口生成候选题：题库匹配取测试断言作判据，无匹配则拟写并标「待核对」；采纳 → 入题库 → 作答结果自动写回原考点。周回顾展示三项指标（推荐后开始练习 / 到期复测完成 / 完成复测通过）与已练/仍漏答/已验证记录；推荐曝光记入 `recommendation_events`（v15），无曝光数据时退回近似口径并标注。 | 候选与复测脚本通过；`tests/recommendation-exposure.test.mjs`；真实面经抓取与一周自然观察待验。[P1 验收](docs/Mashiro-备考教练P1-验收记录.md) · [P2 验收](docs/Mashiro-备考教练P2-验收记录.md) |
+| **本机 Agent 伴侣** | 桌宠汇总 DSH、OpenCode、Codex 与 Claude Code 的本地会话。驾驶舱能回看时间线、处理提醒或关联任务。并行会话分别限频，勿扰结束后可收到一条汇总。 | 四源真实数据只读回填 615 会话；两路并发时间线查询互不串扰；逐源明细由 `scripts/verify-agent-sources.mjs` 复跑。[陪伴验收](docs/Mashiro-数据回流与本机Agent陪伴-验收记录.md) |
+| **安全与隐私底座** | 安全事件哈希链（可定位篡改）+ 自检项 + `/api/security/report`；`MIANSHI_EGRESS_POLICY` 模型端点出境策略；`MIANSHI_MASK_PII=1` 出站脱敏；`/api/privacy/export`（排除 settings/密钥）与 `/api/privacy/clear`（需 `confirm="DELETE"`）；驾驶舱安全块。 | 8 个安全/隐私回归文件覆盖；口径与未做项见 [安全设施与风控方案](docs/Mashiro-安全设施现状与风险管控方案-20261220.md)。 |
+| **工程质量与产品审计** | 全仓逐文件审计（703 文件 / 148 个 lib 实现 / 163 条路由 / 214 个测试文件）；无 UI 调用方路由均为内部/自动化/框架调用，无 DEAD 功能断点；判分校准集 25 条 + 回归门禁；对话支持多会话并记住上次会话。 | [全仓审计报告](docs/Mashiro-全仓文件审计报告.md) · [产品问题与解决方法](docs/Mashiro-产品问题与解决方法-20261220.md) |
+
+**当前待办（均需真实环境或自然时间，不伪造结论）**：
+
+1. 最新 APK 的物理真机全流程与录屏（本环境无 adb/设备；模拟环境已覆盖逻辑链路）。
+2. 真实模型全量学习文档生成与 Electron 三层追问实操（单步真实生成已留证，全量长链未完成）。
+3. 真实面经抓取（需 cookie/网络环境）与四种 Agent 来源逐源留证。
+4. 连续使用一周后的周回顾真实数据（当前为可控时间构造样例）。
+5. 把真实用户作答（脱敏）补进判分校准集，观察真实误判率。
+
+### 从这里打开
+
+- [桌面安装与启动](#快速开始)
+- [作品集案例页（本地浏览器打开）](docs/portfolio/index.html) · [演示启动、APK 下载与复现](docs/春招作品集-启动与复现.md) · [90 秒视频分镜](docs/春招作品集-90秒视频分镜.md)
+- [评分回流前的桌面推荐](docs/assets/phone-review/01-before-review.png) · [评分回流后的桌面推荐](docs/assets/phone-review/02-after-review.png)
+- [自动化命令与历史测量](#工程质量门禁)
+- [产品问题与解决方法](docs/Mashiro-产品问题与解决方法-20261220.md) · [产品差异与竞品对标](docs/Mashiro-产品差异与竞品对标-20261220.md) · [安全设施与风控方案](docs/Mashiro-安全设施现状与风险管控方案-20261220.md)
+
+**本地复跑（2026-12-20）**。`npm test` 全绿（最新数字见[工程质量门禁](#工程质量门禁)）；`npm run lint`、`npm run typecheck`、`npm run typecheck:desktop` 均 0；`npm run verify:card-sync-e2e` 通过；`node --experimental-strip-types scripts/verify-mobile-sim.mjs` 11/11。**注意**：宿主若预设 `NODE_TLS_REJECT_UNAUTHORIZED=0`，2 项 TLS 测试会假红，请用 `env -u NODE_TLS_REJECT_UNAUTHORIZED npm test`。
 
 ---
 
 ## 架构：宿主 + 插件 + 事件驱动内核
 
+本节中的 8–9 月计数、体积和评测数据为当时的工程快照。当前双端能力与验收进展见[项目现状](#项目现状)；2026-12 新增的产品问题修复（推荐曝光埋点、判分校准集）与安全隐私底座见[产品问题与解决方法](docs/Mashiro-产品问题与解决方法-20261220.md)与[安全设施与风控方案](docs/Mashiro-安全设施现状与风险管控方案-20261220.md)。
+
 | 层 | 内容 | 状态 |
 |---|---|---|
 | **真白（宿主）** | Electron 透明窗口 + Live2D 真白、点击对话（短句日语语音）、气泡提醒、全屏自动隐藏、托盘常驻、设置中心、本地 ASR 语音输入（**开机自启尚未实现**——不写注册表，见路线图） | ✅ 核心 |
-| **面试陪练（插件①）** | 面经爬取 / 学习闭环 / 专项练习 / 模拟面试 / 求职闭环 / 知识库 / 对话 agent / 学习计划引擎（12 个业务路由域） | ✅ 内置（plugins/job-hunter） |
-| **事件驱动内核** | 事件总线 + 自主决策（off/notify/full 三级刹车）+ CC 会话 watcher（Claude Code 伴侣）+ 场景技能装配 | ✅ P0+P1 已接线 |
-| **契约层（Phase 2）** | zod 契约：**20 条路由**挂 input/output 校验（`withContract`）+ SSE 事件 union + preload/renderer 类型化（`kanban-api.d.ts` **83 个接口方法**，preload 以该类型 expose，checkJs 校验）+ 117 处硬编码收编；护栏 `tests/routes-registry.test.mjs`（路由总数 + 契约覆盖率）与 `tests/contracts.test.mjs`（400/500 语义） | ✅ |
+| **面试陪练（插件①）** | 面经爬取 / 学习闭环 / 专项练习 / 模拟面试 / 求职闭环 / 知识库 / 对话 agent / 学习计划引擎 / 岗位就绪度与候选题 / 周回顾（plugins/job-hunter/routes 共 19 个路由文件） | ✅ 内置（plugins/job-hunter） |
+| **事件驱动内核** | 事件总线 + 自主决策（off/notify/full）+ 多源 Agent 会话感知 + 场景技能装配 | ✅ 已接线 |
+| **跨端同步** | 独立 SQLite 同步服务 + HTTPS / Bearer 鉴权 + 增量游标和版本冲突处理。Android 端用 IndexedDB 排队补传，桌面增量消费评分并更新今日清单。 | ✅ 接口与 Electron 端到端已验收 |
+| **契约层（Phase 2）** | zod 契约：**47 条路由**挂 input/output 校验（`withContract` 调用 47 处）+ SSE 事件 union + preload/renderer 类型化（`kanban-api.d.ts` **88 个接口方法**，preload 暴露 88 个键且双向一致，checkJs 校验）+ 117 处硬编码收编；护栏 `tests/routes-registry.test.mjs`（路由总数 + 契约覆盖率）与 `tests/contracts.test.mjs`（400/500 语义） | ✅ |
 | **双层评测（Phase 评测）** | Layer A 真实模型基线 + Layer B mock agent 机制；数据集治理（sha256）/ 成本延迟指标 / 分层回归门禁 / 消融基线 / 每周评测 workflow（机制已接线；**尚未产出真实徽章与趋势**——`<!-- EVAL_BADGE -->` 仍为空、`benchmark/trend.svg` 未入库，需带 `DEEPSEEK_API_KEY` secret 跑一周） | ✅ 机制 |
-| **三态渲染层** | **9 个 Tab × 原生 / React / Vue 三态并行**（含 2026-09-16 新增的「专项练习」：三态统一 CodeMirror 6 判题编辑器）（同一 preload IPC 桥 + 同一业务层零改动）；三态对比卡（dist 实测 2026-09-16，含三态 CodeMirror 判题编辑器：原生 376.8KB / React 748.6KB / Vue 669.2KB）；**两侧全 Tab 渲染护栏**（`tests/react-tabs.render.test.mjs` + `tests/vue-tabs.render.test.mjs`：按 tab 挂载 → 数据等价 → 特色标注 → UI 不变量 → 对称卸载） | ✅ 矩阵 8×2 满格 |
+| **三态渲染层** | **9 个 Tab × 原生 / React / Vue 三态并行**（含 2026-09-16 新增的「专项练习」：三态统一 CodeMirror 6 判题编辑器）（同一 preload IPC 桥 + 同一业务层零改动）；三态对比卡（2026-12-20 实测 dist，含三态 CodeMirror 6 判题编辑器：原生 526.1KB / React 750.7KB / Vue 673.8KB）；**两侧全 Tab 渲染护栏**（`tests/react-tabs.render.test.mjs` + `tests/vue-tabs.render.test.mjs`：按 tab 挂载 → 数据等价 → 特色标注 → UI 不变量 → 对称卸载） | ✅ 矩阵 9×2 满格 |
 | **工程门禁** | **三条 tsc（宽松 checkJs + strict 含 lib/plugins/desktop + desktop 主进程）0 错误** + eslint **0 error 0 warning** + **1231 用例全绿**（1192 单元 + 39 集成）+ 渲染产物内容哈希新鲜度 + node:test 协议通道守卫 + UI 8 类机器指标巡检 + 本地 ASR 分段回归；**全量 TS 迁移已完成**（`lib` 122 `.ts` / `plugins` 14 `.ts` / `desktop` 11 `.ts`，实现全在 `.ts`，`.mjs` 只剩同名一行桶 → 调用方/插件协议/Electron 入口零改动；每模块一提交） | ✅ |
 
 **面试陪练（插件①）能力一览**：
@@ -29,11 +60,11 @@
 | **爬取引擎** | 自动逛牛客/掘金/CSDN，抓取前端 & AI Agent 面经/笔试题，AI 筛选出**具体题目**并完整讲解（结论/原理/JS实现/边界），归档 Markdown |
 | **学习闭环** | 从产出提炼"优先学习清单" → 勾选完成 → 复盘出题 → 判分 → 错题自动进入**薄弱点**，下次优先学；FSRS 间隔复习 + 选择题自测 + 到期提醒 |
 | **学习计划引擎** | 任意"学一段长时间内容"→ 计划实体 + 学习事件流（唯一事实源）+ 趋势聚合 + 即时反馈（与判题/复习/清单解耦的通用引擎） |
-| **专项练习** | 牛客 TOP101 算法题 + **手写/算法题库 448 道**（281 道带自动判题测试，worker 沙箱隔离；答错回流薄弱点与复习卡） |
+| **专项练习** | 牛客 TOP101 算法题 + **手写/算法/ACM 题库 463 道**（核心 448 + ACM 15；281 道带自动判题测试，其中 154 道可提取 `__assert__` 断言作候选题判据；worker 沙箱隔离；答错回流薄弱点与复习卡） |
 | **模拟面试** | **面试官 agent 化**（出题前可检索题库/知识库/薄弱点；**出题依据只有简历**——本地项目源码不进面试上下文，和真实面试官一样看不到你的代码）+ 五维评分 + 追问深挖（**明确说"忘了/不会"就换题**，不硬追同一题）+ **动态轮数**（薄弱点未考完自动加试）+ 复盘报告回流；**手写轮给代码编辑器**（行号 / 等宽 / Tab 缩进 / Enter 自动缩进，不再是纯文本框）；**语音答题**（🎙️ 说答案 → 本地 ASR 转写回填，长回答自动分段识别）；**继续上一场**（关面板不丢进度）+ 历史复盘回看 |
-| **对话闭环** | 对话 agent（**38 个内置工具** + 13 个 MCP 工具 + 技能工具，权限分级审批）——可反哺学习清单、建复习卡、挂学习任务；**多会话**隔离；上下文压缩 + 追问语义缓存 |
+| **对话闭环** | 对话 agent（**39 个内置工具** + 13 个 MCP 工具 + 技能工具，权限分级审批）——可反哺学习清单、建复习卡、挂学习任务；**多会话**隔离；上下文压缩 + 追问语义缓存 |
 | **求职闭环** | 简历 → 方向画像 → 岗位匹配/投递 → 笔试日程 → 面试邀约（邮箱自动识别）→ 全节点回流（规则引擎给"现在最该做什么"） |
-| **本地知识库** | 讲解文档**段落级索引**（本机实测 147 篇 → 1478 段，追问段单独入库并加权）：**混合检索 = FTS5 trigram BM25 + bge-small-zh 向量余弦 → RRF 融合**，`bge-reranker-base` 交叉编码器精排（路由已就绪，UI 未接）；自建 20 题评测：整句短语 0% → 纯关键词 35% → **混合 55%**（`node scripts/kb-eval.mjs` 可复跑）；对话/复习/出题可引用关键词索引 |
+| **本地知识库** | 讲解文档**段落级索引**（本机实测 147 篇 → 1478 段，追问段单独入库并加权）：**混合检索 = FTS5 trigram BM25 + bge-small-zh 向量余弦 → RRF 融合**，`bge-reranker-base` 交叉编码器精排（原生知识库面板已接精排检索、段落索引统计与追问转复习卡；React/Vue 版知识库未接精排）；自建 20 题评测：整句短语 0% → 纯关键词 35% → **混合 55%**（`node scripts/kb-eval.mjs` 可复跑）；对话/复习/出题可引用关键词索引 |
 | **Agent 投入统计** | 把多源 agent 会话（DSH / OpenCode / Codex / Claude Code）沉淀成**会话时间线 + 项目覆盖时段 + 轮次/工具调用**，驾驶舱 Tab 可看可截图——本机实测近 90 天：**764 会话 / 覆盖 256.5h / 活跃 45 天 / 14655 轮 / 15003 次工具调用 / 15 个项目** |
 
 **事件驱动自主（P0+P1，2026-08 落地）**：
@@ -67,23 +98,23 @@
 
 | 入口 | 文件 | 职责 / 为什么读它 |
 |---|---|---|
-| Electron 主进程 | `desktop/main.ts`（`main.mjs` 为一行桶） | 窗口/托盘/**70 个 IPC 通道**（`safeHandle`）/本地 ASR worker 串行与超时/语音播放/widget 守护接线；渲染层的唯一 IPC 面在 `desktop/preload.js`（类型声明 `desktop/kanban-api.d.ts`，**72 个方法**，checkJs 校验实现一致） |
+| Electron 主进程 | `desktop/main.ts`（`main.mjs` 为一行桶） | 窗口/托盘/**78 个 IPC 通道**（`safeHandle`）/本地 ASR worker 串行与超时/语音播放/widget 守护接线；渲染层的唯一 IPC 面在 `desktop/preload.js`（类型声明 `desktop/kanban-api.d.ts`，**88 个方法**，checkJs 校验实现一致） |
 | 后台数据服务 | `widget.mjs` | HTTP :8899：Bearer 鉴权/CORS/健康检查 + 路由分发（`lib/routes/router.ts`）+ **33 处定时器注册**（18 个周期 `registerInterval` + 15 个启动首跑 `registerTimer`：巡检/邮件/复习到期/岗位截止/RSS 摘要/专注收尾/RAG 增量/自检/备份/弱合并/日程提醒…，退出统一清理）+ 事件内核接线；进程级兜底日志与单实例语义在这里 |
-| 路由域 | `lib/routes/core.ts`（核心域）+ `plugins/job-hunter/routes/*.ts`（12 域） | **155 条路由**按域注册；契约运行时 `lib/routes/contract.ts`：`readBodyJson`（413/400 语义）/`withContract`（input 400 VALIDATION_ERROR → output 500 SCHEMA_MISMATCH）/`createSSEPush`（`data: JSON` + 心跳 + 可选事件校验） |
+| 路由域 | `lib/routes/core.ts`（核心域）+ `plugins/job-hunter/routes/*.ts`（19 个路由文件） | **163 条路由**按域注册；契约运行时 `lib/routes/contract.ts`：`readBodyJson`（413/400 语义）/`withContract`（input 400 VALIDATION_ERROR → output 500 SCHEMA_MISMATCH）/`createSSEPush`（`data: JSON` + 心跳 + 可选事件校验） |
 | 契约层 | `lib/contracts/*.ts` | zod schema 唯一事实源（`common/chat/interview/review/study/sse/misc`），前后端共用；SSE 事件是 discriminated union |
-| 对话 agent | `lib/agent.ts` + `lib/tools/{schemas,impl,impl-*,exec-tools,mcp}.ts` | **38 个内置工具**（schema / 实现 / 分发三层拆）+ 权限分级审批 + 工具结果 >8K 落盘预览（`read_tool_result` 回读）+ MCP 工具惰性接入与同名自环去重 + 上下文压缩 |
+| 对话 agent | `lib/agent.ts` + `lib/tools/{schemas,impl,impl-*,exec-tools,mcp}.ts` | **39 个内置工具**（schema / 实现 / 分发三层拆）+ 权限分级审批 + 工具结果 >8K 落盘预览（`read_tool_result` 回读）+ MCP 工具惰性接入与同名自环去重 + 上下文压缩 |
 | 业务域 | `lib/interview*.ts`、`study*.ts`、`review.ts`、`quiz.ts`、`learning-plan.ts`、`jobs*.ts`、`knowledge-base.ts` | 模拟面试（出题/评分/复盘/放弃换题）、学习清单与讲解存档、FSRS 复习、题库与判题沙箱、长期学习计划引擎、岗位闭环、知识库段落检索 |
 | 事件驱动内核 | `lib/events.ts` → `autonomy.ts` → `scenarios.ts` → `lib/adapters/{agent-watcher,cc-watcher}.ts` | 多源 agent 感知（DSH/OpenCode/Codex/Claude Code）→ 规则决策（off/notify/full + 防抖/寂静期/预算）→ 场景技能子集 → 表达（气泡 + 语音） |
-| 存储 | `lib/db.ts` | node:sqlite（WAL 起手）+ 迁移框架（`MIGRATIONS` + `user_version`，当前 **v4**）+ **23 张业务表** + settings KV；备份/恢复在 `lib/backup.ts` |
+| 存储 | `lib/db.ts` | node:sqlite（WAL 起手）+ 迁移框架（`MIGRATIONS` + `user_version`，**2026-12 已到 v15**：含候选题与推荐曝光表；下表其余行保留 2026-09 快照）+ 33 张业务表 + settings KV；备份/恢复在 `lib/backup.ts` |
 | 渲染层 | `desktop/renderer/panel-core.js` + `panel-*.js`（原生）/ `panel-react/`、`panel-vue-review/`（Vite 子项目） | 三态渲染层：`rendererState` + `FRAMEWORK_TABS` 注册表 ⟷ 各框架 `TABS` 登记表必须一致；切换 = 动态 import 对应 bundle + 参数化挂载（`__mountReactPanel(tab, el)` / `__mountVueReview(tab, el)`）+ 偏好持久化 + 对称卸载 |
 | 评测/巡检 | `benchmark/`、`scripts/bench*.mjs`、`scripts/shot-panel.mjs`、`scripts/kb-eval.mjs`、`scripts/_asr-ab.mjs` | 双层评测（真实模型 + mock agent）、UI 8 类机器指标、知识库三条基线、ASR 分段 A/B |
 | MCP 分发 | `mcp-server.mjs` + `lib/data-detect.ts` | **13 个工具**暴露给外部 agent（Claude Code/DSH/Cline/Cursor/OpenCode），数据目录自动探测 + 敏感项 GATE 门控 |
 
-### 数据与存储（本机实测规模，2026-09-14）
+### 数据与存储（2026-09-14 实测快照；2026-12-20 现状：schema v15、33 张表、题库 463 道）
 
 | 项 | 实测 |
 |---|---|
-| 手写/算法题库 | **448 道**，其中 **281 道**带自动判题 `test_code`（worker 沙箱隔离执行） |
+| 手写/算法/ACM 题库 | **463 道**（2026-12 现状：核心 448 + ACM 15），其中 **281 道**带自动判题 `test_code`（worker 沙箱隔离执行） |
 | 复习卡 | 221 张（FSRS 状态机 + `card_reviews` 评分流水） |
 | 学习清单 | 216 条（分组归类 / 讲解存档 / 掌握度标记） |
 | 岗位库 | 233 条（方向画像匹配 / 投递状态 / 截止提醒） |
@@ -101,7 +132,9 @@
 | 一个插件 | 复制 `plugins/plugin-template/`（manifest + `server.ts`，协议即文档）；`lib/plugin-loader.ts` 负责 manifest 校验 / settings 命名空间 `plg_<id>_` / init 钩子 / 健康检查 / 失败隔离 |
 | 一个面板 Tab（三态） | `panel.html` 加容器 → `panel-core.js` 的 `rendererState`+`FRAMEWORK_TABS` 登记 → `panel-react/src/tabs/*.jsx` 与 `panel-vue-review/src/tabs/*.vue` 各加组件并在各自 `TABS` 注册；护栏 = 两侧全 Tab 渲染测试（含 UI 不变量与对称卸载） |
 
-### 业务闭环清查（8 域并行审计 + 九环判定）
+### 业务闭环清查（2026-09 历史快照：8 域并行审计 + 九环判定）
+
+> 本节是 2026-09 的清查记录（含当时的待修清单）；2026-12 的最新状态与逐文件审计见 [全仓文件审计报告](docs/Mashiro-全仓文件审计报告.md) 与[项目现状](#项目现状)。
 
 > 方法：8 个域（面试 / 学习清单与计划 / 复习题库判题 / 求职校招 / 对话 agent 与工具 / 事件感知语音 / 宿主核心路由 / 知识库产出）各自**只读**审计，
 > 逐功能按**九环**打勾——C1 入口可达 · C2 执行可推进 · C3 过程可感知 · C4 结果可产出 · C5 结果可持久化 · C6 历史可回溯 ·
@@ -218,17 +251,15 @@
 
 ### 环境要求
 
-- Node.js >= 22
+- Node.js ≥ 22.18
 - Windows 10/11（桌宠依赖 Win32 API）
-- DeepSeek API Key（或任意 OpenAI 兼容接口）
+- 模拟面试等模型功能可在设置中填写 DeepSeek 或其他 OpenAI 兼容接口配置。
 
 ### 安装
 
-```bash
-cd mashiro-desktop
-npm install
-# 国内网络需指定镜像下载 Chromium：
-$env:PLAYWRIGHT_DOWNLOAD_HOST = "https://npmmirror.com/mirrors/playwright"
+```powershell
+npm ci
+# 本机运行浏览器测试时安装 Chromium
 npx playwright install chromium
 ```
 
@@ -251,12 +282,12 @@ npx playwright install chromium
 
 ### 启动
 
-```bash
+```powershell
 # 一键启动脚本（无黑窗，重复双击会被单实例锁拦截并聚焦已运行窗口）
-start-kanban.bat
+.\start-kanban.bat
 
 # 或直接命令（桌宠会自动拉起后台数据服务）
-node node_modules\electron\dist\electron.exe desktop\main.mjs
+.\node_modules\electron\dist\electron.exe .\desktop\main.mjs
 ```
 
 **改代码后一键重启**：面板右上角「♻️」按钮（桌宠 + 后台服务一并重启，约 3-5 秒）。开机自启为「计划中」（当前启动脚本不写注册表，需手动添加或每次双击启动）。
@@ -346,12 +377,14 @@ Claude Code 配置（`.mcp.json`）：
 
 ## 项目结构
 
+> 以下目录树为 2026-09 布局快照；文件/测试数量以本页「项目现状」与 `docs/Mashiro-全仓文件审计报告.md` 为准。
+
 ```
 mashiro-desktop/                    # 宿主 + 插件（插件化架构，见 docs/plugin-architecture.md）
 ├── desktop/                        # ── 真白宿主：桌宠（Electron）──
-│   ├── main.ts                     # 主进程：窗口/托盘/70 个 IPC 通道/widget 守护/本地 ASR/语音播放（main.mjs 仅剩一行桶）
-│   ├── kanban-api.d.ts             # 渲染层 API 类型声明（83 个接口方法，preload 以该类型 expose，checkJs 校验）
-│   ├── preload.js                  # IPC 桥接（72 个类型化方法 + SSE 流封装 + 事件订阅）
+│   ├── main.ts                     # 主进程：窗口/托盘/78 个 IPC 通道/widget 守护/本地 ASR/语音播放（main.mjs 仅剩一行桶）
+│   ├── kanban-api.d.ts             # 渲染层 API 类型声明（88 个接口方法，preload 以该类型 expose，checkJs 校验）
+│   ├── preload.js                  # IPC 桥接（88 个类型化方法 + SSE 流封装 + 事件订阅）
 │   ├── lib/                        # 主进程模块（widget-server.ts 守护 / window-state / restart / companion-poller）
 │   ├── voice-pack.ts / tts-edge.ts / foreground.ts   # 日语语音包播放（预设匹配 + ack 兜底）/ 前台窗口检测（koffi FFI）
 │   └── renderer/                   $110$29 个业务 Tab（原生/React/Vue 三态）+ ⚙️ 设置（仅原生）
@@ -368,8 +401,8 @@ mashiro-desktop/                    # 宿主 + 插件（插件化架构，见 do
 │   ├── eval-cost.ts / eval-summary.ts / eval-scoring.ts    # 评测指标层
 │   ├── data-detect.ts              # 桌宠数据目录自动探测（MCP 装包即连）
 │   ├── speech.ts                   # 本地 ASR（sherpa-onnx + whisper 兜底；长音频分段 + 术语纠错）
-│   └── db.ts                       # node:sqlite 主存储（WAL，23 张业务表 + settings KV + 迁移 user_version=v4）
-├── widget.mjs                      # 后台数据服务（HTTP :8899）：155 条路由（core + 12 插件域，含契约覆盖率护栏）
+│   └── db.ts                       # node:sqlite 主存储（WAL，33 张业务表 + settings KV + 迁移 user_version=v15）
+├── widget.mjs                      # 后台数据服务（HTTP :8899）：163 条路由（core + 19 个插件路由文件，含契约覆盖率护栏）
 │                                   #   + 33 处定时器注册（巡检/邮件/复习到期/岗位截止/RSS/专注/RAG 增量/自检/备份…）+ 事件内核接线
 ├── mcp-server.mjs                  # MCP Server（13 工具 → 外部 agent）
 ├── skills/                         # 12 个技能（SKILL.md 声明 + 可选 skill.mjs 可编程）
@@ -377,19 +410,19 @@ mashiro-desktop/                    # 宿主 + 插件（插件化架构，见 do
 ├── benchmark/                      # 双层评测数据集（questions 38 / classify 16 / detect 12 / judge-gold 20 / static 12 / web-tasks 19；Layer B mock agent 场景 19）+ 报告 + 趋势
 ├── scripts/                        # 评测/导入/语音/发布/巡检工具（76 个 .mjs + 语音训练 26 个 Python：含 shot-panel UI 审计、
 │                                   #   _asr-ab ASR 回归、kb-eval 检索三条基线对比、gen-renderer-sizes 体积实测、web-task-bench 端到端任务）
-├── tests/                          # 1231 用例（1192 单元 + 39 集成，135 个测试文件，mock LLM 无 key 可跑）
+├── tests/                          # 214 个测试文件（2026-12-20：1630 单元 + 40 集成，mock LLM 无 key 可跑）
 ├── docs/                           # 公开文档（mcp 分发/CC 伴侣/插件架构/技术方案；内部评估审计文档本地留存不上仓库）
 ├── assets/voice/                   # 自训练声线（112 短句 + 26 长句 + nanami 声线）
 └── .github/workflows/              # ci.yml（全量门禁）+ weekly-eval.yml（每周评测）+ release.yml（双源发布）
 ```
 
-### 渲染层三态并行（原生 / React / Vue —— 8 Tab × 2 框架矩阵满格）
+### 渲染层三态并行（原生 / React / Vue —— 9 Tab × 2 框架矩阵满格）
 
 | 渲染层 | 技术 | 覆盖 Tab | dist 实测 | 选型依据 |
 |---|---|---|---|---|
-| 原生 | 原生 JS + **esbuild** 单入口 | 全部 10 Tab（对照基线；设置 Tab 只有原生） | **376.8KB**（gzip 115.4KB / 6 文件；判题编辑器是 494KB 的按需产物，不进首屏） | file:// 加载不需 dev server/HMR；零依赖启动快 |
-| React 版 | **Vite 子项目**（`panel-react/`，vite 7） | 9/9（面试·驾驶舱·知识库·学习·爬取·校招·专项练习·对话·复习） | **748.6KB**（gzip 248.6KB，含 React 运行时 + CodeMirror 6） | 交互密集：**useReducer Phase 状态机** + useMemo 派生缓存 + useDeferredValue 搜索 |
-$19/9（同上） | **669.2KB**（gzip 229.6KB，含 Vue 运行时 + CodeMirror 6） | 数据可视化：**响应式 computed 曲线缓存** + watch 动画 + Transition 切卡 |
+| 原生 | 原生 JS + **esbuild** 单入口 | 全部 10 Tab（对照基线；设置 Tab 只有原生） | **526.1KB**（gzip 164.9KB / 7 文件；判题编辑器是 494KB 的按需产物，不进首屏） | file:// 加载不需 dev server/HMR；零依赖启动快 |
+| React 版 | **Vite 子项目**（`panel-react/`，vite 7） | 9/9（面试·驾驶舱·知识库·学习·爬取·校招·专项练习·对话·复习） | **750.7KB**（gzip 249.6KB，含 React 运行时 + CodeMirror 6） | 交互密集：**useReducer Phase 状态机** + useMemo 派生缓存 + useDeferredValue 搜索 |
+$19/9（同上） | **673.8KB**（gzip 231.6KB，含 Vue 运行时 + CodeMirror 6） | 数据可视化：**响应式 computed 曲线缓存** + watch 动画 + Transition 切卡 |
 
 三态共用**同一 preload IPC 桥 + 同一业务层**（`lib/interview*.ts`/`lib/review.ts` **零改动**）——**渲染层可替换性有代码证据**：功能等价证明可替换，同时各框架秀招牌特性（React useReducer/并发渲染、Vue 响应式/Transition）——"渲染层选型"从口号变成可对比的实现 + 实测包体积（`npm run gen:sizes` 从 dist 生成，`tests/renderer-sizes.test.mjs` 防数据过期）。
 
@@ -409,7 +442,7 @@ $19/9（同上） | **669.2KB**（gzip 229.6KB，含 Vue 运行时 + CodeMirror 
 - **Skills 插件 + 场景装配**：SKILL.md 声明式 + skill.mjs 可编程（tools/hooks/权限），`skill__<skill>__<tool>` 命名空间，`lib/skills.ts` 热重载；P1 场景激活子集（agent 只注入当前场景技能）
 - **可观测性**：`trace_llm`/`trace_tools` 每次调用记录 token/耗时/成败；面板运行监控实时可见
 - **定时任务与调度**：`widget.mjs` 的 33 处 `registerTimer/registerInterval`（18 周期 + 15 启动首跑；进程内、显式管理、退出统一清理）**+** `lib/scheduler.ts` 的持久化调度（`scheduled_jobs` 表 + `schedule_spec` 解析 + 失败自动停用）——scheduler 是 ADDITIVE 层，种子任务默认禁用，不与既有定时器双重触发
-- **渲染层三态并行**：同一业务层 + 同一 IPC 桥上的三套实现（原生 / React / Vue），覆盖 9 个 Tab×2 框架；`gen:sizes` 从 dist 实测包体积（原生 376.8KB / React 748.6KB / Vue 669.2KB——**2026-09-16 三态统一 CodeMirror 6 判题编辑器**后 React/Vue 明显变大，代价换来真编辑器：语法高亮/括号匹配/自动缩进/多光标/搜索/补全；框架包按 M9 按需加载，不进首屏），注册表一致性 + 两侧全 Tab 渲染测试 + 体积数据新鲜度三重护栏
+- **渲染层三态并行**：同一业务层 + 同一 IPC 桥上的三套实现（原生 / React / Vue），覆盖 9 个 Tab×2 框架；`gen:sizes` 从 dist 实测包体积（原生 526.1KB / React 750.7KB / Vue 673.8KB（2026-12-20 实测）——**2026-09-16 三态统一 CodeMirror 6 判题编辑器**后 React/Vue 明显变大，代价换来真编辑器：语法高亮/括号匹配/自动缩进/多光标/搜索/补全；框架包按 M9 按需加载，不进首屏），注册表一致性 + 两侧全 Tab 渲染测试 + 体积数据新鲜度三重护栏
 - **语音识别长音频分段**：实测定位"多句 + 思考停顿的长音频整段送离线 paraformer → 注意力跨句错配（把后句的词串进前句、整句重复）"；修法是 `segmentVoice` 能量谷切段（静音 ≥250ms 视为句界，合并 ≤14s）+ 逐段识别拼接，并补齐术语/同音词纠错表（技术栈是/有限状态机/JD/FSM…）——同一段 90s 音频 **CER 4.1% → 0%、耗时 6.7s → 4.8s**（`scripts/_asr-ab.mjs <wav> <gt.txt>` 可复跑，需自备样本与真值；另一段样本的早期记录见 `lib/speech.ts` 注释：5.5% → 4.5%、6.8s → 3.3s——**数字随录音/切分不同，不要跨样本比较**）；`MIANSHI_KEEP_ASR_AUDIO=1` 可落盘真实录音样本，便于按真实嗓音继续调
 - **本地知识库混合检索（2026-09-11 补齐）**：`lib/knowledge-base.ts` —— 讲解文档按标题/💬 追问切段（追问=用户亲手问的缺口，检索加权）→ `knowledge_paragraphs` + FTS5 trigram；检索 = BM25（含 2 字词 LIKE 兜底）+ bge-small-zh 向量余弦 → **RRF 融合**（k=60，分数不可比只看排名）→ `bge-reranker-base` 交叉编码器精排（粗排 top10 → top5，路由 `/api/knowledge/paragraphs/search-reranked` 已就绪但**前端未接**）。踩过的三个坑都固化成修复：① 向量列**只读不写**（索引期从不向量化 → 向量腿一直是空的，实测 35% → 补齐后 55%）；② transformers.js 默认远端 huggingface.co（国内 `fetch failed` 被 catch 吞掉 → 静默退化，现支持 `MIANSHI_HF_ENDPOINT` 镜像）；③ 缓存目录默认是 cwd 相对 `.cache`（会在仓库根留垃圾 → 固定到 `<data>/models/transformers`）
 - **Agent 会话时间线（"把感知信号沉淀成数据"，2026-09-11）**：`lib/agent-timeline.ts` 两张表——`agent_sessions`（会话汇总：source/project/起止/轮次/工具数）+ `agent_tool_events`（工具明细，支持高频工具与按天分布）；写入两条路径：**实时**（事件总线回调）+ **历史回填**（OpenCode 走 SQL 聚合 266 会话；DSH 用「会话头 createdAt + 文件 mtime」近似并标 `partial`，**不逐帧解压** 18.9MB×578 个）。**指标口径踩了三处坑才修对**：① 会话区间大量重叠，直接求和得到 6128h（≈256 天）→ 改**区间并集**；② 区间跨统计窗口/跨自然日，出现"单日 81.2h"这种不可能值 → 按窗口与自然日**裁剪**；③ OpenCode 的会话 `title` 是"项目浏览/问候"这类临时标题，会把项目统计打散 → 按 `directory` 目录名归组。展示在「📊 驾驶舱」Tab；UI 明确标注"覆盖时段 = 存在活跃会话的时段并集（并行 agent 会叠加到接近全天），**不是工作时长**"
@@ -465,11 +498,11 @@ $19/9（同上） | **669.2KB**（gzip 229.6KB，含 Vue 运行时 + CodeMirror 
 
 ## 工程质量门禁
 
-> 数字为 **2026-09-11 实测**（全部为已提交 HEAD 状态；工作区干净）。
+> **2026-12-20 最新全量门禁**：`npm run lint` / `npm run typecheck` / `npm run typecheck:desktop` 均 exit 0；`npm test` **1630 单元 + 40 集成全绿，0 失败 / 0 跳过**（日志 `data/p0-acceptance/logs/product-fix-gates.log`）；`npm run verify:card-sync-e2e` 通过。下表保留 **2026-09-11 工程快照**作为历史对照。
 
 | 门禁 | 命令 | 当前状态 |
 |---|---|---|
-| 单元/集成测试 | `npm test` | ✅ **1284/1284 通过**（1245 单元 + 39 集成，148 个测试文件，mock LLM 无 key 可跑） |
+| 单元/集成测试 | `npm test` | ✅ 2026-09-11 快照 **1284/1284**（1245 单元 + 39 集成，148 个测试文件）；当前 1630 单元 + 40 集成，见上方 2026-12-20 记录 |
 | 类型检查（lib，双 tsc） | `npm run typecheck` | ✅ 0 错误（宽松 checkJs 覆盖 `.mjs` + `tsconfig.strict.json` 查 `lib/plugins/desktop` 的 `.ts`，strict 下同样 0） |
 | 桌面端类型检查 | `npm run typecheck:desktop` | ✅ 0 错误（`kanban-api.d.ts` 83 个接口方法与 preload 实现**双向一致**——实测 83=83，子集关系由 `tests/ipc-declaration.test.mjs` 强制）——**2026-09-11 修复**：该配置此前漏开 `allowImportingTsExtensions`，被 133 处 TS5097 噪音掩盖了真实的 `MusicResult.catch` 类型错（该步骤以前从未在 CI 上跑到） |
 | Lint | `npm run lint` | ✅ **0 error 0 warning**（全仓库，含面板/渲染层/脚本/测试） |
@@ -520,6 +553,18 @@ npm run dist    # release/ 下 NSIS 安装包 + 便携版
 
 ## 路线图
 
+- [x] Android 复习卡与短面试、桌面评分回流和定点复测归并（逻辑与模拟环境）
+- [x] 按岗位推荐练习、仓库证据核对、项目追问接复测
+- [x] 岗位缺口候选题（来源/判据/待核对/采纳写回）与周回顾三项指标
+- [x] 推荐曝光埋点（v15 `recommendation_events`）+ 判分校准集 25 条与回归门禁
+- [x] 安全与隐私底座：安全事件哈希链、模型端点出境策略、出站 PII 脱敏、隐私导出/清除、驾驶舱安全块
+- [x] 对话多会话（原生/React/Vue：记住上次会话 + 新建独立会话）
+- [ ] 最新 APK 的物理真机全流程与录屏（飞行模式评分 / 强杀重开 / 补传）
+- [ ] 真实模型全量学习文档生成与 Electron 三层追问实操
+- [ ] 真实面经抓取（有相关 / 重复采集 / 无相关三组输入）与四源 Agent 逐项留证
+- [ ] 一周自然时间下的连续复测与周回顾观察
+- [ ] 用真实用户作答（脱敏）扩充判分校准集并跟踪真实误判率
+
 - [x] 爬取引擎 / 学习闭环 / 对话 agent / 桌宠（Live2D/气泡/全屏隐藏）
 - [x] 面试实录、多轮回环审计（修复 50+ 断裂点）、设置中心全可配
 - [x] 语音系统：GPT-SoVITS 合成 + 评测/审计 + 训练流水线 + 交互重设计
@@ -527,7 +572,7 @@ npm run dist    # release/ 下 NSIS 安装包 + 便携版
 - [x] 事件驱动内核（P0）：事件总线 + 自主决策 + CC 伴侣 watcher + 场景装配（P1）
 - [x] 双层评测体系：数据集治理/指标/门禁/消融基线/判官校准 + 每周评测 workflow（**已修好加载失败，待带 key 产出首份徽章/趋势**）
 - [x] MCP 分发闭环：13 工具（含 project-guide / dev-history 讲解与开发历史文档）+ 数据自动探测 + 发布瘦身（7 deps）+ 完整分发文档
-- [x] 渲染层三态并行：8 Tab × 原生 / React / Vue + 三态对比卡（dist 实测体积）+ 注册表一致性与体积新鲜度护栏
+- [x] 渲染层三态并行：9 Tab × 原生 / React / Vue + 三态对比卡（dist 实测体积）+ 注册表一致性与体积新鲜度护栏
 - [x] UI 批量优化：8 类机器指标归零（对比度/小字/可访问名/点击目标/裁切…）；复习卡可读性修复（答案区限高可滚、固定浮层滚轮死区兜底）
 - [x] 本地 ASR 质量治理：长音频能量谷分段识别（样本 A：CER 4.1% → 0%、6.7s → 4.8s；样本 B 见 `lib/speech.ts` 注释 5.5% → 4.5%）+ 术语/同音词纠错 + 真实样本落盘诊断开关
 - [x] 本地知识库混合检索：段落级索引（147 篇 → 1478 段）+ FTS5 BM25 + bge 向量 → RRF 融合 + 追问段加权；**2026-09-11 补齐索引期向量化**（此前 vector 列只读不写，混合检索实际退化成纯关键词：实测 35% → **55%**）+ 镜像支持（`MIANSHI_HF_ENDPOINT`）
@@ -535,11 +580,11 @@ npm run dist    # release/ 下 NSIS 安装包 + 便携版
 - [x] 全量 TS 迁移：**四阶段全部完成**——核心业务 → 编排层 → 服务入口（契约/路由/工具/适配器/平台）→ 插件（12 路由域 + 模板）与桌面（widget-server / tts-edge / foreground / voice-pack / main / speech-queue）；实现文件全 `.ts`，`.mjs` 只剩同名一行桶（`lib` 122 `.ts` / 66 桶、`plugins` 14 / 14、`desktop` 11 / 7），strict 门禁覆盖三层
 - [x] 感知层价值升级：**会话时间线 + 项目投入统计**（`lib/agent-timeline.ts` + 驾驶舱 Tab；本机实测 764 会话 / 覆盖 256.5h / 活跃 45 天 / 14655 轮 / 15003 工具调用）——替代零信息量气泡播报
 - [ ] 感知层后续：仅在"窗口失焦 / 长任务结束 / 任务失败"时才播报，且文案带项目名与耗时
-- [ ] 实时 TTS 句子级流水线（开发中：speech-queue + GPT-SoVITS 本地引擎）
+- [ ] 实时 TTS 句子级流水线（暂缓，待本地延迟与尾音截断有可复验的方案）
 - [x] companion-poller 主进程接线（事件驱动表达 → 桌宠气泡；`desktop/main.ts` 已 import `startCompanionPoller` 并在 `autonomy != off` 时启动，2s 拉 `pet-events`）
 - [x] 三态渲染层补口：Vue 侧全 Tab 渲染护栏（`tests/vue-tabs.render.test.mjs`）+ 未登记 Tab 不再静默挂错面板（与 React 侧同形守卫）
 - [ ] 开机自启（写注册表 / `app.setLoginItemSettings`，当前需手动双击启动或桌面快捷方式）
-- [ ] 知识库精排接 UI（`/api/knowledge/paragraphs/search-reranked` 与 `/api/knowledge/followups-to-cards` 两条路由已实现+有测试，但前端尚无入口）
+- [x] 知识库精排接 UI（`/api/knowledge/paragraphs/search-reranked` 与 `/api/knowledge/followups-to-cards` 已接入 KB 面板，含段落索引统计）
 - [ ] 判官长官方差控制（金标回归 + 更多抽检）
 - [ ] 评测集全量扩容（questions → 60+，渐进积累）
 - [ ] P2 动作层（情绪→Live2D 动作映射）、P3 反思闭环（trace 失败模式 → 调整技能/提示词）
@@ -551,7 +596,7 @@ npm run dist    # release/ 下 NSIS 安装包 + 便携版
 
 - **许可证**：MIT（见 [LICENSE](LICENSE)）
 - **仓库不含**：本地数据（`data/`）、ASR 模型（`models/`）、`.env`（密钥）；**含**自训练声线（`assets/voice/`，开箱即用）
-- **测试**：`npm test` 1284 用例全绿（1245 单元 + 39 集成，mock LLM，CI 零成本）；评测体系见上文
+- **测试**：`npm test` 当前 **1630 单元 + 40 集成全绿**（2026-12-20；mock LLM，CI 零成本）；评测体系见上文
 - **插件化路线**：宿主（真白）+ 插件（面试陪练）架构见 [`docs/plugin-architecture.md`](docs/plugin-architecture.md)
 
 ---

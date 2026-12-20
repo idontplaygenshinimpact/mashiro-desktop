@@ -17,6 +17,8 @@ data/*
 !data/p0-acceptance/
 data/p0-acceptance/cert-local/
 data/p0-acceptance/logs/
+# 判分校准集（人工标注，随仓库发布）
+!data/calibration/
 output/
 progress.json
 widget-run.log

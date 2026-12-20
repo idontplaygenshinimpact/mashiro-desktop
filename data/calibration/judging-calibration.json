@@ -1,0 +1,208 @@
+{
+  "version": 1,
+  "createdAt": "2026-12-20",
+  "note": "判分校准集（人工标注）：覆盖人工审过判据（AUDITED_RUBRICS）与通用规则两类路径，五类答案形态：完整答案 / 等价改述 / 漏答 / 答反 / 关键词堆砌 / 证据不足（待复核）。expected 为期望的 judgeAnswer 状态（pass|partial|fail|review）。规则统计，不调模型。",
+  "samples": [
+    {
+      "id": "A01",
+      "group": "audited",
+      "category": "完整答案",
+      "points": ["提前 reject", "其余任务继续执行", "Promise.allSettled"],
+      "answer": "传入的 promise 中任意一个提前 reject，Promise.all 就会立刻 reject；但其余任务不会被取消，会继续在后台执行；想等全部结束用 Promise.allSettled 收集每个结果。",
+      "expected": "pass"
+    },
+    {
+      "id": "A02",
+      "group": "audited",
+      "category": "等价改述",
+      "points": ["提前 reject", "其余任务继续执行", "Promise.allSettled"],
+      "answer": "只要有一个请求先失败就整体失败，其他请求还在跑，用 allSettled 收集每个结果。",
+      "expected": "pass"
+    },
+    {
+      "id": "A03",
+      "group": "audited",
+      "category": "答反",
+      "points": ["提前 reject", "其余任务继续执行", "Promise.allSettled"],
+      "answer": "一个请求失败后，其余任务会被取消，也不能用 Promise.allSettled 收集结果。",
+      "expected": "fail"
+    },
+    {
+      "id": "A04",
+      "group": "audited",
+      "category": "漏答",
+      "points": ["提前 reject", "其余任务继续执行", "Promise.allSettled"],
+      "answer": "一个失败会立刻 reject，其他请求还在跑。",
+      "expected": "partial"
+    },
+    {
+      "id": "A05",
+      "group": "audited",
+      "category": "完整答案",
+      "points": ["微任务队列全部清空", "每轮只取一个宏任务", "微任务优先于下一个宏任务"],
+      "answer": "同步栈先清空；之后清空所有微任务，再取下个宏任务；每轮只取一个宏任务，微任务优先于下一个宏任务。",
+      "expected": "pass"
+    },
+    {
+      "id": "A06",
+      "group": "audited",
+      "category": "等价改述",
+      "points": ["微任务队列全部清空", "每轮只取一个宏任务", "微任务优先于下一个宏任务"],
+      "answer": "先微后宏：微任务全部执行完，再取一个宏任务，每轮一个宏任务。",
+      "expected": "pass"
+    },
+    {
+      "id": "A07",
+      "group": "audited",
+      "category": "答反",
+      "points": ["微任务队列全部清空", "每轮只取一个宏任务", "微任务优先于下一个宏任务"],
+      "answer": "一轮会一次清空宏任务队列，而且宏任务先于微任务执行。",
+      "expected": "fail"
+    },
+    {
+      "id": "A08",
+      "group": "audited",
+      "category": "漏答",
+      "points": ["微任务队列全部清空", "每轮只取一个宏任务", "微任务优先于下一个宏任务"],
+      "answer": "同步代码执行完后清空所有微任务，然后取一个宏任务执行。",
+      "expected": "partial"
+    },
+    {
+      "id": "A09",
+      "group": "audited",
+      "category": "完整答案",
+      "points": ["var 声明提升到函数顶并初始化 undefined", "let/const 提升但不初始化", "TDZ 是声明前访问报错区间"],
+      "answer": "var 声明会提升到函数作用域顶部并初始化为 undefined；let/const 也会提升但不初始化，声明前访问是 TDZ，会抛 ReferenceError。",
+      "expected": "pass"
+    },
+    {
+      "id": "A10",
+      "group": "audited",
+      "category": "答反",
+      "points": ["var 声明提升到函数顶并初始化 undefined", "let/const 提升但不初始化", "TDZ 是声明前访问报错区间"],
+      "answer": "var 声明前访问会抛出 ReferenceError，而 let 声明前访问返回 undefined。",
+      "expected": "fail"
+    },
+    {
+      "id": "A11",
+      "group": "audited",
+      "category": "漏答",
+      "points": ["var 声明提升到函数顶并初始化 undefined", "let/const 提升但不初始化", "TDZ 是声明前访问报错区间"],
+      "answer": "var 声明会提升到函数作用域顶部并初始化为 undefined，let 也一样会提升。",
+      "expected": "partial"
+    },
+    {
+      "id": "A12",
+      "group": "audited",
+      "category": "等价改述",
+      "points": ["不会自动取消", "AbortController"],
+      "answer": "Promise.all 提前失败只代表不再收集结果，不会自动取消其余请求；要取消需要用 AbortController 手动传 signal。",
+      "expected": "pass"
+    },
+    {
+      "id": "A13",
+      "group": "audited",
+      "category": "关键词堆砌",
+      "points": ["微任务", "宏任务", "Promise"],
+      "answer": "微任务 宏任务 Promise",
+      "expected": "partial"
+    },
+    {
+      "id": "G01",
+      "group": "generic",
+      "category": "完整答案",
+      "points": ["闭包", "词法作用域"],
+      "answer": "闭包是函数和它定义时所在词法作用域的组合，内部函数可以访问外层作用域的变量。",
+      "expected": "pass"
+    },
+    {
+      "id": "G02",
+      "group": "generic",
+      "category": "等价改述",
+      "points": ["微任务", "宏任务"],
+      "answer": "microtask 会在下一个 macrotask 之前全部清空，Promise.then 回调属于 microtask。",
+      "expected": "pass"
+    },
+    {
+      "id": "G03",
+      "group": "generic",
+      "category": "等价改述",
+      "points": ["防抖", "节流"],
+      "answer": "debounce 等用户停止触发后再执行，throttle 按固定间隔执行。",
+      "expected": "pass"
+    },
+    {
+      "id": "G04",
+      "group": "generic",
+      "category": "漏答",
+      "points": ["缓存命中", "LRU 淘汰", "TTL 过期"],
+      "answer": "缓存命中时直接返回结果，不需要重新计算。",
+      "expected": "partial"
+    },
+    {
+      "id": "G05",
+      "group": "generic",
+      "category": "关键词堆砌",
+      "points": ["微任务", "宏任务", "Promise"],
+      "answer": "微任务 宏任务 Promise",
+      "expected": "partial"
+    },
+    {
+      "id": "G06",
+      "group": "generic",
+      "category": "证据不足",
+      "points": ["事件循环"],
+      "answer": "这块我记得不太清楚，大概和浏览器的渲染还有队列调度有点关系，平时没怎么细看。",
+      "expected": "review"
+    },
+    {
+      "id": "G07",
+      "group": "generic",
+      "category": "证据不足",
+      "points": ["事件循环"],
+      "answer": "不会",
+      "expected": "fail"
+    },
+    {
+      "id": "G08",
+      "group": "generic",
+      "category": "完整答案",
+      "points": ["防抖", "节流"],
+      "answer": "防抖和节流都是控制频率，防抖是等停止后触发，节流是固定间隔触发。",
+      "expected": "pass"
+    },
+    {
+      "id": "G09",
+      "group": "generic",
+      "category": "漏答",
+      "points": ["闭包", "词法作用域", "GC 标记清除"],
+      "answer": "闭包能访问外部变量，靠的是词法作用域。",
+      "expected": "partial"
+    },
+    {
+      "id": "G10",
+      "group": "generic",
+      "category": "关键词堆砌",
+      "points": ["闭包", "原型链", "this 绑定"],
+      "answer": "闭包 原型链 this",
+      "expected": "partial"
+    },
+    {
+      "id": "G11",
+      "group": "generic",
+      "category": "证据不足",
+      "points": ["事件循环"],
+      "answer": "今天天气不错，我们出去走走顺便买点吃的回来。",
+      "expected": "fail",
+      "note": "无关短答（去空白后不足 24 字）按「没答」判 fail 而不是待复核——这是既有口径，初版标注为 review 属标注错误，已按规则口径更正。"
+    },
+    {
+      "id": "G12",
+      "group": "generic",
+      "category": "完整答案",
+      "points": ["防抖"],
+      "answer": "防抖就是延迟执行",
+      "expected": "pass"
+    }
+  ]
+}

@@ -10,6 +10,7 @@
 import { z } from "zod";
 import { withContract } from "#lib/routes/contract.mjs";
 import * as readinessApi from "#lib/readiness.mjs";
+import * as recommendationLog from "#lib/recommendation-log.mjs";
 
 // 全量 TS 升级工单阶段 4（插件）：实现迁 .ts，routes/readiness.mjs 保留同名薄桶（server.ts 按 .mjs 路径 import）
 import type { Router } from "#lib/routes/router.mjs";
@@ -375,6 +376,11 @@ export function registerReadinessRoutes(router: Router): void {
         // S2：合并当天行动日志 → done 回显（勾选落库后刷新/重启不丢）
         const actions = readinessApi.getDailyActions(need.roleId);
         const items = base.map((it) => ({ ...it, done: !!actions[it.point] }));
+        // 推荐曝光埋点：当天真正展示给用户的推荐项（role+point+day 幂等），周回顾指标①的真实分母。
+        // 失败不阻断推荐展示（表未迁移/写入异常时静默跳过）。
+        try {
+          recommendationLog.recordRecommendations(need.roleId, items.map((it) => ({ point: it.point, state: it.state, minutes: it.minutes })));
+        } catch { /* 埋点失败不影响推荐 */ }
         // 「我只有 N 分钟」（工单「按岗位备考」）：传了 minutes 才算 quickPick；没传 → null（契约不造假字段）
         const rawMinutes = Number(String((input as { minutes?: unknown }).minutes ?? "").trim());
         const minutes = Number.isFinite(rawMinutes) && rawMinutes > 0

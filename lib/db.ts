@@ -600,6 +600,26 @@ CREATE INDEX IF NOT EXISTS idx_retest_attempt_task ON retest_attempts(task_id, c
       `);
     },
   },
+  {
+    version: 15,
+    name: "推荐曝光埋点：recommendation_events（role+point+day 幂等），周回顾指标①改用真实曝光分母",
+    up() {
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS recommendation_events (
+          id TEXT PRIMARY KEY,
+          role_id TEXT NOT NULL,
+          point TEXT NOT NULL,
+          day TEXT NOT NULL,
+          rank INTEGER NOT NULL DEFAULT 0,
+          state TEXT NOT NULL DEFAULT '',
+          minutes INTEGER NOT NULL DEFAULT 0,
+          recommended_at INTEGER NOT NULL,
+          UNIQUE(role_id, point, day)
+        );
+        CREATE INDEX IF NOT EXISTS idx_rec_events_role_day ON recommendation_events(role_id, day);
+      `);
+    },
+  },
 ];
 
 /** 当前 schema 版本（PRAGMA user_version） */

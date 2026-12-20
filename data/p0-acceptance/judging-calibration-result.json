@@ -1,0 +1,335 @@
+{
+  "source": "data/calibration/judging-calibration.json",
+  "total": 25,
+  "stateAccuracy": 100,
+  "passAgreement": 100,
+  "byCategory": {
+    "完整答案": {
+      "total": 6,
+      "correct": 6
+    },
+    "等价改述": {
+      "total": 5,
+      "correct": 5
+    },
+    "答反": {
+      "total": 3,
+      "correct": 3
+    },
+    "漏答": {
+      "total": 5,
+      "correct": 5
+    },
+    "关键词堆砌": {
+      "total": 3,
+      "correct": 3
+    },
+    "证据不足": {
+      "total": 3,
+      "correct": 3
+    }
+  },
+  "mismatches": [],
+  "results": [
+    {
+      "id": "A01",
+      "group": "audited",
+      "category": "完整答案",
+      "expected": "pass",
+      "actual": "pass",
+      "expectedPassed": true,
+      "passed": true,
+      "stateMatch": true,
+      "passedMatch": true,
+      "basis": "命中全部 3 条判据。"
+    },
+    {
+      "id": "A02",
+      "group": "audited",
+      "category": "等价改述",
+      "expected": "pass",
+      "actual": "pass",
+      "expectedPassed": true,
+      "passed": true,
+      "stateMatch": true,
+      "passedMatch": true,
+      "basis": "命中全部 3 条判据。"
+    },
+    {
+      "id": "A03",
+      "group": "audited",
+      "category": "答反",
+      "expected": "fail",
+      "actual": "fail",
+      "expectedPassed": false,
+      "passed": false,
+      "stateMatch": true,
+      "passedMatch": true,
+      "basis": "有 1 条判据被明确答反：其余任务继续执行。"
+    },
+    {
+      "id": "A04",
+      "group": "audited",
+      "category": "漏答",
+      "expected": "partial",
+      "actual": "partial",
+      "expectedPassed": false,
+      "passed": false,
+      "stateMatch": true,
+      "passedMatch": true,
+      "basis": "命中 2/3 条，遗漏 1 条：Promise.allSettled。"
+    },
+    {
+      "id": "A05",
+      "group": "audited",
+      "category": "完整答案",
+      "expected": "pass",
+      "actual": "pass",
+      "expectedPassed": true,
+      "passed": true,
+      "stateMatch": true,
+      "passedMatch": true,
+      "basis": "命中全部 3 条判据。"
+    },
+    {
+      "id": "A06",
+      "group": "audited",
+      "category": "等价改述",
+      "expected": "pass",
+      "actual": "pass",
+      "expectedPassed": true,
+      "passed": true,
+      "stateMatch": true,
+      "passedMatch": true,
+      "basis": "命中全部 3 条判据。"
+    },
+    {
+      "id": "A07",
+      "group": "audited",
+      "category": "答反",
+      "expected": "fail",
+      "actual": "fail",
+      "expectedPassed": false,
+      "passed": false,
+      "stateMatch": true,
+      "passedMatch": true,
+      "basis": "有 2 条判据被明确答反：每轮只取一个宏任务、微任务优先于下一个宏任务。"
+    },
+    {
+      "id": "A08",
+      "group": "audited",
+      "category": "漏答",
+      "expected": "partial",
+      "actual": "partial",
+      "expectedPassed": false,
+      "passed": false,
+      "stateMatch": true,
+      "passedMatch": true,
+      "basis": "命中 1/3 条，遗漏 2 条：每轮只取一个宏任务、微任务优先于下一个宏任务。"
+    },
+    {
+      "id": "A09",
+      "group": "audited",
+      "category": "完整答案",
+      "expected": "pass",
+      "actual": "pass",
+      "expectedPassed": true,
+      "passed": true,
+      "stateMatch": true,
+      "passedMatch": true,
+      "basis": "命中全部 3 条判据。"
+    },
+    {
+      "id": "A10",
+      "group": "audited",
+      "category": "答反",
+      "expected": "fail",
+      "actual": "fail",
+      "expectedPassed": false,
+      "passed": false,
+      "stateMatch": true,
+      "passedMatch": true,
+      "basis": "有 1 条判据被明确答反：TDZ 是声明前访问报错区间。"
+    },
+    {
+      "id": "A11",
+      "group": "audited",
+      "category": "漏答",
+      "expected": "partial",
+      "actual": "partial",
+      "expectedPassed": false,
+      "passed": false,
+      "stateMatch": true,
+      "passedMatch": true,
+      "basis": "命中 1/3 条，遗漏 2 条：let/const 提升但不初始化、TDZ 是声明前访问报错区间。"
+    },
+    {
+      "id": "A12",
+      "group": "audited",
+      "category": "等价改述",
+      "expected": "pass",
+      "actual": "pass",
+      "expectedPassed": true,
+      "passed": true,
+      "stateMatch": true,
+      "passedMatch": true,
+      "basis": "命中全部 2 条判据。"
+    },
+    {
+      "id": "A13",
+      "group": "audited",
+      "category": "关键词堆砌",
+      "expected": "partial",
+      "actual": "partial",
+      "expectedPassed": false,
+      "passed": false,
+      "stateMatch": true,
+      "passedMatch": true,
+      "basis": "虽然命中全部 3 条判据关键词，但答案只是术语堆砌、没有解释关系，不能算通过。"
+    },
+    {
+      "id": "G01",
+      "group": "generic",
+      "category": "完整答案",
+      "expected": "pass",
+      "actual": "pass",
+      "expectedPassed": true,
+      "passed": true,
+      "stateMatch": true,
+      "passedMatch": true,
+      "basis": "命中全部 2 条判据。"
+    },
+    {
+      "id": "G02",
+      "group": "generic",
+      "category": "等价改述",
+      "expected": "pass",
+      "actual": "pass",
+      "expectedPassed": true,
+      "passed": true,
+      "stateMatch": true,
+      "passedMatch": true,
+      "basis": "命中全部 2 条判据。"
+    },
+    {
+      "id": "G03",
+      "group": "generic",
+      "category": "等价改述",
+      "expected": "pass",
+      "actual": "pass",
+      "expectedPassed": true,
+      "passed": true,
+      "stateMatch": true,
+      "passedMatch": true,
+      "basis": "命中全部 2 条判据。"
+    },
+    {
+      "id": "G04",
+      "group": "generic",
+      "category": "漏答",
+      "expected": "partial",
+      "actual": "partial",
+      "expectedPassed": false,
+      "passed": false,
+      "stateMatch": true,
+      "passedMatch": true,
+      "basis": "命中 1/3 条，遗漏 2 条：LRU 淘汰、TTL 过期。"
+    },
+    {
+      "id": "G05",
+      "group": "generic",
+      "category": "关键词堆砌",
+      "expected": "partial",
+      "actual": "partial",
+      "expectedPassed": false,
+      "passed": false,
+      "stateMatch": true,
+      "passedMatch": true,
+      "basis": "虽然命中全部 3 条判据关键词，但答案只是术语堆砌、没有解释关系，不能算通过。"
+    },
+    {
+      "id": "G06",
+      "group": "generic",
+      "category": "证据不足",
+      "expected": "review",
+      "actual": "review",
+      "expectedPassed": false,
+      "passed": null,
+      "stateMatch": true,
+      "passedMatch": true,
+      "basis": "答案有实质内容但没有明确命中任何判据，规则层无法判定，已标记待复核。"
+    },
+    {
+      "id": "G07",
+      "group": "generic",
+      "category": "证据不足",
+      "expected": "fail",
+      "actual": "fail",
+      "expectedPassed": false,
+      "passed": false,
+      "stateMatch": true,
+      "passedMatch": true,
+      "basis": "没有命中任何判据（1 条全部遗漏）。"
+    },
+    {
+      "id": "G08",
+      "group": "generic",
+      "category": "完整答案",
+      "expected": "pass",
+      "actual": "pass",
+      "expectedPassed": true,
+      "passed": true,
+      "stateMatch": true,
+      "passedMatch": true,
+      "basis": "命中全部 2 条判据。"
+    },
+    {
+      "id": "G09",
+      "group": "generic",
+      "category": "漏答",
+      "expected": "partial",
+      "actual": "partial",
+      "expectedPassed": false,
+      "passed": false,
+      "stateMatch": true,
+      "passedMatch": true,
+      "basis": "命中 2/3 条，遗漏 1 条：GC 标记清除。"
+    },
+    {
+      "id": "G10",
+      "group": "generic",
+      "category": "关键词堆砌",
+      "expected": "partial",
+      "actual": "partial",
+      "expectedPassed": false,
+      "passed": false,
+      "stateMatch": true,
+      "passedMatch": true,
+      "basis": "虽然命中全部 3 条判据关键词，但答案只是术语堆砌、没有解释关系，不能算通过。"
+    },
+    {
+      "id": "G11",
+      "group": "generic",
+      "category": "证据不足",
+      "expected": "fail",
+      "actual": "fail",
+      "expectedPassed": false,
+      "passed": false,
+      "stateMatch": true,
+      "passedMatch": true,
+      "basis": "没有命中任何判据（1 条全部遗漏）。"
+    },
+    {
+      "id": "G12",
+      "group": "generic",
+      "category": "完整答案",
+      "expected": "pass",
+      "actual": "pass",
+      "expectedPassed": true,
+      "passed": true,
+      "stateMatch": true,
+      "passedMatch": true,
+      "basis": "命中全部 1 条判据。"
+    }
+  ]
+}

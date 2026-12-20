@@ -1,17 +1,17 @@
 {
-  "generatedAt": "2026-12-20T10:49:07.086Z",
+  "generatedAt": "2026-12-20T11:08:50.304Z",
   "totals": {
-    "files": 694,
+    "files": 698,
     "routes": 163,
-    "tests": 212
+    "tests": 214
   },
   "buckets": {
-    "lib": 226,
+    "lib": 228,
     "plugins": 42,
     "desktop": 81,
     "mobile": 10,
     "scripts": 100,
-    "tests": 220,
+    "tests": 222,
     "skills": 9,
     "(root)": 6
   },
@@ -662,6 +662,7 @@
         "tests/memory.test.mjs",
         "tests/practice-phone-review.test.mjs",
         "tests/quiz.test.mjs",
+        "tests/recommendation-exposure.test.mjs",
         "tests/review-go-challenge.test.mjs",
         "tests/review-routes.test.mjs",
         "tests/review-terminal-states.test.mjs",
@@ -675,7 +676,7 @@
         "tests/vue-tabs.render.test.mjs",
         "tests/weekly-review.test.mjs"
       ],
-      "testCount": 27,
+      "testCount": 28,
       "hasRoute": true
     },
     {
@@ -757,9 +758,10 @@
       ],
       "testFiles": [
         "tests/panel-dashboard-weekly.test.mjs",
+        "tests/recommendation-exposure.test.mjs",
         "tests/weekly-review.test.mjs"
       ],
-      "testCount": 2,
+      "testCount": 3,
       "hasRoute": false
     },
     {
@@ -797,10 +799,10 @@
     },
     {
       "file": "lib/db.ts",
-      "lines": 674,
-      "bytes": 32005,
+      "lines": 694,
+      "bytes": 32728,
       "exports": 7,
-      "prodReferrers": 67,
+      "prodReferrers": 68,
       "prodReferencedBy": [
         "lib/agent-timeline.ts",
         "lib/agent.ts",
@@ -864,6 +866,7 @@
         "tests/readiness-priority.test.mjs",
         "tests/readiness-routes.test.mjs",
         "tests/readiness-score.test.mjs",
+        "tests/recommendation-exposure.test.mjs",
         "tests/retest-demo.test.mjs",
         "tests/retest.test.mjs",
         "tests/retrieve-relevant.test.mjs",
@@ -889,7 +892,7 @@
         "tests/weekly-review.test.mjs",
         "tests/zhenti.test.mjs"
       ],
-      "testCount": 78,
+      "testCount": 79,
       "hasRoute": true
     },
     {
@@ -1863,8 +1866,8 @@
     },
     {
       "file": "lib/privacy-center.ts",
-      "lines": 83,
-      "bytes": 3378,
+      "lines": 84,
+      "bytes": 3405,
       "exports": 5,
       "prodReferrers": 2,
       "prodReferencedBy": [
@@ -2032,10 +2035,27 @@
         "widget.mjs"
       ],
       "testFiles": [
-        "tests/recommend.test.mjs"
+        "tests/recommend.test.mjs",
+        "tests/recommendation-exposure.test.mjs"
+      ],
+      "testCount": 2,
+      "hasRoute": false
+    },
+    {
+      "file": "lib/recommendation-log.ts",
+      "lines": 70,
+      "bytes": 3229,
+      "exports": 4,
+      "prodReferrers": 2,
+      "prodReferencedBy": [
+        "lib/recommendation-log.mjs",
+        "plugins/job-hunter/routes/readiness.ts"
+      ],
+      "testFiles": [
+        "tests/recommendation-exposure.test.mjs"
       ],
       "testCount": 1,
-      "hasRoute": false
+      "hasRoute": true
     },
     {
       "file": "lib/repo-analyze.ts",
@@ -2109,6 +2129,7 @@
         "tests/memory.test.mjs",
         "tests/practice-phone-review.test.mjs",
         "tests/quiz.test.mjs",
+        "tests/recommendation-exposure.test.mjs",
         "tests/review-go-challenge.test.mjs",
         "tests/review-routes.test.mjs",
         "tests/review-terminal-states.test.mjs",
@@ -2122,7 +2143,7 @@
         "tests/vue-tabs.render.test.mjs",
         "tests/weekly-review.test.mjs"
       ],
-      "testCount": 27,
+      "testCount": 28,
       "hasRoute": true
     },
     {
@@ -2307,10 +2328,11 @@
         "lib/short-interview.ts"
       ],
       "testFiles": [
+        "tests/judging-calibration.test.mjs",
         "tests/scoring-rubric-synonyms.test.mjs",
         "tests/short-interview-grading.test.mjs"
       ],
-      "testCount": 2,
+      "testCount": 3,
       "hasRoute": false
     },
     {
@@ -2909,8 +2931,8 @@
     },
     {
       "file": "lib/weekly-review.ts",
-      "lines": 134,
-      "bytes": 6397,
+      "lines": 157,
+      "bytes": 7658,
       "exports": 6,
       "prodReferrers": 3,
       "prodReferencedBy": [
@@ -2919,9 +2941,10 @@
         "scripts/verify-p2-continuity.mjs"
       ],
       "testFiles": [
+        "tests/recommendation-exposure.test.mjs",
         "tests/weekly-review.test.mjs"
       ],
-      "testCount": 1,
+      "testCount": 2,
       "hasRoute": true
     },
     {

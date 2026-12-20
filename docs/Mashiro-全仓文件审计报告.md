@@ -1,24 +1,24 @@
 # Mashiro 全仓逐文件审计报告
 
-生成时间：2026-12-20T10:49:16.631Z · 方式：静态扫描（零模型调用）
+生成时间：2026-12-20T11:08:51.179Z · 方式：静态扫描（零模型调用）
 数据：`data/p0-acceptance/repo-audit.json`、`repo-coverage.json`、`route-noUI-classified.json`
 
 ## 一、总览
 
 | 指标 | 数值 |
 |---|---|
-| 源码文件总数 | 699 |
-| lib/*.ts（实现） | 147 |
-| lib/*.mjs（桶） | 79 |
+| 源码文件总数 | 703 |
+| lib/*.ts（实现） | 148 |
+| lib/*.mjs（桶） | 80 |
 | 路由条数 | 163 |
-| 测试文件 | 212 |
-| lib 测试可达（传递） | 141 / 147 |
+| 测试文件 | 214 |
+| lib 测试可达（传递） | 142 / 148 |
 | lib 无测试（传递） | 6 |
 | lib 孤岛（生产不可达） | 6 |
 | 无 UI 调用方的路由 | 9 |
 | TODO/待办标记 | 165 |
 
-目录分布：lib=226 · plugins=42 · desktop=81 · mobile=10 · scripts=100 · tests=220 · skills=9 · bin=5 · (root)=6
+目录分布：lib=228 · plugins=42 · desktop=81 · mobile=10 · scripts=100 · tests=222 · skills=9 · bin=5 · (root)=6
 
 ## 二、关键发现（按严重度）
 
@@ -29,6 +29,7 @@
 4. **死代码/重复路由清理** — 删除 `lib/contracts/common.ts/.mjs`；移除重复路由 `/api/knowledge/search`、`/api/agent/sessions`、`/api/expression/actions`、`/api/retest/learn`、`/api/candidates/upsert`。
 5. **保留为 API（非 UI 功能）** — `/api/candidates/generate`、`/api/candidates/write-back`：批量写入/手动写回的集成接口（UI 链路走 generate-from-gaps 与自动回流）。
 6. **安全增强（2026-12-20）** — 安全事件哈希链 `security_events` + `/api/security/report` + 自检项；模型端点出境策略（`MIANSHI_EGRESS_POLICY`）与可选 PII 脱敏（`MIANSHI_MASK_PII`）；数据主体权利 `/api/privacy/export`、`/api/privacy/clear`；驾驶舱新增安全与审计块。
+7. **产品问题修复（2026-12-20）** — 推荐曝光埋点 `recommendation_events`（v15，`lib/recommendation-log.ts`，周回顾指标①改为真实曝光分母，无数据时退回近似并标注）；判分校准集 `data/calibration/judging-calibration.json`（25 条人工标注）+ `tests/judging-calibration.test.mjs` 校准门禁；说明见 `docs/Mashiro-产品问题与解决方法-20261220.md`。
 
 ### 🟠 观察项
 - **仅测试引用**：`lib/tts-gpt-sovits.ts`（客户端存在，未接入；README 已写实时 TTS 暂缓）。
@@ -54,7 +55,7 @@
 - `lib/tts-gpt-sovits.ts`
 > 说明：acm-bank 被 scripts/import-acm-bank.mjs 用；eval-* 被 scripts/bench*.mjs 用；speech 被 speech-worker（路径加载）用；tts-gpt-sovits 仅测试。
 
-## 三、lib 逐文件表（147 个实现文件）
+## 三、lib 逐文件表（148 个实现文件）
 
 | 文件 | 行 | 导出 | 生产引用 | 测试文件 | 路由 | 判定 |
 |---|---|---|---|---|---|---|
@@ -87,13 +88,13 @@
 | `lib/contracts/misc.ts` | 46 | 6 | 6 | 2 |  | ✓ |
 | `lib/contracts/practice.ts` | 11 | 1 | 4 | 11 |  | ✓ |
 | `lib/contracts/retest.ts` | 99 | 17 | 10 | 6 | ✓ | ✓ |
-| `lib/contracts/review.ts` | 88 | 9 | 27 | 27 | ✓ | ✓ |
+| `lib/contracts/review.ts` | 88 | 9 | 27 | 28 | ✓ | ✓ |
 | `lib/contracts/sse.ts` | 70 | 13 | 5 | 3 |  | ✓ |
 | `lib/contracts/study.ts` | 26 | 3 | 30 | 25 | ✓ | ✓ |
-| `lib/contracts/weekly.ts` | 28 | 4 | 4 | 2 |  | ✓ |
+| `lib/contracts/weekly.ts` | 28 | 4 | 4 | 3 |  | ✓ |
 | `lib/data-detect.ts` | 53 | 3 | 0 | 1 |  | ✓ |
 | `lib/date-utils.ts` | 23 | 2 | 11 | 1 |  | ✓ |
-| `lib/db.ts` | 674 | 7 | 67 | 78 | ✓ | ✓ |
+| `lib/db.ts` | 694 | 7 | 68 | 79 | ✓ | ✓ |
 | `lib/dreaming.ts` | 305 | 8 | 2 | 1 |  | ✓ |
 | `lib/edge-session.ts` | 286 | 5 | 2 | 0 |  | ✓ |
 | `lib/egress-policy.ts` | 95 | 7 | 2 | 1 |  | ✓ |
@@ -145,7 +146,7 @@
 | `lib/plugin-admin.ts` | 192 | 16 | 2 | 1 |  | ✓ |
 | `lib/plugin-loader.ts` | 126 | 8 | 1 | 2 |  | ✓ |
 | `lib/practice-next.ts` | 168 | 3 | 2 | 3 |  | ✓ |
-| `lib/privacy-center.ts` | 83 | 5 | 2 | 1 | ✓ | ✓ |
+| `lib/privacy-center.ts` | 84 | 5 | 2 | 1 | ✓ | ✓ |
 | `lib/project-deep-dive.ts` | 402 | 14 | 3 | 1 | ✓ | ✓ |
 | `lib/project-evidence.ts` | 291 | 12 | 4 | 3 |  | ✓ |
 | `lib/prompt-guard.ts` | 97 | 6 | 26 | 1 | ✓ | ✓ |
@@ -153,10 +154,11 @@
 | `lib/quiz.ts` | 252 | 10 | 2 | 1 | ✓ | ✓ |
 | `lib/rag.ts` | 505 | 11 | 8 | 5 |  | ✓ |
 | `lib/readiness.ts` | 1841 | 98 | 6 | 10 | ✓ | ✓ |
-| `lib/recommend.ts` | 38 | 2 | 1 | 1 |  | ✓ |
+| `lib/recommend.ts` | 38 | 2 | 1 | 2 |  | ✓ |
+| `lib/recommendation-log.ts` | 70 | 4 | 2 | 1 | ✓ | ✓ |
 | `lib/repo-analyze.ts` | 345 | 25 | 3 | 1 |  | ✓ |
 | `lib/retest.ts` | 432 | 22 | 10 | 6 | ✓ | ✓ |
-| `lib/review.ts` | 699 | 4 | 27 | 27 | ✓ | ✓ |
+| `lib/review.ts` | 699 | 4 | 27 | 28 | ✓ | ✓ |
 | `lib/routes/contract.ts` | 193 | 11 | 14 | 4 |  | ✓ |
 | `lib/routes/core.ts` | 700 | 3 | 2 | 11 |  | ✓ |
 | `lib/routes/router.ts` | 65 | 5 | 24 | 24 |  | ✓ |
@@ -165,7 +167,7 @@
 | `lib/sandbox-worker.ts` | 227 | 0 | 0 | 0 |  | ⚠无测试 |
 | `lib/scenarios.ts` | 112 | 7 | 2 | 1 |  | ✓ |
 | `lib/scheduler.ts` | 406 | 12 | 2 | 1 |  | ✓ |
-| `lib/scoring-rubric.ts` | 342 | 13 | 4 | 2 |  | ✓ |
+| `lib/scoring-rubric.ts` | 342 | 13 | 4 | 3 |  | ✓ |
 | `lib/security-events.ts` | 188 | 11 | 8 | 3 | ✓ | ✓ |
 | `lib/self-check.ts` | 264 | 7 | 3 | 2 | ✓ | ✓ |
 | `lib/short-interview.ts` | 376 | 8 | 1 | 3 |  | ✓ |
@@ -200,7 +202,7 @@
 | `lib/tts-gpt-sovits.ts` | 64 | 3 | 0 | 1 |  | ⚠仅测试引用 |
 | `lib/types.d.ts` | 96 | 9 | 6 | 0 |  | ✓ |
 | `lib/web-search.ts` | 182 | 4 | 3 | 2 |  | ✓ |
-| `lib/weekly-review.ts` | 134 | 6 | 3 | 1 | ✓ | ✓ |
+| `lib/weekly-review.ts` | 157 | 6 | 3 | 2 | ✓ | ✓ |
 | `lib/widget-auth.ts` | 143 | 9 | 1 | 1 |  | ✓ |
 | `lib/widget-core.ts` | 246 | 15 | 16 | 2 | ✓ | ✓ |
 | `lib/win-toast.ts` | 30 | 2 | 1 | 1 |  | ✓ |
@@ -248,7 +250,7 @@
 | `plugins/job-hunter/routes/privacy.mjs` | 30 | export * from "./privacy.ts";  |
 | `plugins/job-hunter/routes/privacy.ts` | 1690 | // 隐私/数据主体权利路由：导出个人业务数据 + 按范围清除（必须显式 confirm="DELETE"） import { readBo |
 | `plugins/job-hunter/routes/readiness.mjs` | 429 | // 全量 TS 升级工单阶段 4（插件）：routes/readiness.mjs → .ts 后保留的一行桶 // 为什么必须有：plu |
-| `plugins/job-hunter/routes/readiness.ts` | 23506 | // 就绪度域路由（纵向拆分：/api/readiness/* 归本域） // 设计：docs/迭代设计-目标岗位就绪度闭环.md 第 3  |
+| `plugins/job-hunter/routes/readiness.ts` | 24010 | // 就绪度域路由（纵向拆分：/api/readiness/* 归本域） // 设计：docs/迭代设计-目标岗位就绪度闭环.md 第 3  |
 | `plugins/job-hunter/routes/retest.mjs` | 29 | export * from "./retest.ts";  |
 | `plugins/job-hunter/routes/retest.ts` | 4462 | // 定点复测域路由（Spring 迭代） // 链路：面试复盘 → ensure → 学 → learn（隔天）→ 首页 due → an |
 | `plugins/job-hunter/routes/review.mjs` | 110 | // review 域路由（实现已迁至 review.ts，此处仅保留同名薄桶） export * from "./review.ts";  |
@@ -404,7 +406,7 @@
 | `scripts/download-paraformer.mjs` | 1767 | // scripts/download-paraformer.mjs —— 下载 sherpa-onnx paraformer-zh 离线  |
 | `scripts/electron-e2e.mjs` | 11076 | // E2E 冒烟测试：Electron 桌宠窗口层（Playwright _electron） // 验证：窗口创建 / 渲染进程零未捕获 |
 | `scripts/fixtures/listtree-refs.mjs` | 2582 | // 链表/树题参考解（用于验证 scripts/gen-listtree-tests.mjs 生成的 test_code 是否**判得对* |
-| `scripts/gen-audit-report.mjs` | 9274 | // 生成全量逐文件审计报告：docs/Mashiro-全仓文件审计报告.md + 全量 CSV import { readFileSync |
+| `scripts/gen-audit-report.mjs` | 9701 | // 生成全量逐文件审计报告：docs/Mashiro-全仓文件审计报告.md + 全量 CSV import { readFileSync |
 | `scripts/gen-bench-report.mjs` | 5369 | // 评测可视化报告生成（Phase 评测 W4 §6.1：无前端依赖） // 用法: node scripts/gen-bench-rep |
 | `scripts/gen-challenge-tests.mjs` | 5443 | // 题库 test_code 自动生成：从 CodeTop 题目描述解析示例 → 生成沙箱测试用例 // 覆盖范围：函数题（骨架为 fun |
 | `scripts/gen-listtree-tests.mjs` | 8736 | // 链表/树题 test_code 生成（2026-09-16） // 为什么需要：真实库 448 道 core 题里 167 道没有 t |
@@ -493,7 +495,7 @@
 | `scripts/_verify-vue.mjs` | 1438 | // 验证：tab-review 恢复原生独占（无 Vue 叠加） import { _electron } from "playwrigh |
 | `scripts/_worker-asr-probe.mjs` | 968 | // scripts/_worker-asr-probe.mjs —— 被 Electron 主进程 fork 的 worker：加载 sh |
 
-### tests（220）
+### tests（222）
 | 文件 | 字节 | 首行说明 |
 |---|---|---|
 | `tests/acm-mode.test.mjs` | 10351 | // ACM 模式（标准输入输出判题）回归护栏 // 背景：秋招笔试（牛客/赛码等）绝大多数是 ACM 模式——自己读输入、自己输出、多组用 |
@@ -564,6 +566,7 @@
 | `tests/job-collect.test.mjs` | 4372 | // job-collect.mjs 测试：官网搜集/公司档案/公司名单/中厂兜底/每日门控（mock fetch-page/LLM） // |
 | `tests/job-platforms.test.mjs` | 6576 | // 平台注册表单测：注册/路由/启用检查/投递频率限制链路（fake 平台 + 临时账号文件） import { test, before |
 | `tests/jobs.test.mjs` | 20661 | // jobs.mjs 测试：岗位入库/去重/推荐/状态 + 公司档案 + 官网搜集（mock fetch-page/LLM） import |
+| `tests/judging-calibration.test.mjs` | 4345 | // 判分校准回归：加载人工标注校准集，逐条跑 judgeAnswer，核对状态与通过语义。 // 输出结构化结果到 data/p0-acc |
 | `tests/knowledge-base.test.mjs` | 12572 | // 个人学习知识库工单任务 1：段落级索引 + 混合检索测试 // 覆盖：段落切分（主文按标题/追问按 💬 标记）/ 混合检索（BM25 |
 | `tests/knowledge.test.mjs` | 7613 | // knowledge.mjs 单测：知识树匹配 + 掌握度记录（临时 DB 隔离） import { test, beforeEach, |
 | `tests/lane.test.mjs` | 2390 | // lane.ts 测试：串行执行/错误隔离/状态 // 2026-09：用 createLane 独立实例——lane 是全局单例，测试 |
@@ -641,15 +644,16 @@
 | `tests/react-practice-tab.test.mjs` | 4328 | // React 版「专项练习」Tab 护栏（前端三态 CodeMirror 6 升级工单 · React 侧） // 断言四件事：① Pr |
 | `tests/react-tabs.render.test.mjs` | 24958 | // React 版全 Tab（S1：驾驶舱 / 知识库）渲染测试——jsdom + 真实构建产物 + mock fetch（同一 HTTP |
 | `tests/readiness-coverage.test.mjs` | 22361 | // 就绪度闭环 · 分母口径与落库健壮性（针对独立验收 D4 / D5 的补强用例） // // 背景：docs/验收报告-就绪度闭环.m |
-| `tests/readiness-degrade.test.mjs` | 22212 | // 就绪度闭环 · 降级路径 / 表缺失容错 / resource 真实性 / 今日清单单测 // // 锁的回归（AC7、AC5、定稿  |
+| `tests/readiness-degrade.test.mjs` | 22234 | // 就绪度闭环 · 降级路径 / 表缺失容错 / resource 真实性 / 今日清单单测 // // 锁的回归（AC7、AC5、定稿  |
 | `tests/readiness-jd-focus.test.mjs` | 12275 | // 工单「按岗位备考」回归：JD 原句（quote）/ 最近练习证据 / 15 分钟 quickPick / 未测摸底 / 两份 JD 首 |
 | `tests/readiness-mutation.test.mjs` | 22093 | // 就绪度闭环 · AC10 反向验证：把**错误实现**注入进来，证明前面那些断言真的有牙齿 // // 为什么要这个文件：一组全绿的单 |
 | `tests/readiness-normalize.test.mjs` | 13179 | // 就绪度闭环 · 考点归一化（AC4 的关键一环：JD 写法 ≠ 题库写法时缺口还能不能匹配上） // // 锁的回归（v0.2 定稿  |
 | `tests/readiness-panel-render.test.mjs` | 22927 | // 就绪度面板渲染护栏（jsdom 真加载经典脚本，非静态字符串断言） // // 为什么需要它（2026-10-17 实测由来）：开发期 |
 | `tests/readiness-priority.test.mjs` | 20256 | // 就绪度闭环 · priority（优先级）、need 映射与缺口rebuild 单测 // // 锁的回归（docs/迭代设计-目标岗 |
-| `tests/readiness-routes.test.mjs` | 21971 | // 就绪度闭环 · 路由层白盒单测（/api/readiness/* 的 7 条 withContract 路由） // // 为什么必须 |
+| `tests/readiness-routes.test.mjs` | 22349 | // 就绪度闭环 · 路由层白盒单测（/api/readiness/* 的 7 条 withContract 路由） // // 为什么必须 |
 | `tests/readiness-score.test.mjs` | 12484 | // 就绪度闭环 · 就绪度公式（四档值 + 可缺席权重 + coverage）单测 // // 锁的回归（v0.2 定稿 §D + 评审第 |
 | `tests/recommend.test.mjs` | 2427 | // tests/recommend.test.mjs —— 今日推荐分类与轮转去重单测 // 背景：旧分类把 discover 目录（巡检 |
+| `tests/recommendation-exposure.test.mjs` | 5382 | // 推荐曝光埋点回归：recommendation_events（v15）+ 周回顾指标①真实曝光分母。 // 不调模型：全部本地 SQL |
 | `tests/renderer-bundle-fresh.test.mjs` | 2153 | // 渲染产物新鲜度（内容哈希口径）：源码内容改了但 bundle 没重建 → 这里红 // 背景（2026-09-11）：旧的 check |
 | `tests/renderer-sizes.test.mjs` | 4877 | // 三态对比展示（前端三态并行展示工单任务 4）测试 // ① 对比卡数据"真实"：renderer-sizes.js 的字节数必须与磁盘 |
 | `tests/repo-analyze.test.mjs` | 10311 | // 工单「仓库证据与项目拷打」交付一回归：读取截断与版本问题 // // 锁的行为（对应验收口径）： |
@@ -712,7 +716,7 @@
 | `tests/vue-review.test.mjs` | 3418 | // Vue 复习面板 P0 修复验证（useReview.js）： // ①真实队列加载（r.due + c.topic 映射）；②评分数 |
 | `tests/vue-tabs.render.test.mjs` | 24579 | // Vue 版全 Tab 渲染测试（复习/驾驶舱/知识库/清单/爬取/校招/对话/面试）——jsdom + 真实构建产物 + mock I |
 | `tests/web-search.test.mjs` | 2699 | // web-search.mjs 单测：Bing 搜索结果解析 / 去重 / 失败降级（注入 fetchFn seam——2026-08  |
-| `tests/weekly-review.test.mjs` | 5100 | // P2 周回顾回归：三项有分母的指标 + 已练/仍漏答/已验证记录入口。规则统计，不调模型。 import { test, before |
+| `tests/weekly-review.test.mjs` | 5125 | // P2 周回顾回归：三项有分母的指标 + 已练/仍漏答/已验证记录入口。规则统计，不调模型。 import { test, before |
 | `tests/widget-auth.test.mjs` | 10507 | // widget-auth.ts 单测：token 提取 / 轮询 / 注入判断 / fetch 包装 / 健康探测 URL // 全 f |
 | `tests/widget-core.test.mjs` | 10414 | // widget-core.mjs 单测：覆盖 token 认证 + 爬取互斥等原先只能靠 HTTP 集成测试间接覆盖的核心逻辑 // 全 |
 | `tests/zhenti.test.mjs` | 7870 | // zhenti 真题搜集测试：双轨过滤（大厂技术真题 + 平台模拟卷）/ 入库去重 / 清单查询 import { test, befo |

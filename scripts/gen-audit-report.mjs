@@ -101,6 +101,7 @@ const md = `# Mashiro 全仓逐文件审计报告
 4. **死代码/重复路由清理** — 删除 \`lib/contracts/common.ts/.mjs\`；移除重复路由 \`/api/knowledge/search\`、\`/api/agent/sessions\`、\`/api/expression/actions\`、\`/api/retest/learn\`、\`/api/candidates/upsert\`。
 5. **保留为 API（非 UI 功能）** — \`/api/candidates/generate\`、\`/api/candidates/write-back\`：批量写入/手动写回的集成接口（UI 链路走 generate-from-gaps 与自动回流）。
 6. **安全增强（2026-12-20）** — 安全事件哈希链 \`security_events\` + \`/api/security/report\` + 自检项；模型端点出境策略（\`MIANSHI_EGRESS_POLICY\`）与可选 PII 脱敏（\`MIANSHI_MASK_PII\`）；数据主体权利 \`/api/privacy/export\`、\`/api/privacy/clear\`；驾驶舱新增安全与审计块。
+7. **产品问题修复（2026-12-20）** — 推荐曝光埋点 \`recommendation_events\`（v15，\`lib/recommendation-log.ts\`，周回顾指标①改为真实曝光分母，无数据时退回近似并标注）；判分校准集 \`data/calibration/judging-calibration.json\`（25 条人工标注）+ \`tests/judging-calibration.test.mjs\` 校准门禁；说明见 \`docs/Mashiro-产品问题与解决方法-20261220.md\`。
 
 ### 🟠 观察项
 - **仅测试引用**：\`lib/tts-gpt-sovits.ts\`（客户端存在，未接入；README 已写实时 TTS 暂缓）。

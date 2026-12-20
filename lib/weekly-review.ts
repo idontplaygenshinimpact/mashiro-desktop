@@ -1,6 +1,6 @@
 // P2 周回顾：三项有明确分母的闭环指标 + 已练/仍漏答/已验证记录入口。
-// 不调模型：全部基于真实表（daily_action_log / retest_tasks / retest_attempts / readiness_gaps）统计。
-// 口径如实标注：无「推荐曝光」事件表，指标①的分母用岗位推荐考点集合近似，不冒充真实曝光转化率。
+// 不调模型：全部基于真实表（daily_action_log / recommendation_events / retest_tasks / retest_attempts / readiness_gaps）统计。
+// 口径如实标注：指标①优先用推荐曝光事件（recommendation_events）做真实分母；无曝光数据时退回"岗位推荐考点集合"近似口径并注明。
 import { db } from "./db.mjs";
 
 export interface WeekRange { fromDay: string; toDay: string; fromTs: number; toTs: number; }
@@ -52,8 +52,8 @@ export function buildWeeklyReview(roleId?: string): WeeklyReview {
     };
   }
 
-  // ① 推荐后开始练习：本周被勾选/完成的考点 / 岗位推荐考点（need=1）总数。
-  //    分母无曝光事件表，用"岗位推荐考点集合"近似——如实标注，不冒充真实曝光转化。
+  // ① 推荐后开始练习：优先用推荐曝光（recommendation_events）做分母（当天被推荐且当天勾选完成）；
+  //    无曝光数据时退回"岗位推荐考点（need=1）集合"近似口径，并在 basis 里注明，不冒充真实曝光转化。
   const roleFilter = roleId ? "AND role_id=?" : "";
   const roleArgs = roleId ? [roleId] : [];
   const doneRows = db.prepare(
@@ -73,6 +73,24 @@ export function buildWeeklyReview(roleId?: string): WeeklyReview {
       return !!q;
     }).length
     : startedSet.size;
+
+  // 真实曝光口径：本周 recommendation_events（role+point+day 去重）为分母，其中当天被勾选完成的为分子
+  let exposureNum = 0, exposureDen = 0, hasExposure = false;
+  if (hasTable("recommendation_events")) {
+    const expRows = db.prepare(
+      `SELECT role_id, point, day FROM recommendation_events WHERE day>=? AND day<=? ${roleFilter}`
+    ).all(range.fromDay, range.toDay, ...roleArgs) as Array<{ role_id: string; point: string; day: string }>;
+    if (expRows.length) {
+      hasExposure = true;
+      exposureDen = expRows.length;
+      for (const e of expRows) {
+        const hit = db.prepare(
+          "SELECT 1 FROM daily_action_log WHERE role_id=? AND point=? AND day=? AND done=1 LIMIT 1"
+        ).get(e.role_id, e.point, e.day);
+        if (hit) exposureNum += 1;
+      }
+    }
+  }
 
   // ② 到期复测完成率：本周到期（due_day 在范围内）且有作答的任务 / 本周到期任务
   const dueTasks = db.prepare(
@@ -114,10 +132,15 @@ export function buildWeeklyReview(roleId?: string): WeeklyReview {
   return {
     ok: true, range,
     metrics: {
-      startedAfterRecommendation: {
-        ...ratio(startedCount, recommendedTotal),
-        basis: "分子=本周已勾选/完成的推荐考点数；分母=岗位推荐考点数（need=1）。无曝光事件表，分母为近似口径。",
-      },
+      startedAfterRecommendation: hasExposure
+        ? {
+          ...ratio(exposureNum, exposureDen),
+          basis: "分子=当天被推荐且当天勾选完成的曝光项数；分母=本周推荐曝光项数（recommendation_events，role+point+day 去重）。",
+        }
+        : {
+          ...ratio(startedCount, recommendedTotal),
+          basis: "近似口径（本周无推荐曝光数据）：分子=本周已勾选/完成的推荐考点数；分母=岗位推荐考点数（need=1）。展示过今日清单后自动升级为真实曝光分母。",
+        },
       dueRetestCompleted: {
         ...ratio(dueCompleted, dueTasks.length),
         basis: "分子=本周到期且有作答的复测任务数；分母=本周到期复测任务数。",

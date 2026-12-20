@@ -14,6 +14,7 @@ const EXPORT_TABLES: readonly string[] = [
   "retest_tasks",
   "retest_attempts",
   "daily_action_log",
+  "recommendation_events",
   "practice_attempts",
 ];
 

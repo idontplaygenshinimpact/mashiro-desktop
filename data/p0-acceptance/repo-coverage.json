@@ -1,6 +1,6 @@
 {
-  "totalLibTs": 147,
-  "testCovered": 141,
+  "totalLibTs": 148,
+  "testCovered": 142,
   "noTest": [
     "lib/context-providers.ts",
     "lib/log-rotate.ts",
@@ -17,5 +17,5 @@
     "lib/speech.ts",
     "lib/tts-gpt-sovits.ts"
   ],
-  "prodReachableCount": 141
+  "prodReachableCount": 142
 }
