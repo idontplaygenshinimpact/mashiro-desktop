@@ -1,7 +1,8 @@
 // 岗位缺口候选题（P1）：从 readiness_gaps 生成可练题，带来源/原句/考点/理由/判据。
 // 三组输入：① 相关面经（外部注入 interviews）② 题库（已有 challenges）③ 项目证据（已验证结论）。
 // 面经不足时用题库/项目证据补题，问法由 AI 拟写的标 source_type='ai'；判据不足标 status='pending'（待核对）。
-// 幂等：dedupe_key 唯一——重复采集/重试保留同一条记录，只追加出处；相似问法按归一化 point 归并。
+// 幂等：dedupe_key（roleId + 归一化 point + 归一化 question）唯一——重复采集/重试保留同一条记录，只追加出处。
+// 同一考点（归一化 point）下可保留多条不同问法，各自出处独立保留——不是「相似问法合并成一条」。
 import { db } from "./db.mjs";
 import { judgeAnswer, type StageJudgement } from "./scoring-rubric.ts";
 

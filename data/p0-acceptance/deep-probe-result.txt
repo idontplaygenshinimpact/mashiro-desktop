@@ -1,0 +1,336 @@
+(node:62980) Warning: Setting the NODE_TLS_REJECT_UNAUTHORIZED environment variable to '0' makes TLS connections and HTTPS requests insecure by disabling certificate verification.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+===== 任务1·代码审查：端点构建与请求头 =====
+先说明审查边界：片段在 `if (!res.ok) {` 处截断，缺少 `catch`、`lastErr`、`delivered` 的后续使用、`MAX_RETRIES` 值以及成功返回逻辑。因此涉及 401/410 最终是否切端点，只能基于可见分支给条件结论；不能把注释里的设计意图当成已实现行为。
+
+## 1. 端点 failover 顺序与 401/410 行为
+
+### 端点顺序
+
+`endpoints` 的构建顺序是：
+
+1. `settingsBaseUrl` 存在时，加入 `name: "custom"`：
+   - `url = settingsBaseUrl`
+   - `key = settingsKey || config.apiKey`
+   - `model = settingsModel || config.model`
+2. 按 `config.providers` 数组顺序逐个加入：
+   - `url = p.baseUrl`
+   - `key = p.apiKey`
+   - `model = p.model`
+   - `headers = p.headers`
+3. 加入 `config.baseUrl`，`name: "main"`。
+4. 如果 `config.fallbackBaseUrl && config.fallbackApiKey`，加入 `name: "fallback"`。
+
+但 `addEp` 有两点关键限制：
+
+- 只接受 `/^https?:\/\//i` 的 URL，否则静默 `return`。
+- `if (endpoints.some((e) => e.url === ep.url)) return;`：**按 URL 完全相等去重，保留第一个**。
+
+所以实际顺序是“上述构建顺序 + 同 URL 首次出现者胜出”。这意味着如果 `settingsBaseUrl` 和某个 provider、main 的 URL 完全相同，后面的 key/model/headers 会被直接丢弃，即使它们的 key 不同。尤其如果 `settingsBaseUrl` 配了错误 key，而同 URL 的 provider 有正确 key，provider 不会被加入，401 后也没有“同 URL 不同 key”的备用端点。
+
+请求阶段是：
+
+```typescript
+for (const ep of endpoints) {
+  for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
+    ...
+  }
+}
+```
+
+即外层按 `endpoints` 顺序串行，内层对同一个端点最多尝试 `MAX_RETRIES` 次。
+
+### 第一个端点返回 401/410
+
+可见代码里明确标记可重试的只有：
+
+```typescript
+if (res.status === 429 || res.status >= 500) {
+  const err = new Error(`LLM ${res.status}@${ep.url}`) as RetryableError;
+  err.retryable = true;
+  throw err;
+}
+```
+
+401/410 不满足 `res.status === 429 || res.status >= 500`，因此**不会进入这个显式 `retryable = true` 分支**，而是落入下面的：
+
+```typescript
+if (!res.ok) {
+```
+
+片段在这里截断，所以最终行为取决于缺失代码：
+
+- 如果 `!res.ok` 分支抛的是普通不可重试错误，且 `catch` 对不可重试错误 `break` 内层循环并继续外层 `for (const ep of endpoints)`，那么会切到下一个端点。
+- 如果 `!res.ok` 分支也设置 `retryable = true`，则会先在当前端点重试 `MAX_RETRIES` 次。
+- 如果 `!res.ok` 分支直接 `throw` 到函数外，或 `catch` 没有继续外层循环，则整个调用终止，不会 failover。
+
+因此，**仅凭这段代码不能断言 401/410 会自动 failover**。能确定的是：它们没有被显式标记为可重试；注释中“401/410 等端点级失败无备用可切”的修复意图，需要看截断后的 `if (!res.ok)` 和 `catch` 才能确认是否真正成立。
+
+另外，由于去重只按 URL，如果第一个端点 401/410 且后续有同 URL、不同 key 的 provider，该 provider 已被 `addEp` 跳过，不能作为同地址的认证备用。
+
+## 2. headers 合并顺序与安全问题
+
+可见合并逻辑是：
+
+```typescript
+const extraHeaders: Record<string, string> = {};
+for (const [k, v] of Object.entries(ep.headers || {})) {
+  if (/^(authorization|content-type|host|connection|content-length)$/i.test(k)) continue;
+  extraHeaders[k] = v;
+}
+...
+headers: { ...extraHeaders, "Content-Type": "application/json", Authorization: `Bearer ${ep.key}` },
+```
+
+合并顺序本身是安全的：
+
+- 先过滤 `ep.headers` 中的 `authorization`、`content-type`、`host`、`connection`、`content-length`，正则带 `i`，大小写变体也会被过滤。
+- 再展开 `extraHeaders`。
+- 最后写入 `"Content-Type"` 和 `"Authorization"`，后置覆盖。
+
+所以 provider 配置**不能覆盖** `Authorization` 和 `Content-Type`，也不能设置 `Host`、`Connection`、`Content-Length`。关键头的合并顺序没有让 `ep.headers` 抢占的问题。
+
+但这是黑名单过滤，不是白名单。`extraHeaders` 仍可注入其他头，例如：
+
+- `Cookie`
+- `Proxy-Authorization`
+- `X-Api-Key`
+- `X-Forwarded-Host` / `X-Forwarded-For`
+- `Forwarded`
+- `X-Original-URL` / `X-Rewrite-URL`
+- `Accept` 等
+
+如果 `ep.headers` 来自可信的本地配置，风险相对可控；如果 provider 配置可由不可信来源控制，黑名单不完整会留下请求头注入面。结论是：**关键头覆盖顺序正确；整体安全边界取决于 `ep.headers` 的可信度和是否应改为白名单**。
+
+## 3. provider 配置错误 baseUrl 时的表现
+
+`addEp` 只做：
+
+```typescript
+if (!ep.url || !/^https?:\/\//i.test(ep.url)) return;
+```
+
+它不校验 URL 是否可解析、是否有 host、路径是否正确、是否带尾部斜杠，也不规范化。因此分两类：
+
+### 非 `http(s)` 前缀
+
+例如 `api.example.com`、`ftp://...`、空串：会被 `addEp` **静默跳过**，不会加入 `endpoints`，也不会提示配置错误。若它是 `settingsBaseUrl`，则直接尝试后面的 providers/main；若所有端点都被跳过，`endpoints` 可能为空，`for (const ep of endpoints)` 不执行任何 `fetch`，最终错误取决于片段外逻辑。
+
+### 以 `http://` 或 `https://` 开头但内容错误
+
+它会被加入，然后请求地址是简单拼接：
+
+```typescript
+fetch(`${ep.url}/chat/completions`, ...)
+```
+
+具体症状包括：
+
+- `https://api.example.com/v1/` 会请求 `.../v1//chat/completions`，出现双斜杠。
+- `https://api.example.com/v1/chat/completions` 会请求 `.../chat/completions/chat/completions`，路径重复。
+- `https://api.example.com` 缺少 `/v1` 时，会打到 `/chat/completions`，常见结果是 404/401/重定向。
+- 错误域名或端口：`fetch` 可能抛 DNS/TLS/连接错误；若连接或响应挂起，`setTimeout(() => controller.abort(), timeoutMs)` 会中止，表现为 `AbortError`。
+- 返回 429/5xx：会进入显式 `retryable = true` 分支，在当前端点重试最多 `MAX_RETRIES` 次，之后是否切端点仍取决于缺失的 `catch`。
+- 返回 401/410/404：进入 `if (!res.ok)`，行为同第 1 点，片段不足以确认是否切端点。
+- 返回 200 但内容是 HTML/非 OpenAI JSON：`res.ok` 通过，后续 `json()` 或流解析失败；如果已经通过 `onChunk` 交付过内容，按 `delivered` 注释，后续出错不能重试/切端点，UI 可能表现为“流式传输中断”且不降级。
+- 去重影响：错误 baseUrl 若与后续 URL 完全相等，会保留错误的首个并跳过后续；若只是尾部斜杠不同，则不会去重，会多尝试一个错误 URL。
+
+## 审查结论
+
+- failover 顺序是 `settings custom → providers 数组顺序 → main → fallback`，同 URL 只保留首个；401/410 未被显式标记为可重试，是否切端点必须看截断后的 `!res.ok` 和 `catch`，当前片段不能证明会自动 failover。
+- 关键头合并顺序安全，provider 不能覆盖 `Authorization`/`Content-Type`；但 headers 过滤是黑名单，其他头仍可注入。
+- 错误 baseUrl 要么被静默跳过，要么因简单字符串拼接产生双斜杠、路径重复、404/连接失败/非 JSON 200/流中断等；失败后的重试与切换同样取决于缺失的 `catch` 逻辑。
+[tokens 1435+9828, 57832ms]
+
+===== 任务2·架构判断：候选题模块是否闭环 =====
+结论：**部分满足**。代码已经具备候选题存储、按 `dedupe_key` 复用、`pending` 拦截采纳、采纳后写入 `challenges`、以及独立的 `writeBackToGap` 写回函数；但“从 `readiness_gaps` 生成候选题”、三组输入采集、AI 补题、按考点归并相似问法、采纳→练习→写回的端到端链路，在本文件中没有完整实现。
+
+1. **幂等是怎么保证的？重复采集会发生什么？**
+   - 幂等键由 `dedupeKeyFor(roleId, point, question)` 生成：`roleId::normalizePoint(point)::normalizePoint(question).slice(0, 60)`。
+   - `normalizePoint` 做小写、去空白/标点、去“手写/算法/笔试题/面试题”、部分英文别名替换（如 `debounce→防抖`、`throttle→节流`）等。
+   - `upsertCandidate` 先按 `dedupe_key` 查询：命中则复用原 `id`，返回 `reused: true`，更新 `source_url`、`source_quote`、`reason`、`criteria_json`、`status`、`updated_at`；未命中才插入新记录。
+   - 重复采集时：
+     - `source_url` 会按 `;` 去重后追加，保留多个出处 URL；
+     - `source_quote` 只在原值为空时采用新值，**不会追加多个原句**；
+     - `reason` 若新输入非空会覆盖旧值，**不是追加**；
+     - 判据：旧判据数量更多则保留旧判据和旧状态；否则采用新判据/新状态。即旧 `ready` 不会被后来的 `pending` 降级，但相同数量时新判据会覆盖旧判据；
+     - `display`、`source_type` 等字段不更新。
+   - 注意：
+     - 文件头注释说“相似问法按归一化 point 归并”，但实际 `dedupe_key` 包含归一化后的 `question` 前 60 字符。因此**同考点不同问法不会归并**，而是两条候选；反过来，长问法前 60 个归一化字符相同会碰撞。
+     - 代码层面是“先 `SELECT` 再 `INSERT`”，没有事务、`INSERT OR IGNORE` 或冲突捕获。`question_candidates.dedupe_key` 是否有数据库唯一约束，在这段代码中不可见；并发重复采集时可能依赖该约束，否则存在重复插入风险。
+
+2. **无判据的题（pending）能否被采纳为练习？代码在哪一层拦截？**
+   - 不能。
+   - `upsertCandidate` 中 `status = criteria.length ? "ready" : "pending"`，空判据即 `pending`。
+   - `adoptToPractice` 在读取候选后检查：`if (c.status !== "ready") return { ok: false, error: "该题判据不足（待核对），不能采纳为可评分练习" }`，发生在插入 `challenges` 之前。
+   - 但采纳层只检查 `status`，**没有再次检查 `criteria.length > 0`**；如果数据库中出现 `status='ready'` 但判据为空的脏数据，代码不会在采纳时二次拦截。也没有数据库约束保证二者一致。
+
+3. **采纳练习后，结果如何写回原岗位考点？是否存在漏洞？**
+   - `adoptToPractice` 只做两件事：向 `challenges` 插入 `id = cand_${c.id}` 的题目，并把 `adopted_challenge_id` 写回候选；**它本身不调用 `writeBackToGap`，也不写 `readiness_gaps`**。
+   - 写回由独立函数 `writeBackToGap(roleId, point, passed)` 完成：归一化 `point`，按 `role_id` 和归一化 `point` 查 `readiness_gaps`；找到后把 `state` 设为 `mastered`（通过）或 `weak`（未通过），写入一条通用 `evidence` 文本和 `updated_at`。
+   - 漏洞/缺口：
+     - 本文件没有把“采纳后的 challenge 完成结果”连接到 `writeBackToGap` 的调用链；需要外部调用者传入正确的 `roleId/point/passed`，代码中看不到自动写回。
+     - `writeBackToGap` 不校验该考点是否来自已采纳候选、是否有对应 `adoptedChallengeId`、练习结果是否来自 `judgeAnswer`；任意 `roleId + point` 都可被写成 `mastered/weak`。
+     - 会覆盖原有 `evidence`，不保留历史证据或 challenge/candidate 关联。
+     - 依赖 `readiness_gaps.point` 已经按同一 `normalizePoint` 口径存储；否则查询不到并返回“该岗位无此考点缺口”。
+     - 采纳写入 `challenges` 与更新 `adopted_challenge_id` 不在同一事务中，也没有回滚处理。
+
+4. **有没有明显缺失的能力？**
+   - 缺少从 `readiness_gaps` 批量生成候选题的流程；本文件只有 `upsertCandidate`，没有读取缺口并生成题目的函数。
+   - 缺少三组输入的实际采集/注入逻辑：`SourceType` 支持 `interview | bank | project | ai`，但没有消费面经、题库、项目证据并构造候选的代码，也没有面经不足时用题库/项目证据补题或 AI 拟写问法的实现。
+   - 缺少“真实原句”校验：`sourceQuote` 只是可选字符串，没有验证其来自面经/JD/项目文档。
+   - 缺少 `sourceType` 运行时校验；`aiWritten` 输入字段在 `upsertCandidate` 中未被使用，`rowToCandidate` 仅按 `source_type === "ai"` 推导。
+   - 缺少按归一化 `point` 归并相似问法的实现；当前只按“考点 + 归一化问法”去重。
+   - 缺少专门的“人工核对 pending → ready”流程；只能再次 `upsert` 同一 `dedupe_key` 并带判据来刷新。
+   - 缺少采纳后的结果回传/完成回调，以及从 `challengeId` 反查候选并写回缺口的封装。
+   - 没有覆盖“有面经 / 重复采集 / 无面经”三组场景的测试或校验逻辑；`checkJudging` 只校验判分样本，不覆盖候选题生成链路。
+[tokens 3230+6214, 37971ms]
+
+===== 任务3·证据分级：验收记录里哪些是真实执行 =====
+## 1. 按文档口径分类
+
+### A. 真实执行
+
+文档明确写成真实执行/真实验证的：
+
+- **模型通道接入**
+  - 通过仓库 `llmChat` 用 go 端点生成 IndexedDB 解释，**4.7s 返回正确内容**。
+  - 回归 `tests/llm-provider-headers.test.mjs`：自定义头生效、关键头不被覆盖、注入头被过滤。
+  - key 仅经环境变量 `MIANSHI_PROVIDERS` 注入，未写入 `.env` 或入库文件。
+- **P0-2 中的单步真实模型生成**
+  - `glm-5.3-flash` + 4 个真实源码文件（5923 字符）生成「离线同步」学习文档草稿，**15.6s / 1943 字符**，抽查 5 个符号均真实存在、非编造。
+  - 三条关键引用“经主流程核对可点开，人工逐条核对内容支持结论”。
+- **P0-3 接口层**
+  - `npm run verify:card-sync-e2e`：全链路通过，样卡 `cmxhhp9uu06069d9a`；拉卡 → CORS 204 → 评分补传 sequence 2（重复提交不增）→ 桌面今日读回 cursor 2 消费 1 条 → 重放不增。
+- **P0-3 Electron 端到端**
+  - 真实启动 Electron 43.2.0 + CDP 读取/刷新面板，**26/26**。
+  - 但同一节明确：**手机侧用 APK 同一组 HTTP 接口模拟**。所以是“真实 Electron 窗口 + 手机侧 HTTP 模拟”的混合验证，不是物理真机端到端。
+- **质量门禁**
+  - `npm run lint` exit 0
+  - `npm run typecheck` exit 0
+  - `npm run typecheck:desktop` exit 0
+  - `npm test`：1576 单元 + 40 集成全绿，0 失败 / 0 跳过
+  - `npm run verify:card-sync-e2e` 通过
+  - `node scripts/verify-phone-review-e2e.mjs`：26/26  
+  这些是本地命令/自动化测试的真实执行；其中 `phone-review-e2e` 仍含手机侧 HTTP 模拟。
+
+### B. 脚本/HTTP 模拟
+
+文档明确以脚本、HTTP 接口或模拟环境完成的：
+
+- **P0-1 按岗位推荐**
+  - `scripts/verify-p0-jd-switch.mjs` → `data/p0-acceptance/jd-switch-result.json`。
+  - 文档称“走 readiness 生产链路，同一份脱敏学习记录”，但形式是脚本复验。
+  - `tests/readiness-jd-focus.test.mjs` 覆盖双 JD 差异、未测摸底、15 分钟 quickPick、minutes 参数。
+- **P0-2 有源码证据的项目追问**
+  - `scripts/verify-p0-deepdive.mjs` → `deepdive-result.json`。
+  - 三层追问、三种作答 `hit/miss/review`、同提交重放、漏点复测、活动任务仍 1 条等，均为脚本验证结果。
+  - 注意：三条引用的人工核对属于真实核对；但整个 P0-2 的自动化链路是脚本验证。
+- **P0-3 4.2 的手机侧**
+  - 文档明确“手机侧用 APK 同一组 HTTP 接口模拟”。
+  - 因此该节的 26/26 不能当作物理真机结果。
+- **P0-3 4.3 模拟环境验收**
+  - `scripts/verify-mobile-sim.mjs` → `mobile-sim-result.json`，**11/11**。
+  - 用真实 Chromium + 持久化 profile + 自签 CA HTTPS + 移除 `AbortSignal.timeout` 跑完链路，**全程不调用模型**。
+  - 覆盖：HTTPS、移动视口、离线评分、进程级强杀重开、补传幂等、旧 WebView 降级、末题入口。
+  - 明确覆盖不了：触摸手感、键盘弹出遮挡、系统返回键、Android 进程回收时机、真机 WebView 版本差异。
+
+### C. 环境阻塞 / 待验
+
+文档明确标为未完成、未采集、待验或依赖外部环境的：
+
+- **P0-1**
+  - Electron GUI 的结果图未采集；“生产链路数据已具备，GUI 截图未采集”。
+- **P0-2 全量模型生成**
+  - 全量 `generateProjectDoc` 在本环境**未完成**：
+    - `deepseek-v4.1-flash` 跑 19 分钟因推理模型反复空响应重试，已停止；
+    - `glm-5.3-flash` 跑 10 分钟未产出，已停止；
+    - 文档明确“均已停止，不写成通过”。
+- **P0-3 真机**
+  - 无 adb、无物理设备。
+  - 物理交互与真机画面仍需用户在荣耀 70 Pro（Android 14）复验。
+  - 4.2 截图是本机 Electron 环境生成，**非物理真机**。
+  - 4.3 模拟覆盖不了的真机项仍待验：触摸手感、键盘弹出遮挡、系统返回键、Android 进程回收时机、真机 WebView 版本差异。
+- **P1**
+  - “岗位缺口→候选题→纳入练习→写回”链路未实现；真实面经抓取另依赖 cookie/网络。
+- **P2**
+  - “周回顾三项指标”未见实现；隔天/一周自然观察依赖真实日期，无法在本轮预填。
+- **多源 Agent 感知**
+  - DSH/OpenCode/Codex/Claude Code 逐源真实时间线与并发隔离：本轮未采集。
+- **提交状态**
+  - 文档说明“提交未执行，工作区改动保留供你复验”，这不是验证结论，但属于未完成动作。
+
+---
+
+## 2. “真实模型生成”的结论
+
+**结论是部分完成，不是全量完成。**
+
+文档明确写：
+
+- 全量 `generateProjectDoc` 在本环境**未完成**；
+- `deepseek-v4.1-flash` 跑 19 分钟因反复空响应重试而停止；
+- `glm-5.3-flash` 跑 10 分钟未产出而停止；
+- “均已停止，不写成通过”。
+
+因此只能算：
+
+- **单步真实生成留证**：`glm-5.3-flash` + 4 个真实源码文件生成「离线同步」学习文档草稿，15.6s / 1943 字符，抽查 5 个符号真实存在；
+- **不能算全量 `generateProjectDoc` 通过**。
+
+---
+
+## 3. 自相矛盾或夸大之处
+
+严格按文档措辞看，**未发现明确的硬性自相矛盾**；文档本身多次用“待验”“未完成”“不写成通过”“非物理真机”等限定。但有几处标题或概括性表述需要按正文限定理解，否则容易被读成夸大：
+
+1. **4.2 标题“Electron 端到端（真实窗口，26/26）”**
+   - 同一节明确“手机侧用 APK 同一组 HTTP 接口模拟”；
+   - 4.4 又明确“物理交互与真机画面仍需用户……复验”。
+   - 所以不能据此宣称“真机端到端通过”。这是“真实 Electron 窗口 + 手机侧 HTTP 模拟”的端到端，不是物理真机端到端。
+
+2. **P0-2 的“真实模型生成”**
+   - 标题下正文明确全量未完成，只做了单步真实生成留证。
+   - 若把 `real-docgen-draft.md` 当作全量 `generateProjectDoc` 通过，就是夸大；文档正文已经否定了这一点。
+
+3. **4.3 “模拟环境验收（11/11）”**
+   - 文档明确是模拟环境，且“全程不调用模型”；
+   - 不能把 11/11 读成真机验收或模型生成验收。
+
+4. **五“质量门禁（真实）”**
+   - 这里的“真实”指本地命令/自动化测试真实执行；
+   - 不等于真机、自然观察或全量模型生成通过。
+
+5. **二“走 readiness 生产链路”**
+   - 这是脚本复验走生产链路；
+   - 同节已标“Electron GUI 的结果图……未采集”，不能读成 GUI 验收完成。
+
+6. **三“三条关键引用……人工逐条核对内容支持结论”**
+   - 只覆盖三条关键引用；
+   - 不等于全量生成文档的所有内容都经过人工核对。
+
+因此，更准确的说法是：**文档没有明显自相矛盾，且对关键未验项有明确限定；但“端到端”“真实模型生成”“真实”等标题性词语必须结合正文限定理解，不能外推为真机通过或全量通过。**
+[tokens 3037+6279, 34292ms]
+
+===== 汇总 =====
+[
+  {
+    "id": "review",
+    "tokens": 11263,
+    "ms": 57832,
+    "replyChars": 4693
+  },
+  {
+    "id": "arch",
+    "tokens": 9444,
+    "ms": 37971,
+    "replyChars": 3027
+  },
+  {
+    "id": "evidence",
+    "tokens": 9316,
+    "ms": 34292,
+    "replyChars": 3739
+  }
+]
