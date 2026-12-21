@@ -65,6 +65,18 @@ test("429/5xx 等瞬时错误不进冷却；reset 后恢复尝试", async () => 
   assert.ok(urls.some((u) => u.startsWith("https://bad.example.test")), "5xx 不应进入冷却（瞬时抖动要继续尝试）");
 });
 
+test("显式 MIANSHI_PROVIDERS 时不追加无会话头的默认端点（防 failover 到 400 MissingSessionID）", async () => {
+  const urls = [];
+  mock.method(globalThis, "fetch", async (url) => {
+    urls.push(String(url));
+    return { status: 503, ok: false, text: async () => "busy", headers: new Headers() };
+  });
+  await assert.rejects(() => llmChat([{ role: "user", content: "hi" }], { maxTokens: 16 }));
+  assert.ok(urls.length > 0, "应尝试过显式 provider");
+  assert.ok(urls.every((u) => !u.includes("opencode.ai") && !u.includes("api.deepseek.com")),
+    `显式 provider 模式下不应请求默认端点，实际：${urls.join(",")}`);
+});
+
 test("熔断不导致整体不可用：关键端点被标记冷却时仍能由其余端点返回结果", async () => {
   const urls = [];
   mock.method(globalThis, "fetch", async (url) => {

@@ -250,10 +250,18 @@ async function llmFetch(messages: LLMMessage[], opts: LLMChatOpts = {}, stream =
   for (const p of (config.providers || []) as Array<{ baseUrl: string; apiKey: string; model: string; name: string; headers?: Record<string, string> }>) {
     addEp({ url: p.baseUrl, key: p.apiKey, model: p.model, name: p.name, headers: p.headers });
   }
-  // 3) 兜底：主端点 + 备用端点（config 来源：.env / 环境变量 / opencode auth.json）
-  addEp({ url: config.baseUrl, key: config.apiKey, model: config.model, name: "main" });
-  if (config.fallbackBaseUrl && config.fallbackApiKey) {
-    addEp({ url: config.fallbackBaseUrl, key: config.fallbackApiKey, model: config.officialModel || config.model, name: "fallback" });
+  // 3) 兜底主/备端点：**仅在未显式配置 MIANSHI_PROVIDERS 时追加**。
+  // 2026-12-21 实测坑：显式配了 opencode-go（带 x-opencode-session）后，默认 main 仍是同一个
+  // opencode URL 但没带会话头 → 主端点超时后 failover 到它，必得 400 MissingSessionID，白烧一次调用。
+  // 显式 provider 列表就是用户选定的完整路由表，不再偷偷追加默认端点。
+  const explicitProviders = typeof process.env.MIANSHI_PROVIDERS === "string"
+    && process.env.MIANSHI_PROVIDERS.trim() !== ""
+    && (config.providers || []).length > 0;
+  if (!explicitProviders) {
+    addEp({ url: config.baseUrl, key: config.apiKey, model: config.model, name: "main" });
+    if (config.fallbackBaseUrl && config.fallbackApiKey) {
+      addEp({ url: config.fallbackBaseUrl, key: config.fallbackApiKey, model: config.officialModel || config.model, name: "fallback" });
+    }
   }
 
   // 出境/外呼策略过滤（MIANSHI_EGRESS_POLICY / MIANSHI_EGRESS_ALLOW_HOSTS）：

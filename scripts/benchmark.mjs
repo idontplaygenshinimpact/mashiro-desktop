@@ -1,7 +1,9 @@
 // 模型基线评测（Layer A）：讲解质量 + 分类 + 检测 + 静态匹配
 // 注意：本层反映「模型 + prompt」组合能力（内部仍调 LLM API），用于回归监控 prompt/模型变更，
 // 不体现 harness 能力。Agent 机制本身的评测见 scripts/benchmark-agent.mjs（Layer B，mock LLM 故障注入）。
-// 用法: node scripts/benchmark.mjs [--quick] [--no-save] [--judge-check]
+// 用法: node scripts/benchmark.mjs [--quick] [--no-save] [--judge-check] [--sample=N]
+// --sample=N：分层抽取 N 道讲解题 + 最多 2 道材料题（按题型轮询，确定性），用于预算受限的分批基线；
+//            不传则跑全量；--quick 仍固定为 2 题 + 1 材料题。
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { spawn } from "node:child_process";
 import path from "node:path";
@@ -18,6 +20,29 @@ const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const QUICK = process.argv.includes("--quick");
 const NO_SAVE = process.argv.includes("--no-save");
 const JUDGE_CHECK = process.argv.includes("--judge-check");
+const SAMPLE_ARG = process.argv.find((a) => a.startsWith("--sample="));
+const SAMPLE = SAMPLE_ARG ? Math.max(1, Number(SAMPLE_ARG.slice(9)) || 1) : 0;
+/** 分层轮询抽样：按题型分组轮流转，保证 code/predict/coverage/trace 都有覆盖（确定性，不依赖随机种子） */
+function stratifiedSample(list, n) {
+  if (!n || n >= list.length) return list;
+  const groups = new Map();
+  for (const q of list) {
+    const k = q.type || "other";
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(q);
+  }
+  const out = [];
+  const keys = [...groups.keys()];
+  for (let i = 0; out.length < n; i++) {
+    let added = false;
+    for (const k of keys) {
+      const g = groups.get(k);
+      if (g[i]) { out.push(g[i]); added = true; if (out.length >= n) break; }
+    }
+    if (!added) break;
+  }
+  return out;
+}
 // 评测用临时库隔离（trace 记录不污染真实 mianshi.db 统计）
 import { setupTempDb } from "../tests/helpers.mjs";
 setupTempDb("bench-a");
@@ -321,9 +346,11 @@ if (JUDGE_CHECK) {
 const questions = load("questions.json").questions;
 const classify = load("classify.json").cases;
 const detect = load("detect.json").cases;
-const evalQuestions = QUICK ? questions.filter((q) => q.type !== "trace").slice(0, 2) : questions.filter((q) => q.type !== "trace");
+const evalQuestions = QUICK ? questions.filter((q) => q.type !== "trace").slice(0, 2)
+  : stratifiedSample(questions.filter((q) => q.type !== "trace"), SAMPLE);
 const traceQuestions = questions.filter((q) => q.type === "trace");
-const evalTrace = QUICK ? traceQuestions.slice(0, 1) : traceQuestions;
+const evalTrace = QUICK ? traceQuestions.slice(0, 1) : stratifiedSample(traceQuestions, SAMPLE ? 2 : 0);
+if (SAMPLE && !QUICK) console.log(`模式: 分层抽样 ${evalQuestions.length} 讲解题 + ${evalTrace.length} 材料题（总库 ${questions.length} 题）\n`);
 
 console.log(`【1/5】讲解质量（${evalQuestions.length} 题：${evalQuestions.map((q) => q.type).join("/")}）...`);
 const qResults = [];

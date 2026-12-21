@@ -324,6 +324,9 @@ test("POST /api/patrol-run 已禁用巡检 → 返回说明不崩溃", async () 
 test("LLM 路由错误路径：非 500 不崩溃", async (t) => {
   // CI 环境跳过：dummy key 的 LLM 调用在 CI 上不可控（重试/退避后可能 500，本地快速失败非 500）——环境敏感
   if (process.env.CI) { t.skip("CI 环境 dummy key LLM 调用不可控（环境敏感，本地覆盖）"); return; }
+  // 显式配置 MIANSHI_PROVIDERS 时不再是 dummy key 路径：路由结果取决于用户指定提供方的可用性。
+  // 本机 .env 指向未启动的本地 Ollama 时，500 是预期错误响应（服务未崩溃），不再断言非 500。
+  if (process.env.MIANSHI_PROVIDERS?.trim()) { t.skip("显式 provider 模式：失败由提供方可用性决定，非 dummy key 路径"); return; }
   const routes = [
     ["POST", "/api/chat", { message: "你好" }],
     ["POST", "/api/study-generate", {}],

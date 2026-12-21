@@ -4,6 +4,13 @@
 
 ## [Unreleased]
 
+### 真实模型续跑与端点路由修复（2026-12-21）
+
+- 🧪 `scripts/benchmark.mjs` 新增 `--sample=N` 分层轮询抽样（按题型均匀覆盖），用于预算受限时分批建立真实模型基线；全量/`--quick` 行为不变
+- ⏱️ `--sample=8`（8 讲解题 + 2 材料题）在 10 分钟硬上限内只完成 q1（98 分）与 q2（97 分），按规则停止并如实记录；日志 `data/p0-acceptance/bench-sample-8.log`
+- 🐛 修复 failover 到同 URL 但缺 `x-opencode-session` 的默认端点导致 `400 MissingSessionID`：显式配置 `MIANSHI_PROVIDERS` 时不再追加默认 main/fallback 端点；新增回归 `tests/llm-endpoint-health.test.mjs`
+- 🧯 `tests/path-all.test.mjs` 的 dummy-key 路由用例在显式 provider 模式下跳过（此时失败取决于提供方可用性，非 dummy key 路径）
+
 ### 真实模型质量基线（opencode go · deepseek-v4.1-flash）
 
 - 📊 **首次真实模型基线**（零其他模型）：判官金标 40 组双评 exact 80.0% → **83.8%**（收紧判官提示词后）、相邻一致 96.3% → **100%**、判官间一致 92.5% → **97.5%**，成本 35,632 tokens ≈ $0.0082、p50 1.0s / p95 1.9s；quick 端到端（2 讲解题 + 1 材料题 + 分类/检测/静态）讲解 96/100（客观 2/2）、TRACe 58、分类 16/16、检测 12/12、静态 91.7%，42 次调用 71,758 tokens ≈ $0.0209、p50 1.5s / p95 21.8s

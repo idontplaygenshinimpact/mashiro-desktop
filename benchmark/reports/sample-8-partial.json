@@ -1,0 +1,17 @@
+{
+  "ts": "2026-12-21T06:13:22.000Z",
+  "mode": "sample-partial",
+  "requested": { "questions": 8, "trace": 2, "sampleFlag": "--sample=8" },
+  "completed": [
+    { "id": "q1", "title": "事件循环输出顺序预测", "score": 98, "objective": 50, "coveragePct": 100, "judge": 92, "truth": "correct" },
+    { "id": "q2", "title": "手写防抖 debounce", "score": 97, "objective": 50, "coveragePct": 100, "judge": 86, "truth": "correct" }
+  ],
+  "stopReason": "10 分钟硬上限（timeout 600s，exit 124）；按项目护栏规则停止，不自动重试、不换模型",
+  "model": "deepseek-v4.1-flash",
+  "endpoint": "opencode-go https://opencode.ai/zen/go/v1",
+  "observations": [
+    "端点熔断生效：失效的 custom@https://api.deepseek.com/v1 在后续调用被直接跳过",
+    "发现 failover 到同 URL 但缺 x-opencode-session 的默认端点会返回 400 MissingSessionID，已修复为显式 provider 模式不追加默认端点"
+  ],
+  "note": "不是完整样本成绩；仅记录按时停止前的已完成条目与发现的问题。完整口径见 docs/Mashiro-真实模型质量基线-20261220.md"
+}
