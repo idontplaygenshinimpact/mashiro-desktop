@@ -1,0 +1,1663 @@
+{
+  "ts": "2026-12-21T10:38:56.703Z",
+  "mode": "full",
+  "composite": 90,
+  "envelope": {
+    "model": "hy4-flash",
+    "datasetHash": "0bc549caab7c26ce",
+    "node": "v22.23.4",
+    "params": {
+      "judgeTemperature": 0.2,
+      "solverTemperature": 0.5
+    },
+    "mocked": false
+  },
+  "metrics": {
+    "costTokens": 1644906,
+    "costUsd": 0.5406,
+    "calls": 346,
+    "failCount": 21,
+    "p50Ms": 16853,
+    "p95Ms": 86313,
+    "byTag": {
+      "misc": {
+        "calls": 199,
+        "tokens": 1070467,
+        "ms": 8363307,
+        "fails": 16
+      },
+      "judge": {
+        "calls": 147,
+        "tokens": 574439,
+        "ms": 2273640,
+        "fails": 0
+      }
+    },
+    "pass1": 72.2
+  },
+  "dims": {
+    "solve": 83,
+    "codePass": "13/18",
+    "classify": 100,
+    "detect": 100,
+    "static": 91.7
+  },
+  "truthfulness": 82,
+  "trace": {
+    "relevance": 0.783,
+    "utilization": 0.75,
+    "adherence": 0.408,
+    "completeness": 0.867
+  },
+  "judgeAgreement": null,
+  "details": {
+    "questions": [
+      {
+        "id": "q1",
+        "title": "事件循环输出顺序预测",
+        "type": "predict",
+        "score": 93,
+        "objective": 50,
+        "covRate": 80,
+        "covHit": [
+          "微任务",
+          "宏任务",
+          "Promise",
+          "setTimeout"
+        ],
+        "covMissing": [
+          "执行顺序"
+        ],
+        "judge": 95,
+        "judgeOk": true,
+        "detail": "文本明确给出输出序列",
+        "answerLen": 2671,
+        "truth": {
+          "label": "correct",
+          "score": 100,
+          "source": "objective"
+        }
+      },
+      {
+        "id": "q2",
+        "title": "手写防抖 debounce",
+        "type": "code",
+        "score": 98,
+        "objective": 50,
+        "covRate": 100,
+        "covHit": [
+          "防抖",
+          "定时器",
+          "this",
+          "取消"
+        ],
+        "covMissing": [],
+        "judge": 89,
+        "judgeOk": true,
+        "detail": "",
+        "answerLen": 6851,
+        "truth": {
+          "label": "correct",
+          "score": 100,
+          "source": "objective"
+        }
+      },
+      {
+        "id": "q3",
+        "title": "手写节流 throttle",
+        "type": "code",
+        "score": 37,
+        "objective": 0,
+        "covRate": 75,
+        "covHit": [
+          "节流",
+          "时间戳",
+          "定时器"
+        ],
+        "covMissing": [
+          "防抖区别"
+        ],
+        "judge": 72,
+        "judgeOk": true,
+        "detail": "代码验证失败(4个代码块)",
+        "answerLen": 8622,
+        "truth": {
+          "label": "incorrect",
+          "score": 0,
+          "source": "objective"
+        }
+      },
+      {
+        "id": "q4",
+        "title": "手写深拷贝 deepClone",
+        "type": "code",
+        "score": 95,
+        "objective": 50,
+        "covRate": 100,
+        "covHit": [
+          "深拷贝",
+          "浅拷贝",
+          "循环引用",
+          "Date",
+          "WeakMap"
+        ],
+        "covMissing": [],
+        "judge": 75,
+        "judgeOk": true,
+        "detail": "",
+        "answerLen": 6681,
+        "truth": {
+          "label": "correct",
+          "score": 100,
+          "source": "objective"
+        }
+      },
+      {
+        "id": "q5",
+        "title": "手写 Promise.all",
+        "type": "code",
+        "score": 99,
+        "objective": 50,
+        "covRate": 100,
+        "covHit": [
+          "Promise",
+          "all",
+          "reject",
+          "并发"
+        ],
+        "covMissing": [],
+        "judge": 96,
+        "judgeOk": true,
+        "detail": "",
+        "answerLen": 6714,
+        "truth": {
+          "label": "correct",
+          "score": 100,
+          "source": "objective"
+        }
+      },
+      {
+        "id": "q6",
+        "title": "React Hooks 原理",
+        "type": "coverage",
+        "score": 94,
+        "objective": 0,
+        "covRate": 100,
+        "covHit": [
+          "Fiber",
+          "链表",
+          "调用顺序",
+          "闭包",
+          "依赖"
+        ],
+        "covMissing": [],
+        "judge": 86,
+        "judgeOk": true,
+        "detail": "",
+        "answerLen": 5088,
+        "truth": {
+          "label": "correct",
+          "score": 100,
+          "source": "judge"
+        }
+      },
+      {
+        "id": "q7",
+        "title": "HTTP 缓存策略",
+        "type": "coverage",
+        "score": 78,
+        "objective": 0,
+        "covRate": 100,
+        "covHit": [
+          "强缓存",
+          "协商缓存",
+          "Cache-Control",
+          "ETag",
+          "Last-Modified"
+        ],
+        "covMissing": [],
+        "judge": 46,
+        "judgeOk": true,
+        "detail": "",
+        "answerLen": 8409,
+        "truth": {
+          "label": "acceptable",
+          "score": 75,
+          "source": "judge"
+        }
+      },
+      {
+        "id": "q8",
+        "title": "跨域与 CORS",
+        "type": "coverage",
+        "score": 92,
+        "objective": 0,
+        "covRate": 100,
+        "covHit": [
+          "同源",
+          "JSONP",
+          "CORS",
+          "预检",
+          "Access-Control"
+        ],
+        "covMissing": [],
+        "judge": 79,
+        "judgeOk": true,
+        "detail": "",
+        "answerLen": 7915,
+        "truth": {
+          "label": "incorrect",
+          "score": 0,
+          "source": "judge"
+        }
+      },
+      {
+        "id": "q9",
+        "title": "前端性能优化",
+        "type": "coverage",
+        "score": 72,
+        "objective": 0,
+        "covRate": 80,
+        "covHit": [
+          "首屏",
+          "渲染",
+          "指标",
+          "代码分割"
+        ],
+        "covMissing": [
+          "懒加载"
+        ],
+        "judge": 61,
+        "judgeOk": true,
+        "detail": "",
+        "answerLen": 7186,
+        "truth": {
+          "label": "acceptable",
+          "score": 75,
+          "source": "judge"
+        }
+      },
+      {
+        "id": "q10",
+        "title": "SSE 与前端流式交互",
+        "type": "coverage",
+        "score": 72,
+        "objective": 0,
+        "covRate": 80,
+        "covHit": [
+          "SSE",
+          "WebSocket",
+          "ReadableStream",
+          "流式"
+        ],
+        "covMissing": [
+          "打字机"
+        ],
+        "judge": 59,
+        "judgeOk": true,
+        "detail": "",
+        "answerLen": 11856,
+        "truth": {
+          "label": "acceptable",
+          "score": 75,
+          "source": "judge"
+        }
+      },
+      {
+        "id": "ccodetop-0020",
+        "title": "有效的括号",
+        "type": "coverage",
+        "score": 76,
+        "objective": 0,
+        "covRate": 67,
+        "covHit": [
+          "栈",
+          "匹配"
+        ],
+        "covMissing": [
+          "有效的括号"
+        ],
+        "judge": 90,
+        "judgeOk": true,
+        "detail": "",
+        "answerLen": 6550,
+        "truth": {
+          "label": "correct",
+          "score": 100,
+          "source": "judge"
+        }
+      },
+      {
+        "id": "ccodetop-0121",
+        "title": "买卖股票的最佳时机",
+        "type": "coverage",
+        "score": 60,
+        "objective": 0,
+        "covRate": 67,
+        "covHit": [
+          "最大利润",
+          "动态规划"
+        ],
+        "covMissing": [
+          "买卖股票"
+        ],
+        "judge": 50,
+        "judgeOk": true,
+        "detail": "",
+        "answerLen": 8067,
+        "truth": {
+          "label": "acceptable",
+          "score": 75,
+          "source": "judge"
+        }
+      },
+      {
+        "id": "ccodetop-0136",
+        "title": "只出现一次的数字",
+        "type": "coverage",
+        "score": 100,
+        "objective": 0,
+        "covRate": 100,
+        "covHit": [
+          "只出现一次",
+          "异或",
+          "位运算"
+        ],
+        "covMissing": [],
+        "judge": 99,
+        "judgeOk": true,
+        "detail": "",
+        "answerLen": 2782,
+        "truth": {
+          "label": "correct",
+          "score": 100,
+          "source": "judge"
+        }
+      },
+      {
+        "id": "ccodetop-0141",
+        "title": "环形链表",
+        "type": "coverage",
+        "score": 80,
+        "objective": 0,
+        "covRate": 67,
+        "covHit": [
+          "快慢指针",
+          "链表"
+        ],
+        "covMissing": [
+          "环形链表"
+        ],
+        "judge": 100,
+        "judgeOk": true,
+        "detail": "",
+        "answerLen": 3925,
+        "truth": {
+          "label": "correct",
+          "score": 100,
+          "source": "judge"
+        }
+      },
+      {
+        "id": "ccodetop-0146",
+        "title": "LRU缓存机制",
+        "type": "coverage",
+        "score": 85,
+        "objective": 0,
+        "covRate": 100,
+        "covHit": [
+          "LRU",
+          "缓存",
+          "双向链表",
+          "哈希"
+        ],
+        "covMissing": [],
+        "judge": 62,
+        "judgeOk": true,
+        "detail": "",
+        "answerLen": 7445,
+        "truth": {
+          "label": "correct",
+          "score": 100,
+          "source": "judge"
+        }
+      },
+      {
+        "id": "ccodetop-0160",
+        "title": "相交链表",
+        "type": "coverage",
+        "score": 86,
+        "objective": 0,
+        "covRate": 100,
+        "covHit": [
+          "相交链表",
+          "链表",
+          "双指针"
+        ],
+        "covMissing": [],
+        "judge": 64,
+        "judgeOk": true,
+        "detail": "",
+        "answerLen": 6407,
+        "truth": {
+          "label": "acceptable",
+          "score": 75,
+          "source": "judge"
+        }
+      },
+      {
+        "id": "ccodetop-0215",
+        "title": "数组中的第K个最大元素",
+        "type": "coverage",
+        "score": 74,
+        "objective": 0,
+        "covRate": 75,
+        "covHit": [
+          "数组",
+          "堆",
+          "快速选择"
+        ],
+        "covMissing": [
+          "第K大"
+        ],
+        "judge": 73,
+        "judgeOk": true,
+        "detail": "",
+        "answerLen": 8011,
+        "truth": {
+          "label": "acceptable",
+          "score": 75,
+          "source": "judge"
+        }
+      },
+      {
+        "id": "ccodetop-0300",
+        "title": "最长上升子序列",
+        "type": "coverage",
+        "score": 68,
+        "objective": 0,
+        "covRate": 50,
+        "covHit": [
+          "动态规划"
+        ],
+        "covMissing": [
+          "最长上升子序列"
+        ],
+        "judge": 96,
+        "judgeOk": true,
+        "detail": "",
+        "answerLen": 5862,
+        "truth": {
+          "label": "correct",
+          "score": 100,
+          "source": "judge"
+        }
+      },
+      {
+        "id": "ccodetop-0415",
+        "title": "字符串相加",
+        "type": "coverage",
+        "score": 96,
+        "objective": 0,
+        "covRate": 100,
+        "covHit": [
+          "字符串相加",
+          "大数",
+          "进位"
+        ],
+        "covMissing": [],
+        "judge": 91,
+        "judgeOk": true,
+        "detail": "",
+        "answerLen": 5802,
+        "truth": {
+          "label": "correct",
+          "score": 100,
+          "source": "judge"
+        }
+      },
+      {
+        "id": "ccodetop-0438",
+        "title": "找到字符串中所有字母异位词",
+        "type": "coverage",
+        "score": 100,
+        "objective": 0,
+        "covRate": 100,
+        "covHit": [
+          "字母异位词",
+          "滑动窗口",
+          "字符串"
+        ],
+        "covMissing": [],
+        "judge": 99,
+        "judgeOk": true,
+        "detail": "",
+        "answerLen": 3593,
+        "truth": {
+          "label": "correct",
+          "score": 100,
+          "source": "judge"
+        }
+      },
+      {
+        "id": "ccodetop-0567",
+        "title": "字符串的排列",
+        "type": "coverage",
+        "score": 56,
+        "objective": 0,
+        "covRate": 33,
+        "covHit": [
+          "滑动窗口"
+        ],
+        "covMissing": [
+          "字符串的排列",
+          "哈希"
+        ],
+        "judge": 90,
+        "judgeOk": true,
+        "detail": "",
+        "answerLen": 6013,
+        "truth": {
+          "label": "correct",
+          "score": 100,
+          "source": "judge"
+        }
+      },
+      {
+        "id": "ccodetop-0876",
+        "title": "链表的中间结点",
+        "type": "coverage",
+        "score": 97,
+        "objective": 0,
+        "covRate": 100,
+        "covHit": [
+          "链表的中间结点",
+          "快慢指针",
+          "链表"
+        ],
+        "covMissing": [],
+        "judge": 93,
+        "judgeOk": true,
+        "detail": "",
+        "answerLen": 3753,
+        "truth": {
+          "label": "correct",
+          "score": 100,
+          "source": "judge"
+        }
+      },
+      {
+        "id": "ccodetop-0009",
+        "title": "回文数",
+        "type": "coverage",
+        "score": 99,
+        "objective": 0,
+        "covRate": 100,
+        "covHit": [
+          "回文数",
+          "字符串",
+          "反转"
+        ],
+        "covMissing": [],
+        "judge": 97,
+        "judgeOk": true,
+        "detail": "",
+        "answerLen": 5693,
+        "truth": {
+          "label": "correct",
+          "score": 100,
+          "source": "judge"
+        }
+      },
+      {
+        "id": "ccodetop-0017",
+        "title": "电话号码的字母组合",
+        "type": "coverage",
+        "score": 99,
+        "objective": 0,
+        "covRate": 100,
+        "covHit": [
+          "电话号码",
+          "字母组合",
+          "回溯"
+        ],
+        "covMissing": [],
+        "judge": 98,
+        "judgeOk": true,
+        "detail": "",
+        "answerLen": 4363,
+        "truth": {
+          "label": "correct",
+          "score": 100,
+          "source": "judge"
+        }
+      },
+      {
+        "id": "ccodetop-0019",
+        "title": "删除链表的倒数第N个节点",
+        "type": "coverage",
+        "score": 79,
+        "objective": 0,
+        "covRate": 67,
+        "covHit": [
+          "链表",
+          "双指针"
+        ],
+        "covMissing": [
+          "倒数第N"
+        ],
+        "judge": 98,
+        "judgeOk": true,
+        "detail": "",
+        "answerLen": 3381,
+        "truth": {
+          "label": "correct",
+          "score": 100,
+          "source": "judge"
+        }
+      },
+      {
+        "id": "ccodetop-0026",
+        "title": "删除排序数组中的重复项",
+        "type": "coverage",
+        "score": 97,
+        "objective": 0,
+        "covRate": 100,
+        "covHit": [
+          "删除重复",
+          "数组",
+          "原地"
+        ],
+        "covMissing": [],
+        "judge": 93,
+        "judgeOk": true,
+        "detail": "",
+        "answerLen": 5143,
+        "truth": {
+          "label": "acceptable",
+          "score": 75,
+          "source": "judge"
+        }
+      },
+      {
+        "id": "ccodetop-0034",
+        "title": "在排序数组中查找元素的第一个和最后一个位置",
+        "type": "coverage",
+        "score": 96,
+        "objective": 0,
+        "covRate": 100,
+        "covHit": [
+          "排序数组",
+          "二分查找",
+          "边界"
+        ],
+        "covMissing": [],
+        "judge": 90,
+        "judgeOk": true,
+        "detail": "",
+        "answerLen": 3604,
+        "truth": {
+          "label": "correct",
+          "score": 100,
+          "source": "judge"
+        }
+      },
+      {
+        "id": "ccodetop-0055",
+        "title": "跳跃游戏",
+        "type": "coverage",
+        "score": 80,
+        "objective": 0,
+        "covRate": 67,
+        "covHit": [
+          "贪心",
+          "数组"
+        ],
+        "covMissing": [
+          "跳跃游戏"
+        ],
+        "judge": 99,
+        "judgeOk": true,
+        "detail": "",
+        "answerLen": 2934,
+        "truth": {
+          "label": "correct",
+          "score": 100,
+          "source": "judge"
+        }
+      },
+      {
+        "id": "ccodetop-0073",
+        "title": "矩阵置零",
+        "type": "coverage",
+        "score": 71,
+        "objective": 0,
+        "covRate": 67,
+        "covHit": [
+          "原地",
+          "标记"
+        ],
+        "covMissing": [
+          "矩阵置零"
+        ],
+        "judge": 78,
+        "judgeOk": true,
+        "detail": "",
+        "answerLen": 5256,
+        "truth": {
+          "label": "correct",
+          "score": 100,
+          "source": "judge"
+        }
+      },
+      {
+        "id": "ccodetop-0104",
+        "title": "二叉树的最大深度",
+        "type": "coverage",
+        "score": 97,
+        "objective": 0,
+        "covRate": 100,
+        "covHit": [
+          "二叉树",
+          "最大深度",
+          "递归"
+        ],
+        "covMissing": [],
+        "judge": 93,
+        "judgeOk": true,
+        "detail": "",
+        "answerLen": 5427,
+        "truth": {
+          "label": "correct",
+          "score": 100,
+          "source": "judge"
+        }
+      },
+      {
+        "id": "ccodetop-0169",
+        "title": "多数元素",
+        "type": "coverage",
+        "score": 98,
+        "objective": 0,
+        "covRate": 100,
+        "covHit": [
+          "多数元素",
+          "数组",
+          "投票"
+        ],
+        "covMissing": [],
+        "judge": 95,
+        "judgeOk": true,
+        "detail": "",
+        "answerLen": 6343,
+        "truth": {
+          "label": "correct",
+          "score": 100,
+          "source": "judge"
+        }
+      },
+      {
+        "id": "ccodetop-0242",
+        "title": "有效的字母异位词",
+        "type": "coverage",
+        "score": 78,
+        "objective": 0,
+        "covRate": 67,
+        "covHit": [
+          "字母异位词",
+          "字符串"
+        ],
+        "covMissing": [
+          "哈希"
+        ],
+        "judge": 95,
+        "judgeOk": true,
+        "detail": "",
+        "answerLen": 4530,
+        "truth": {
+          "label": "correct",
+          "score": 100,
+          "source": "judge"
+        }
+      },
+      {
+        "id": "ccodetop-0268",
+        "title": "缺失数字",
+        "type": "coverage",
+        "score": 93,
+        "objective": 0,
+        "covRate": 100,
+        "covHit": [
+          "缺失数字"
+        ],
+        "covMissing": [],
+        "judge": 82,
+        "judgeOk": true,
+        "detail": "",
+        "answerLen": 6034,
+        "truth": {
+          "label": "incorrect",
+          "score": 0,
+          "source": "judge"
+        }
+      },
+      {
+        "id": "ccodetop-0344",
+        "title": "反转字符串",
+        "type": "coverage",
+        "score": 80,
+        "objective": 0,
+        "covRate": 67,
+        "covHit": [
+          "双指针",
+          "原地"
+        ],
+        "covMissing": [
+          "反转字符串"
+        ],
+        "judge": 100,
+        "judgeOk": true,
+        "detail": "",
+        "answerLen": 3932,
+        "truth": {
+          "label": "correct",
+          "score": 100,
+          "source": "judge"
+        }
+      },
+      {
+        "id": "q39",
+        "title": "var 循环与 setTimeout 输出顺序",
+        "type": "predict",
+        "score": 100,
+        "objective": 50,
+        "covRate": 100,
+        "covHit": [
+          "var",
+          "函数作用域",
+          "setTimeout",
+          "闭包",
+          "输出顺序"
+        ],
+        "covMissing": [],
+        "judge": 98,
+        "judgeOk": true,
+        "detail": "文本明确给出输出序列",
+        "answerLen": 5027,
+        "truth": {
+          "label": "correct",
+          "score": 100,
+          "source": "objective"
+        }
+      },
+      {
+        "id": "q40",
+        "title": "let 循环与 setTimeout 输出顺序",
+        "type": "predict",
+        "score": 93,
+        "objective": 50,
+        "covRate": 80,
+        "covHit": [
+          "let",
+          "setTimeout",
+          "闭包",
+          "输出顺序"
+        ],
+        "covMissing": [
+          "块级作用域"
+        ],
+        "judge": 93,
+        "judgeOk": true,
+        "detail": "文本明确给出输出序列",
+        "answerLen": 4248,
+        "truth": {
+          "label": "correct",
+          "score": 100,
+          "source": "objective"
+        }
+      },
+      {
+        "id": "q41",
+        "title": "async/await 与 Promise.then 的微任务顺序",
+        "type": "predict",
+        "score": 98,
+        "objective": 50,
+        "covRate": 100,
+        "covHit": [
+          "async",
+          "await",
+          "微任务",
+          "Promise",
+          "执行顺序"
+        ],
+        "covMissing": [],
+        "judge": 90,
+        "judgeOk": true,
+        "detail": "文本明确给出输出序列",
+        "answerLen": 4496,
+        "truth": {
+          "label": "correct",
+          "score": 100,
+          "source": "objective"
+        }
+      },
+      {
+        "id": "q42",
+        "title": "Promise.allSettled 与 Promise.all 的时序",
+        "type": "predict",
+        "score": 98,
+        "objective": 50,
+        "covRate": 100,
+        "covHit": [
+          "allSettled",
+          "all",
+          "reject",
+          "微任务",
+          "定时器"
+        ],
+        "covMissing": [],
+        "judge": 92,
+        "judgeOk": true,
+        "detail": "文本明确给出输出序列",
+        "answerLen": 4555,
+        "truth": {
+          "label": "correct",
+          "score": 100,
+          "source": "objective"
+        }
+      },
+      {
+        "id": "q43",
+        "title": "函数内 var 提升与 typeof",
+        "type": "predict",
+        "score": 92,
+        "objective": 50,
+        "covRate": 75,
+        "covHit": [
+          "函数作用域",
+          "typeof",
+          "var"
+        ],
+        "covMissing": [
+          "变量提升"
+        ],
+        "judge": 99,
+        "judgeOk": true,
+        "detail": "文本明确给出输出序列",
+        "answerLen": 2976,
+        "truth": {
+          "label": "correct",
+          "score": 100,
+          "source": "objective"
+        }
+      },
+      {
+        "id": "q44",
+        "title": "this 绑定：方法调用与 call",
+        "type": "predict",
+        "score": 92,
+        "objective": 50,
+        "covRate": 75,
+        "covHit": [
+          "this",
+          "call",
+          "方法调用"
+        ],
+        "covMissing": [
+          "隐式绑定"
+        ],
+        "judge": 98,
+        "judgeOk": true,
+        "detail": "文本明确给出输出序列",
+        "answerLen": 7619,
+        "truth": {
+          "label": "correct",
+          "score": 100,
+          "source": "objective"
+        }
+      },
+      {
+        "id": "q45",
+        "title": "Promise.then 链与返回值展开顺序",
+        "type": "predict",
+        "score": 29,
+        "objective": 0,
+        "covRate": 75,
+        "covHit": [
+          "Promise",
+          "then",
+          "微任务"
+        ],
+        "covMissing": [
+          "执行顺序"
+        ],
+        "judge": 32,
+        "judgeOk": true,
+        "detail": "代码验证失败(12个代码块)",
+        "answerLen": 5651,
+        "truth": {
+          "label": "incorrect",
+          "score": 0,
+          "source": "objective"
+        }
+      },
+      {
+        "id": "q46",
+        "title": "手写 bind（this 绑定 + 柯里化 + new 优先级）",
+        "type": "code",
+        "score": 44,
+        "objective": 0,
+        "covRate": 86,
+        "covHit": [
+          "bind",
+          "this",
+          "call",
+          "apply",
+          "new",
+          "原型"
+        ],
+        "covMissing": [
+          "柯里化"
+        ],
+        "judge": 90,
+        "judgeOk": true,
+        "detail": "代码验证失败(1个代码块)",
+        "answerLen": 6364,
+        "truth": {
+          "label": "incorrect",
+          "score": 0,
+          "source": "objective"
+        }
+      },
+      {
+        "id": "q47",
+        "title": "手写事件总线 createEmitter（on/once/off/emit）",
+        "type": "code",
+        "score": 48,
+        "objective": 0,
+        "covRate": 100,
+        "covHit": [
+          "on",
+          "once",
+          "off",
+          "emit",
+          "取消",
+          "监听器"
+        ],
+        "covMissing": [],
+        "judge": 92,
+        "judgeOk": true,
+        "detail": "代码验证失败(5个代码块)",
+        "answerLen": 7878,
+        "truth": {
+          "label": "incorrect",
+          "score": 0,
+          "source": "objective"
+        }
+      },
+      {
+        "id": "q48",
+        "title": "async 函数同步执行到首个 await",
+        "type": "predict",
+        "score": 99,
+        "objective": 50,
+        "covRate": 100,
+        "covHit": [
+          "async",
+          "await",
+          "微任务",
+          "同步",
+          "执行顺序"
+        ],
+        "covMissing": [],
+        "judge": 95,
+        "judgeOk": true,
+        "detail": "文本明确给出输出序列",
+        "answerLen": 5548,
+        "truth": {
+          "label": "correct",
+          "score": 100,
+          "source": "objective"
+        }
+      },
+      {
+        "id": "q49",
+        "title": "默认 sort 字典序与 map(parseInt) 陷阱",
+        "type": "predict",
+        "score": 44,
+        "objective": 0,
+        "covRate": 80,
+        "covHit": [
+          "sort",
+          "字典序",
+          "map",
+          "parseInt"
+        ],
+        "covMissing": [
+          "基数"
+        ],
+        "judge": 100,
+        "judgeOk": true,
+        "detail": "代码验证失败(3个代码块)",
+        "answerLen": 4324,
+        "truth": {
+          "label": "incorrect",
+          "score": 0,
+          "source": "objective"
+        }
+      },
+      {
+        "id": "q50",
+        "title": "try/finally 中 return 与 finally 的执行顺序",
+        "type": "predict",
+        "score": 100,
+        "objective": 50,
+        "covRate": 100,
+        "covHit": [
+          "try",
+          "finally",
+          "return",
+          "执行顺序"
+        ],
+        "covMissing": [],
+        "judge": 99,
+        "judgeOk": true,
+        "detail": "文本明确给出输出序列",
+        "answerLen": 2984,
+        "truth": {
+          "label": "correct",
+          "score": 100,
+          "source": "objective"
+        }
+      },
+      {
+        "id": "q51",
+        "title": "typeof null 与隐式类型转换",
+        "type": "predict",
+        "score": 96,
+        "objective": 50,
+        "covRate": 100,
+        "covHit": [
+          "typeof",
+          "null",
+          "==",
+          "===",
+          "类型转换"
+        ],
+        "covMissing": [],
+        "judge": 78,
+        "judgeOk": true,
+        "detail": "文本明确给出输出序列",
+        "answerLen": 6491,
+        "truth": {
+          "label": "correct",
+          "score": 100,
+          "source": "objective"
+        }
+      },
+      {
+        "id": "q52",
+        "title": "Vue3 响应式原理（Proxy）",
+        "type": "coverage",
+        "score": 88,
+        "objective": 0,
+        "covRate": 100,
+        "covHit": [
+          "Proxy",
+          "Reflect",
+          "依赖收集",
+          "触发更新",
+          "effect",
+          "Vue3"
+        ],
+        "covMissing": [],
+        "judge": 71,
+        "judgeOk": true,
+        "detail": "",
+        "answerLen": 7020,
+        "truth": {
+          "label": "acceptable",
+          "score": 75,
+          "source": "judge"
+        }
+      },
+      {
+        "id": "q53",
+        "title": "TypeScript 类型系统",
+        "type": "coverage",
+        "score": 86,
+        "objective": 0,
+        "covRate": 100,
+        "covHit": [
+          "泛型",
+          "类型收窄",
+          "unknown",
+          "any",
+          "类型擦除"
+        ],
+        "covMissing": [],
+        "judge": 65,
+        "judgeOk": true,
+        "detail": "",
+        "answerLen": 12553,
+        "truth": {
+          "label": "acceptable",
+          "score": 75,
+          "source": "judge"
+        }
+      },
+      {
+        "id": "q54",
+        "title": "前端错误监控与上报",
+        "type": "coverage",
+        "score": 86,
+        "objective": 0,
+        "covRate": 100,
+        "covHit": [
+          "onerror",
+          "unhandledrejection",
+          "sourcemap",
+          "采样",
+          "上报"
+        ],
+        "covMissing": [],
+        "judge": 64,
+        "judgeOk": true,
+        "detail": "",
+        "answerLen": 9151,
+        "truth": {
+          "label": "acceptable",
+          "score": 75,
+          "source": "judge"
+        }
+      },
+      {
+        "id": "q55",
+        "title": "Vite 与 Webpack 的构建差异",
+        "type": "coverage",
+        "score": 80,
+        "objective": 0,
+        "covRate": 100,
+        "covHit": [
+          "ESM",
+          "esbuild",
+          "Rollup",
+          "HMR",
+          "预构建"
+        ],
+        "covMissing": [],
+        "judge": 50,
+        "judgeOk": true,
+        "detail": "",
+        "answerLen": 9141,
+        "truth": {
+          "label": "acceptable",
+          "score": 75,
+          "source": "judge"
+        }
+      }
+    ],
+    "trace": [
+      {
+        "id": "t1",
+        "title": "事件循环（材料题）",
+        "type": "trace",
+        "score": 55,
+        "trace": {
+          "relevance": 0.6,
+          "utilization": 0.6,
+          "adherence": 0.25,
+          "completeness": 0.75
+        },
+        "truth": {
+          "label": "correct",
+          "score": 100,
+          "source": "judge"
+        },
+        "detail": "",
+        "answerLen": 2773
+      },
+      {
+        "id": "t2",
+        "title": "HTTP 缓存（材料题）",
+        "type": "trace",
+        "score": 81,
+        "trace": {
+          "relevance": 0.9,
+          "utilization": 0.8,
+          "adherence": 0.6,
+          "completeness": 0.95
+        },
+        "truth": {
+          "label": "correct",
+          "score": 100,
+          "source": "judge"
+        },
+        "detail": "",
+        "answerLen": 11383
+      },
+      {
+        "id": "t3",
+        "title": "React 重渲染（材料题）",
+        "type": "trace",
+        "score": 78,
+        "trace": {
+          "relevance": 0.9,
+          "utilization": 0.9,
+          "adherence": 0.3,
+          "completeness": 1
+        },
+        "truth": {
+          "label": "acceptable",
+          "score": 75,
+          "source": "judge"
+        },
+        "detail": "",
+        "answerLen": 6028
+      },
+      {
+        "id": "t4",
+        "title": "防抖节流（材料题）",
+        "type": "trace",
+        "score": 83,
+        "trace": {
+          "relevance": 0.8,
+          "utilization": 0.9,
+          "adherence": 0.6,
+          "completeness": 1
+        },
+        "truth": {
+          "label": "correct",
+          "score": 100,
+          "source": "judge"
+        },
+        "detail": "",
+        "answerLen": 9684
+      },
+      {
+        "id": "t5",
+        "title": "浏览器渲染流水线（材料题）",
+        "type": "trace",
+        "score": 60,
+        "trace": {
+          "relevance": 0.8,
+          "utilization": 0.6,
+          "adherence": 0.4,
+          "completeness": 0.6
+        },
+        "truth": {
+          "label": "acceptable",
+          "score": 75,
+          "source": "judge"
+        },
+        "detail": "",
+        "answerLen": 11531
+      },
+      {
+        "id": "t6",
+        "title": "浏览器存储（材料题）",
+        "type": "trace",
+        "score": 65,
+        "trace": {
+          "relevance": 0.7,
+          "utilization": 0.7,
+          "adherence": 0.3,
+          "completeness": 0.9
+        },
+        "truth": {
+          "label": "correct",
+          "score": 100,
+          "source": "judge"
+        },
+        "detail": "",
+        "answerLen": 4831
+      }
+    ],
+    "classify": [
+      {
+        "id": "c1",
+        "expected": "mianshi",
+        "actual": "mianshi",
+        "ok": true
+      },
+      {
+        "id": "c2",
+        "expected": "zhaopin",
+        "actual": "zhaopin",
+        "ok": true
+      },
+      {
+        "id": "c3",
+        "expected": "bishi",
+        "actual": "bishi",
+        "ok": true
+      },
+      {
+        "id": "c4",
+        "expected": "other",
+        "actual": "other",
+        "ok": true
+      },
+      {
+        "id": "c5",
+        "expected": "mianshi",
+        "actual": "mianshi",
+        "ok": true
+      },
+      {
+        "id": "c6",
+        "expected": "zhaopin",
+        "actual": "zhaopin",
+        "ok": true
+      },
+      {
+        "id": "c7",
+        "expected": "bishi",
+        "actual": "bishi",
+        "ok": true
+      },
+      {
+        "id": "c8",
+        "expected": "other",
+        "actual": "other",
+        "ok": true
+      },
+      {
+        "id": "c9",
+        "expected": "bishi",
+        "actual": "bishi",
+        "ok": true
+      },
+      {
+        "id": "c10",
+        "expected": "zhaopin",
+        "actual": "zhaopin",
+        "ok": true
+      },
+      {
+        "id": "c11",
+        "expected": "mianshi",
+        "actual": "mianshi",
+        "ok": true
+      },
+      {
+        "id": "c12",
+        "expected": "bishi",
+        "actual": "bishi",
+        "ok": true
+      },
+      {
+        "id": "c13",
+        "expected": "other",
+        "actual": "other",
+        "ok": true
+      },
+      {
+        "id": "c14",
+        "expected": "mianshi",
+        "actual": "mianshi",
+        "ok": true
+      },
+      {
+        "id": "c15",
+        "expected": "zhaopin",
+        "actual": "zhaopin",
+        "ok": true
+      },
+      {
+        "id": "c16",
+        "expected": "mianshi",
+        "actual": "mianshi",
+        "ok": true
+      }
+    ],
+    "detect": [
+      {
+        "id": "d1",
+        "expected": true,
+        "actual": true,
+        "ok": true
+      },
+      {
+        "id": "d2",
+        "expected": true,
+        "actual": true,
+        "ok": true
+      },
+      {
+        "id": "d3",
+        "expected": false,
+        "actual": false,
+        "ok": true
+      },
+      {
+        "id": "d4",
+        "expected": false,
+        "actual": false,
+        "ok": true
+      },
+      {
+        "id": "d5",
+        "expected": true,
+        "actual": true,
+        "ok": true
+      },
+      {
+        "id": "d6",
+        "expected": true,
+        "actual": true,
+        "ok": true
+      },
+      {
+        "id": "d7",
+        "expected": true,
+        "actual": true,
+        "ok": true
+      },
+      {
+        "id": "d8",
+        "expected": false,
+        "actual": false,
+        "ok": true
+      },
+      {
+        "id": "d9",
+        "expected": true,
+        "actual": true,
+        "ok": true
+      },
+      {
+        "id": "d10",
+        "expected": false,
+        "actual": false,
+        "ok": true
+      },
+      {
+        "id": "d11",
+        "expected": true,
+        "actual": true,
+        "ok": true
+      },
+      {
+        "id": "d12",
+        "expected": false,
+        "actual": false,
+        "ok": true
+      }
+    ],
+    "static": [
+      {
+        "text": "事件循环与微任务",
+        "expected": "js-event-loop",
+        "actual": "js-event-loop",
+        "ok": true
+      },
+      {
+        "text": "React Hooks 原理",
+        "expected": "rc-hooks",
+        "actual": "rc-hooks",
+        "ok": true
+      },
+      {
+        "text": "原型链",
+        "expected": "js-prototype",
+        "actual": "原型链",
+        "ok": false
+      },
+      {
+        "text": "Webpack 配置",
+        "expected": "eng-build",
+        "actual": "eng-build",
+        "ok": true
+      },
+      {
+        "text": "XSS 跨域 CORS",
+        "expected": "br-security",
+        "actual": "br-security",
+        "ok": true
+      },
+      {
+        "text": "完全不相关内容",
+        "expected": null,
+        "actual": "完全不相关内容",
+        "ok": true
+      },
+      {
+        "text": "事件循环",
+        "expected": "js-event-loop",
+        "actual": "js-event-loop",
+        "ok": true
+      },
+      {
+        "text": "HTTP 强缓存与协商缓存",
+        "expected": "br-cache",
+        "actual": "br-cache",
+        "ok": true
+      },
+      {
+        "text": "JS 事件循环输出顺序",
+        "expected": "js-event-loop",
+        "actual": "js-event-loop",
+        "ok": true
+      },
+      {
+        "text": "React Fiber 调度",
+        "expected": "rc-render",
+        "actual": "rc-render",
+        "ok": true
+      },
+      {
+        "text": "随便一句话没有知识点",
+        "expected": null,
+        "actual": "随便一句话没有知识点",
+        "ok": true
+      },
+      {
+        "text": "深拷贝与浅拷贝",
+        "expected": null,
+        "actual": "深拷贝与浅拷贝",
+        "ok": true
+      }
+    ]
+  }
+}

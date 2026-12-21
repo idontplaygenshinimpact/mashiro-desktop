@@ -32,7 +32,7 @@
 - [作品集案例页（本地浏览器打开）](docs/portfolio/index.html) · [演示启动、APK 下载与复现](docs/春招作品集-启动与复现.md) · [90 秒视频分镜](docs/春招作品集-90秒视频分镜.md)
 - [评分回流前的桌面推荐](docs/assets/phone-review/01-before-review.png) · [评分回流后的桌面推荐](docs/assets/phone-review/02-after-review.png)
 - [自动化命令与历史测量](#工程质量门禁)
-- [产品问题与解决方法](docs/Mashiro-产品问题与解决方法-20261220.md) · [产品差异与竞品对标](docs/Mashiro-产品差异与竞品对标-20261220.md) · [安全设施与风控方案](docs/Mashiro-安全设施现状与风险管控方案-20261220.md) · [Electron 与前端安全评估](docs/Mashiro-Electron与前端安全评估-20261220.md) · [判分评测升级](docs/Mashiro-判分评测升级-20261220.md) · [产品问题修复与评测数据集补全](docs/Mashiro-产品问题修复与评测数据集补全-20261220.md) · [真实模型质量基线](docs/Mashiro-真实模型质量基线-20261220.md)
+- [产品问题与解决方法](docs/Mashiro-产品问题与解决方法-20261220.md) · [产品差异与竞品对标](docs/Mashiro-产品差异与竞品对标-20261220.md) · [安全设施与风控方案](docs/Mashiro-安全设施现状与风险管控方案-20261220.md) · [Electron 与前端安全评估](docs/Mashiro-Electron与前端安全评估-20261220.md) · [判分评测升级](docs/Mashiro-判分评测升级-20261220.md) · [产品问题修复与评测数据集补全](docs/Mashiro-产品问题修复与评测数据集补全-20261220.md) · [真实模型质量基线](docs/Mashiro-真实模型质量基线-20261220.md) · [双模型全量评测对比](docs/Mashiro-双模型全量评测对比-20261221.md)
 
 **本地复跑（2026-12-20）**。`npm test` 全绿（最新数字见[工程质量门禁](#工程质量门禁)）；`npm run lint`、`npm run typecheck`、`npm run typecheck:desktop` 均 0；`npm run verify:card-sync-e2e` 通过；`node --experimental-strip-types scripts/verify-mobile-sim.mjs` 11/11。**注意**：宿主若预设 `NODE_TLS_REJECT_UNAUTHORIZED=0`，2 项 TLS 测试会假红，请用 `env -u NODE_TLS_REJECT_UNAUTHORIZED npm test`。
 

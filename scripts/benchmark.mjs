@@ -22,6 +22,8 @@ const NO_SAVE = process.argv.includes("--no-save");
 const JUDGE_CHECK = process.argv.includes("--judge-check");
 const SAMPLE_ARG = process.argv.find((a) => a.startsWith("--sample="));
 const SAMPLE = SAMPLE_ARG ? Math.max(1, Number(SAMPLE_ARG.slice(9)) || 1) : 0;
+const LABEL_ARG = process.argv.find((a) => a.startsWith("--label="));
+const LABEL = LABEL_ARG ? LABEL_ARG.slice(8).replace(/[^a-zA-Z0-9._-]/g, "-") : "";
 /** 分层轮询抽样：按题型分组轮流转，保证 code/predict/coverage/trace 都有覆盖（确定性，不依赖随机种子） */
 function stratifiedSample(list, n) {
   if (!n || n >= list.length) return list;
@@ -462,14 +464,16 @@ if (!NO_SAVE) {
     judgeAgreement: null,
     details: { questions: qResults, trace: traceResults, classify: cRes.results, detect: dRes.results, static: sRes.results },
   };
-  writeFileSync(path.join(reportsDir, `${ts}.json`), JSON.stringify(report, null, 2), "utf8");
-  writeFileSync(path.join(reportsDir, "latest.json"), JSON.stringify(report, null, 2), "utf8");
+  const reportName = `${ts}${LABEL ? "-" + LABEL : ""}.json`;
+  const latestName = LABEL ? `latest-${LABEL}.json` : "latest.json";
+  writeFileSync(path.join(reportsDir, reportName), JSON.stringify(report, null, 2), "utf8");
+  writeFileSync(path.join(reportsDir, latestName), JSON.stringify(report, null, 2), "utf8");
   // eval_summary.csv 追加（回归对比底座；成本 0 也如实记录）
   appendSummary([
     new Date().toISOString(), "A", QUICK ? "quick" : "full", dataHash, cost.model || "",
     composite, qScore, truthfulness, cRes.rate, dRes.rate, sRes.rate, traceAvg,
     cost.costTokens, cost.costUsd, cost.p50Ms, cost.p95Ms, pass1 ?? "", cost.failCount + failCount, 0,
   ].join(","));
-  console.log(`\n报告已保存: benchmark/reports/${ts}.json`);
+  console.log(`\n报告已保存: benchmark/reports/${reportName}`);
 }
 process.exit(0);
