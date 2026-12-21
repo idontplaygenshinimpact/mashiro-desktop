@@ -1,0 +1,258 @@
+{
+  "ts": "2026-12-20T12:49:45.979Z",
+  "mode": "judge-check",
+  "judgeAgreement": {
+    "total": 40,
+    "compared": 80,
+    "exact": 67,
+    "adjacent": 80,
+    "exactRate": 83.8,
+    "adjacentRate": 100,
+    "interJudgeRate": 97.5,
+    "warning": false
+  },
+  "details": {
+    "judgeCheck": [
+      {
+        "id": "g1",
+        "gold": "correct",
+        "j1": "correct",
+        "j2": "correct"
+      },
+      {
+        "id": "g2",
+        "gold": "correct",
+        "j1": "correct",
+        "j2": "correct"
+      },
+      {
+        "id": "g3",
+        "gold": "correct",
+        "j1": "correct",
+        "j2": "correct"
+      },
+      {
+        "id": "g4",
+        "gold": "acceptable",
+        "j1": "correct",
+        "j2": "correct"
+      },
+      {
+        "id": "g5",
+        "gold": "acceptable",
+        "j1": "acceptable",
+        "j2": "acceptable"
+      },
+      {
+        "id": "g6",
+        "gold": "missing",
+        "j1": "missing",
+        "j2": "missing"
+      },
+      {
+        "id": "g7",
+        "gold": "missing",
+        "j1": "missing",
+        "j2": "missing"
+      },
+      {
+        "id": "g8",
+        "gold": "incorrect",
+        "j1": "incorrect",
+        "j2": "incorrect"
+      },
+      {
+        "id": "g9",
+        "gold": "incorrect",
+        "j1": "incorrect",
+        "j2": "incorrect"
+      },
+      {
+        "id": "g10",
+        "gold": "incorrect",
+        "j1": "incorrect",
+        "j2": "incorrect"
+      },
+      {
+        "id": "g11",
+        "gold": "correct",
+        "j1": "correct",
+        "j2": "correct"
+      },
+      {
+        "id": "g12",
+        "gold": "correct",
+        "j1": "correct",
+        "j2": "correct"
+      },
+      {
+        "id": "g13",
+        "gold": "incorrect",
+        "j1": "incorrect",
+        "j2": "incorrect"
+      },
+      {
+        "id": "g14",
+        "gold": "correct",
+        "j1": "correct",
+        "j2": "correct"
+      },
+      {
+        "id": "g15",
+        "gold": "acceptable",
+        "j1": "correct",
+        "j2": "correct"
+      },
+      {
+        "id": "g16",
+        "gold": "incorrect",
+        "j1": "incorrect",
+        "j2": "incorrect"
+      },
+      {
+        "id": "g17",
+        "gold": "missing",
+        "j1": "acceptable",
+        "j2": "acceptable"
+      },
+      {
+        "id": "g18",
+        "gold": "correct",
+        "j1": "correct",
+        "j2": "correct"
+      },
+      {
+        "id": "g19",
+        "gold": "correct",
+        "j1": "correct",
+        "j2": "correct"
+      },
+      {
+        "id": "g20",
+        "gold": "correct",
+        "j1": "correct",
+        "j2": "correct"
+      },
+      {
+        "id": "g21",
+        "gold": "correct",
+        "j1": "correct",
+        "j2": "correct"
+      },
+      {
+        "id": "g22",
+        "gold": "acceptable",
+        "j1": "correct",
+        "j2": "correct"
+      },
+      {
+        "id": "g23",
+        "gold": "incorrect",
+        "j1": "incorrect",
+        "j2": "incorrect"
+      },
+      {
+        "id": "g24",
+        "gold": "incorrect",
+        "j1": "incorrect",
+        "j2": "incorrect"
+      },
+      {
+        "id": "g25",
+        "gold": "incorrect",
+        "j1": "incorrect",
+        "j2": "incorrect"
+      },
+      {
+        "id": "g26",
+        "gold": "missing",
+        "j1": "acceptable",
+        "j2": "missing"
+      },
+      {
+        "id": "g27",
+        "gold": "missing",
+        "j1": "missing",
+        "j2": "missing"
+      },
+      {
+        "id": "g28",
+        "gold": "missing",
+        "j1": "missing",
+        "j2": "missing"
+      },
+      {
+        "id": "g29",
+        "gold": "correct",
+        "j1": "correct",
+        "j2": "correct"
+      },
+      {
+        "id": "g30",
+        "gold": "acceptable",
+        "j1": "acceptable",
+        "j2": "acceptable"
+      },
+      {
+        "id": "g31",
+        "gold": "correct",
+        "j1": "correct",
+        "j2": "correct"
+      },
+      {
+        "id": "g32",
+        "gold": "acceptable",
+        "j1": "correct",
+        "j2": "correct"
+      },
+      {
+        "id": "g33",
+        "gold": "missing",
+        "j1": "missing",
+        "j2": "missing"
+      },
+      {
+        "id": "g34",
+        "gold": "incorrect",
+        "j1": "incorrect",
+        "j2": "incorrect"
+      },
+      {
+        "id": "g35",
+        "gold": "correct",
+        "j1": "correct",
+        "j2": "correct"
+      },
+      {
+        "id": "g36",
+        "gold": "acceptable",
+        "j1": "correct",
+        "j2": "correct"
+      },
+      {
+        "id": "g37",
+        "gold": "missing",
+        "j1": "missing",
+        "j2": "missing"
+      },
+      {
+        "id": "g38",
+        "gold": "incorrect",
+        "j1": "incorrect",
+        "j2": "incorrect"
+      },
+      {
+        "id": "g39",
+        "gold": "correct",
+        "j1": "correct",
+        "j2": "correct"
+      },
+      {
+        "id": "g40",
+        "gold": "incorrect",
+        "j1": "incorrect",
+        "j2": "incorrect"
+      }
+    ]
+  }
+}
